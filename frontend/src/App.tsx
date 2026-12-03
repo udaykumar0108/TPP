@@ -1,9 +1,67 @@
 
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from 'react-router-dom'
 
+import DashboardLayout from './components/layouts/DashboardLayout'
+import Dashboard from './pages/Dashboard'
 import TPORegistration from './pages/TPORegistration'
+import CollegeProfile from './pages/tpo/CollegeProfile'
+
+function ModulePlaceholder({ title }: { title: string }) {
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 p-8">
+      <h2 className="text-xl font-bold text-slate-800">{title}</h2>
+      <p className="text-slate-500 mt-2">
+        This module will be developed in the next steps.
+      </p>
+    </div>
+  )
+}
 
 function App() {
-  return <TPORegistration />
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/tpo/register" element={<TPORegistration />} />
+
+        <Route element={<DashboardLayout />}>
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+
+          <Route
+            path="/tpo/college"
+            element={<CollegeProfile />}
+          />
+
+          <Route
+            path="/tpo/students"
+            element={<ModulePlaceholder title="Student Management" />}
+          />
+
+          <Route
+            path="/events"
+            element={<ModulePlaceholder title="Events & Workshops" />}
+          />
+
+          <Route
+            path="/careers"
+            element={<ModulePlaceholder title="Career Opportunities" />}
+          />
+
+          <Route
+            path="/notifications"
+            element={<ModulePlaceholder title="Notifications" />}
+          />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </BrowserRouter>
+  )
 }
 
 export default App
