@@ -99,15 +99,37 @@ function CompanyProfile() {
   return (
     <div className="company-page">
       <aside className="company-sidebar">
-        <h2>TPP</h2>
-        <p>Training &amp; Placement Platform</p>
+        <div>
+          <h2>TPP</h2>
+          <p>Training &amp; Placement Platform</p>
+        </div>
 
         <nav>
-          <p>Dashboard</p>
-          <p>Company Profile</p>
-          <p>Recruiters</p>
-          <p>Job Management</p>
-          <p>Applications</p>
+          <a href="/" className="company-menu-link">
+            <span>▦</span> Dashboard
+          </a>
+
+          <a
+            href="/company-profile.html"
+            className="company-menu-link active"
+          >
+            <span>🏢</span> Company Profile
+          </a>
+
+          <a
+            href="/recruiter-management.html"
+            className="company-menu-link"
+          >
+            <span>👥</span> Recruiters
+          </a>
+
+          <a href="#" className="company-menu-link">
+            <span>💼</span> Job Management
+          </a>
+
+          <a href="#" className="company-menu-link">
+            <span>📋</span> Applications
+          </a>
         </nav>
 
         <div className="company-status">HR Portal</div>
@@ -180,10 +202,7 @@ function CompanyProfile() {
                 <div className="company-logo-upload-row">
                   <div className="company-logo-preview">
                     {logoPreview ? (
-                      <img
-                        src={logoPreview}
-                        alt="Selected company logo"
-                      />
+                      <img src={logoPreview} alt="Selected company logo" />
                     ) : (
                       <span>ABC</span>
                     )}
@@ -215,155 +234,58 @@ function CompanyProfile() {
 
             <div className="company-form">
               <div className="company-field">
-                <label>
-                  Company Name <span className="required-star">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="name"
-                  value={company.name}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  required
-                />
+                <label>Company Name <span className="required-star">*</span></label>
+                <input type="text" name="name" value={company.name} onChange={handleChange} disabled={!isEditing} required />
               </div>
 
               <div className="company-field">
-                <label>
-                  Website <span className="required-star">*</span>
-                </label>
-                <input
-                  type="url"
-                  name="website"
-                  value={company.website}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  required
-                />
+                <label>Website <span className="required-star">*</span></label>
+                <input type="url" name="website" value={company.website} onChange={handleChange} disabled={!isEditing} required />
               </div>
 
               <div className="company-field">
-                <label>
-                  Industry <span className="required-star">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="industry"
-                  value={company.industry}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  required
-                />
+                <label>Industry <span className="required-star">*</span></label>
+                <input type="text" name="industry" value={company.industry} onChange={handleChange} disabled={!isEditing} required />
               </div>
 
               <div className="company-field">
-                <label>
-                  Company Size <span className="required-star">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="size"
-                  value={company.size}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  required
-                />
+                <label>Company Size <span className="required-star">*</span></label>
+                <input type="text" name="size" value={company.size} onChange={handleChange} disabled={!isEditing} required />
               </div>
 
               <div className="company-field">
-                <label>
-                  Headquarters <span className="required-star">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="headquarters"
-                  value={company.headquarters}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  required
-                />
+                <label>Headquarters <span className="required-star">*</span></label>
+                <input type="text" name="headquarters" value={company.headquarters} onChange={handleChange} disabled={!isEditing} required />
               </div>
 
               <div className="company-field">
-                <label>
-                  Location <span className="required-star">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="location"
-                  value={company.location}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  required
-                />
+                <label>Location <span className="required-star">*</span></label>
+                <input type="text" name="location" value={company.location} onChange={handleChange} disabled={!isEditing} required />
               </div>
 
               <div className="company-field">
-                <label>
-                  HR Contact Name <span className="required-star">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="contactName"
-                  value={company.contactName}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  required
-                />
+                <label>HR Contact Name <span className="required-star">*</span></label>
+                <input type="text" name="contactName" value={company.contactName} onChange={handleChange} disabled={!isEditing} required />
               </div>
 
               <div className="company-field">
-                <label>
-                  HR Email <span className="required-star">*</span>
-                </label>
-                <input
-                  type="email"
-                  name="email"
-                  value={company.email}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  required
-                />
+                <label>HR Email <span className="required-star">*</span></label>
+                <input type="email" name="email" value={company.email} onChange={handleChange} disabled={!isEditing} required />
               </div>
 
               <div className="company-field">
-                <label>
-                  HR Phone Number <span className="required-star">*</span>
-                </label>
-                <input
-                  type="tel"
-                  name="phone"
-                  value={company.phone}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  pattern="[0-9]{10}"
-                  maxLength={10}
-                  minLength={10}
-                  title="Enter a 10-digit phone number"
-                  required
-                />
+                <label>HR Phone Number <span className="required-star">*</span></label>
+                <input type="tel" name="phone" value={company.phone} onChange={handleChange} disabled={!isEditing} pattern="[0-9]{10}" maxLength={10} minLength={10} title="Enter a 10-digit phone number" required />
               </div>
 
               <div className="company-field">
                 <label>Designation</label>
-                <input
-                  type="text"
-                  name="designation"
-                  value={company.designation}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                />
+                <input type="text" name="designation" value={company.designation} onChange={handleChange} disabled={!isEditing} />
               </div>
 
               <div className="company-field company-full-width">
                 <label>Company Description</label>
-                <textarea
-                  name="description"
-                  value={company.description}
-                  onChange={handleChange}
-                  disabled={!isEditing}
-                  rows={4}
-                />
+                <textarea name="description" value={company.description} onChange={handleChange} disabled={!isEditing} rows={4} />
               </div>
             </div>
 

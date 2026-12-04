@@ -395,3 +395,23 @@
     min-width: 64px;
   }
 }
+
+.company-menu-link {
+  display: block;
+  margin: 8px 0;
+  padding: 13px 12px;
+  border-radius: 7px;
+  color: #e2e8f0;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.company-menu-link:hover {
+  background: #334b80;
+}
+
+.company-menu-link.active {
+  background: #2563eb;
+  color: white;
+}
