@@ -161,7 +161,10 @@ function RecruiterManagement() {
         <p>Training &amp; Placement Platform</p>
 
         <nav>
-          <a href="/" className="recruiter-nav-link">
+          <a
+            href="/hr-dashboard.html"
+            className="recruiter-nav-link"
+          >
             Dashboard
           </a>
 

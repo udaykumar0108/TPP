@@ -105,7 +105,7 @@ function CompanyProfile() {
         </div>
 
         <nav>
-          <a href="/" className="company-menu-link">
+          <a href="/hr-dashboard.html" className="company-menu-link">
             <span>▦</span> Dashboard
           </a>
 
