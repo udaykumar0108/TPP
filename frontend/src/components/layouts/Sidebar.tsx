@@ -8,6 +8,17 @@ const menuItems = [
   { name: 'Events & Workshops', path: '/events', icon: '📅' },
   { name: 'Career Opportunities', path: '/careers', icon: '💼' },
   { name: 'Notifications', path: '/notifications', icon: '🔔' },
+
+  {
+  name: 'Student Profile',
+  path: '/student/profile',
+  icon: '👤',
+},
+  {
+  name: 'Placement Team',
+  path: '/tpo/placement-team',
+  icon: '👥',
+},
 ]
 
 function Sidebar() {

@@ -10,6 +10,9 @@ import DashboardLayout from './components/layouts/DashboardLayout'
 import Dashboard from './pages/Dashboard'
 import TPORegistration from './pages/TPORegistration'
 import CollegeProfile from './pages/tpo/CollegeProfile'
+import PlacementTeam from './pages/tpo/PlacementTeam'
+import StudentManagement from './pages/tpo/StudentManagement'
+import StudentProfile from './pages/student/StudentProfile'
 
 function ModulePlaceholder({ title }: { title: string }) {
   return (
@@ -31,6 +34,7 @@ function App() {
         <Route element={<DashboardLayout />}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/tpo/placement-team" element={<PlacementTeam />} />
 
           <Route
             path="/tpo/college"
@@ -38,9 +42,11 @@ function App() {
           />
 
           <Route
-            path="/tpo/students"
-            element={<ModulePlaceholder title="Student Management" />}
+             path="/tpo/students"
+             element={<StudentManagement />}
           />
+
+          <Route path="/student/profile" element={<StudentProfile />} />
 
           <Route
             path="/events"

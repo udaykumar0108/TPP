@@ -1,0 +1,280 @@
+
+import { useState } from 'react'
+
+function StudentProfile() {
+  const [message, setMessage] = useState('')
+
+  const [profile, setProfile] = useState({
+    fullName: 'Arun Kumar',
+    email: 'arun@example.com',
+    phone: '',
+    dateOfBirth: '',
+    gender: '',
+    address: '',
+    college: '',
+    department: '',
+    graduationYear: '',
+    cgpa: '',
+    skills: '',
+    projects: '',
+    certifications: '',
+    internship: '',
+  })
+
+  const [resume, setResume] = useState<File | null>(null)
+
+  function handleChange(
+    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) {
+    const { name, value } = event.target
+    setProfile((current) => ({ ...current, [name]: value }))
+  }
+
+  function handleSave(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setMessage('Profile saved successfully! (Demo only)')
+    console.log('Student Profile:', profile)
+    console.log('Resume:', resume)
+  }
+
+  const completedFields = Object.values(profile).filter(
+    (value) => value.trim() !== ''
+  ).length
+
+  const completion = Math.round(
+    ((completedFields + (resume ? 1 : 0)) / (Object.keys(profile).length + 1)) * 100
+  )
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-slate-800">
+          Student Profile
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Manage your personal, academic and professional information.
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="font-semibold text-slate-800">Profile Completion</h3>
+          <span className="font-bold text-blue-600">{completion}%</span>
+        </div>
+
+        <div className="h-3 overflow-hidden rounded-full bg-slate-100">
+          <div
+            className="h-full rounded-full bg-blue-600 transition-all"
+            style={{ width: `${completion}%` }}
+          />
+        </div>
+        <p className="mt-2 text-xs text-slate-500">
+          Complete your details to improve your placement opportunities.
+        </p>
+      </div>
+
+      {message && (
+        <p className="rounded-lg bg-green-50 p-3 text-sm text-green-700">
+          {message}
+        </p>
+      )}
+
+      <form onSubmit={handleSave} className="space-y-6">
+        <section className="rounded-xl border border-slate-200 bg-white p-6">
+          <h3 className="mb-5 text-lg font-bold text-slate-800">
+            1. Personal Information
+          </h3>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <input
+              name="fullName"
+              value={profile.fullName}
+              onChange={handleChange}
+              placeholder="Full Name"
+              required
+              className="rounded-lg border border-slate-300 p-3"
+            />
+
+            <input
+              name="email"
+              type="email"
+              value={profile.email}
+              onChange={handleChange}
+              placeholder="Email Address"
+              required
+              className="rounded-lg border border-slate-300 p-3"
+            />
+
+            <input
+              name="phone"
+              value={profile.phone}
+              onChange={handleChange}
+              placeholder="Phone Number"
+              className="rounded-lg border border-slate-300 p-3"
+            />
+
+            <input
+              name="dateOfBirth"
+              type="date"
+              value={profile.dateOfBirth}
+              onChange={handleChange}
+              className="rounded-lg border border-slate-300 p-3"
+            />
+
+            <select
+              name="gender"
+              value={profile.gender}
+              onChange={handleChange}
+              className="rounded-lg border border-slate-300 p-3"
+            >
+              <option value="">Select Gender</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+              <option value="Prefer not to say">Prefer not to say</option>
+            </select>
+
+            <textarea
+              name="address"
+              value={profile.address}
+              onChange={handleChange}
+              placeholder="Address"
+              rows={2}
+              className="rounded-lg border border-slate-300 p-3"
+            />
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-slate-200 bg-white p-6">
+          <h3 className="mb-5 text-lg font-bold text-slate-800">
+            2. Education Details
+          </h3>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <input
+              name="college"
+              value={profile.college}
+              onChange={handleChange}
+              placeholder="College Name"
+              className="rounded-lg border border-slate-300 p-3"
+            />
+
+            <input
+              name="department"
+              value={profile.department}
+              onChange={handleChange}
+              placeholder="Department"
+              className="rounded-lg border border-slate-300 p-3"
+            />
+
+            <input
+              name="graduationYear"
+              value={profile.graduationYear}
+              onChange={handleChange}
+              placeholder="Graduation Year"
+              className="rounded-lg border border-slate-300 p-3"
+            />
+
+            <input
+              name="cgpa"
+              value={profile.cgpa}
+              onChange={handleChange}
+              placeholder="CGPA"
+              className="rounded-lg border border-slate-300 p-3"
+            />
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-slate-200 bg-white p-6">
+          <h3 className="mb-5 text-lg font-bold text-slate-800">
+            3. Skills
+          </h3>
+
+          <textarea
+            name="skills"
+            value={profile.skills}
+            onChange={handleChange}
+            placeholder="Example: Java, Python, React, SQL, Communication"
+            rows={3}
+            className="w-full rounded-lg border border-slate-300 p-3"
+          />
+        </section>
+
+        <section className="rounded-xl border border-slate-200 bg-white p-6">
+          <h3 className="mb-5 text-lg font-bold text-slate-800">
+            4. Projects
+          </h3>
+
+          <textarea
+            name="projects"
+            value={profile.projects}
+            onChange={handleChange}
+            placeholder="Describe your academic or personal projects..."
+            rows={4}
+            className="w-full rounded-lg border border-slate-300 p-3"
+          />
+        </section>
+
+        <section className="rounded-xl border border-slate-200 bg-white p-6">
+          <h3 className="mb-5 text-lg font-bold text-slate-800">
+            5. Certifications
+          </h3>
+
+          <textarea
+            name="certifications"
+            value={profile.certifications}
+            onChange={handleChange}
+            placeholder="Enter your certifications..."
+            rows={3}
+            className="w-full rounded-lg border border-slate-300 p-3"
+          />
+        </section>
+
+        <section className="rounded-xl border border-slate-200 bg-white p-6">
+          <h3 className="mb-5 text-lg font-bold text-slate-800">
+            6. Internship Experience
+          </h3>
+
+          <textarea
+            name="internship"
+            value={profile.internship}
+            onChange={handleChange}
+            placeholder="Describe your internship experience..."
+            rows={4}
+            className="w-full rounded-lg border border-slate-300 p-3"
+          />
+        </section>
+
+        <section className="rounded-xl border border-slate-200 bg-white p-6">
+          <h3 className="mb-4 text-lg font-bold text-slate-800">
+            7. Resume Upload
+          </h3>
+
+          <input
+            type="file"
+            accept=".pdf,.doc,.docx"
+            onChange={(event) =>
+              setResume(event.target.files?.[0] ?? null)
+            }
+            className="block w-full text-sm text-slate-600"
+          />
+
+          {resume && (
+            <p className="mt-3 text-sm text-green-700">
+              Selected file: {resume.name}
+            </p>
+          )}
+        </section>
+
+        <button
+          type="submit"
+          className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+        >
+          Save Profile
+        </button>
+      </form>
+    </div>
+  )
+}
+
+export default StudentProfile
