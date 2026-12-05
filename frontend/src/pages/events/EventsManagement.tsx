@@ -1,0 +1,299 @@
+
+import { useState } from 'react'
+
+type Event = {
+  id: number
+  title: string
+  description: string
+  date: string
+  time: string
+  venue: string
+  type: string
+  status: string
+}
+
+function EventsManagement() {
+  const [events, setEvents] = useState<Event[]>([
+    {
+      id: 1,
+      title: 'Campus Placement Drive',
+      description: 'Placement drive for final-year students.',
+      date: '2026-12-15',
+      time: '10:00',
+      venue: 'College Auditorium',
+      type: 'Placement Drive',
+      status: 'Published',
+    },
+    {
+      id: 2,
+      title: 'Resume Building Workshop',
+      description: 'A workshop on resume writing and interview preparation.',
+      date: '2026-12-20',
+      time: '11:00',
+      venue: 'Seminar Hall',
+      type: 'Workshop',
+      status: 'Draft',
+    },
+  ])
+
+  const [showForm, setShowForm] = useState(false)
+  const [form, setForm] = useState({
+  title: '',
+  description: '',
+  date: '',
+  time: '',
+  venue: '',
+  type: 'Workshop',
+  status: 'Draft',
+})
+const handleChange = (
+  event: React.ChangeEvent<
+    HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+  >
+) => {
+  const { name, value } = event.target
+
+  setForm((previousForm) => ({
+    ...previousForm,
+    [name]: value,
+  }))
+}
+const handleAddEvent = (event: React.FormEvent<HTMLFormElement>) => {
+  event.preventDefault()
+
+  const newEvent: Event = {
+    id: Date.now(),
+    title: form.title,
+    description: form.description,
+    date: form.date,
+    time: form.time,
+    venue: form.venue,
+    type: form.type,
+    status: form.status,
+  }
+
+  setEvents((previousEvents) => [...previousEvents, newEvent])
+
+  setForm({
+    title: '',
+    description: '',
+    date: '',
+    time: '',
+    venue: '',
+    type: 'Workshop',
+    status: 'Draft',
+  })
+
+  setShowForm(false)
+}
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-800">
+            Events & Workshops
+          </h2>
+          <p className="text-slate-500 mt-1">
+            Create and manage placement events and workshops.
+          </p>
+        </div>
+
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="bg-blue-600 text-white px-5 py-2.5 rounded-lg hover:bg-blue-700"
+        >
+          {showForm ? 'Close Form' : '+ Add New Event'}
+        </button>
+      </div>
+
+{showForm && (
+  <div className="bg-white border border-slate-200 rounded-xl p-6">
+    <h3 className="text-lg font-semibold text-slate-800 mb-4">
+      Create New Event
+    </h3>
+
+    <form onSubmit={handleAddEvent} className="space-y-4">
+      <div>
+        <label className="block text-sm font-medium mb-1">
+          Event Title
+        </label>
+        <input
+          type="text"
+          name="title"
+          value={form.title}
+          onChange={handleChange}
+          required
+          className="w-full border border-slate-300 rounded-lg p-2.5"
+          placeholder="Enter event title"
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-1">
+          Description
+        </label>
+        <textarea
+          name="description"
+          value={form.description}
+          onChange={handleChange}
+          required
+          rows={3}
+          className="w-full border border-slate-300 rounded-lg p-2.5"
+          placeholder="Describe the event"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium mb-1">
+            Date
+          </label>
+          <input
+            type="date"
+            name="date"
+            value={form.date}
+            onChange={handleChange}
+            required
+            className="w-full border border-slate-300 rounded-lg p-2.5"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-1">
+            Time
+          </label>
+          <input
+            type="time"
+            name="time"
+            value={form.time}
+            onChange={handleChange}
+            required
+            className="w-full border border-slate-300 rounded-lg p-2.5"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-1">
+            Venue
+          </label>
+          <input
+            type="text"
+            name="venue"
+            value={form.venue}
+            onChange={handleChange}
+            required
+            className="w-full border border-slate-300 rounded-lg p-2.5"
+            placeholder="Enter venue"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-1">
+            Event Type
+          </label>
+          <select
+            name="type"
+            value={form.type}
+            onChange={handleChange}
+            className="w-full border border-slate-300 rounded-lg p-2.5"
+          >
+            <option value="Workshop">Workshop</option>
+            <option value="Placement Drive">Placement Drive</option>
+            <option value="Seminar">Seminar</option>
+            <option value="Webinar">Webinar</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-1">
+            Status
+          </label>
+          <select
+            name="status"
+            value={form.status}
+            onChange={handleChange}
+            className="w-full border border-slate-300 rounded-lg p-2.5"
+          >
+            <option value="Draft">Draft</option>
+            <option value="Published">Published</option>
+          </select>
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        className="bg-blue-600 text-white px-5 py-2.5 rounded-lg hover:bg-blue-700"
+      >
+        Create Event
+      </button>
+    </form>
+  </div>
+)}
+
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-5">
+          <p className="text-sm text-slate-500">Total Events</p>
+          <h3 className="text-2xl font-bold mt-2">{events.length}</h3>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-5">
+          <p className="text-sm text-slate-500">Published</p>
+          <h3 className="text-2xl font-bold mt-2">
+            {events.filter((event) => event.status === 'Published').length}
+          </h3>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-5">
+          <p className="text-sm text-slate-500">Drafts</p>
+          <h3 className="text-2xl font-bold mt-2">
+            {events.filter((event) => event.status === 'Draft').length}
+          </h3>
+        </div>
+      </div>
+
+      <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <h3 className="text-lg font-semibold text-slate-800 mb-4">
+          All Events
+        </h3>
+
+        {events.length === 0 ? (
+          <p className="text-slate-500">No events have been added yet.</p>
+        ) : (
+          <div className="space-y-4">
+            {events.map((event) => (
+              <div
+                key={event.id}
+                className="border border-slate-200 rounded-lg p-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-3">
+                  <div>
+                    <h4 className="font-semibold text-slate-800">
+                      {event.title}
+                    </h4>
+                    <p className="text-sm text-slate-500 mt-1">
+                      {event.description}
+                    </p>
+                    <p className="text-sm text-slate-600 mt-2">
+                      {event.date} at {event.time} · {event.venue}
+                    </p>
+                    <p className="text-sm text-slate-500 mt-1">
+                      Type: {event.type}
+                    </p>
+                  </div>
+
+                  <span className="text-sm font-medium text-blue-700 bg-blue-50 px-3 py-1 rounded-full h-fit">
+                    {event.status}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default EventsManagement

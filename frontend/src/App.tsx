@@ -13,6 +13,7 @@ import CollegeProfile from './pages/tpo/CollegeProfile'
 import PlacementTeam from './pages/tpo/PlacementTeam'
 import StudentManagement from './pages/tpo/StudentManagement'
 import StudentProfile from './pages/student/StudentProfile'
+import EventsManagement from './pages/events/EventsManagement'
 
 function ModulePlaceholder({ title }: { title: string }) {
   return (
@@ -48,10 +49,7 @@ function App() {
 
           <Route path="/student/profile" element={<StudentProfile />} />
 
-          <Route
-            path="/events"
-            element={<ModulePlaceholder title="Events & Workshops" />}
-          />
+          <Route path="/events" element={<EventsManagement />} />
 
           <Route
             path="/careers"
