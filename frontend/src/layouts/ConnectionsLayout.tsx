@@ -23,12 +23,12 @@ function ConnectionsLayout() {
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) =>
-                  `rounded-lg px-4 py-2 text-sm font-semibold ${
-                    isActive
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'
-                  }`
-                }
+  `rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+    isActive
+      ? 'bg-blue-600 text-white shadow-sm'
+      : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'
+  }`
+}
               >
                 {item.name}
               </NavLink>

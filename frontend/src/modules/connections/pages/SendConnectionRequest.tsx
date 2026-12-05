@@ -10,6 +10,19 @@ interface College {
   status: string
 }
 
+interface ConnectionRequest {
+  id: number
+  collegeId?: number
+  collegeName: string
+  collegeLocation: string
+  organizationName?: string
+  organizationType?: string
+  location?: string
+  message: string
+  status: 'Pending' | 'Accepted' | 'Rejected' | 'Cancelled'
+  requestDate: string
+}
+
 function SendConnectionRequest() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -28,7 +41,7 @@ function SendConnectionRequest() {
 
         <button
           onClick={() => navigate('/colleges')}
-          className="rounded-lg bg-blue-600 px-5 py-3 text-white"
+          className="rounded-lg bg-blue-600 px-5 py-3 text-white hover:bg-blue-700"
         >
           Back to Colleges
         </button>
@@ -36,33 +49,54 @@ function SendConnectionRequest() {
     )
   }
 
-  
-const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-  event.preventDefault()
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
 
-  const newRequest = {
-    id: Date.now(),
-    collegeName: college.name,
-    collegeLocation: college.location,
-    message: message,
-    status: 'Pending' as const,
-    requestDate: new Date().toLocaleDateString(),
+    const existingRequests: ConnectionRequest[] = JSON.parse(
+      localStorage.getItem('connectionRequests') || '[]',
+    )
+
+    // Check whether a pending request already exists
+    const duplicateRequest = existingRequests.some(
+      (request) =>
+        (request.collegeId === college.id ||
+          request.collegeName === college.name) &&
+        request.status === 'Pending',
+    )
+
+    if (duplicateRequest) {
+      alert('A pending connection request already exists for this college.')
+      return
+    }
+
+    const newRequest: ConnectionRequest = {
+      id: Date.now(),
+
+      // College details
+      collegeId: college.id,
+      collegeName: college.name,
+      collegeLocation: college.location,
+
+      // Demo organization details
+      organizationName: 'Demo HR Organization',
+      organizationType: 'Company',
+      location: 'Hyderabad, Telangana',
+
+      // Request details
+      message: message.trim(),
+      status: 'Pending',
+      requestDate: new Date().toLocaleDateString(),
+    }
+
+    const updatedRequests = [...existingRequests, newRequest]
+
+    localStorage.setItem(
+      'connectionRequests',
+      JSON.stringify(updatedRequests),
+    )
+
+    setSubmitted(true)
   }
-
-  const existingRequests = JSON.parse(
-    localStorage.getItem('connectionRequests') || '[]',
-  )
-
-  const updatedRequests = [...existingRequests, newRequest]
-
-  localStorage.setItem(
-    'connectionRequests',
-    JSON.stringify(updatedRequests),
-  )
-
-  setSubmitted(true)
-}
-
 
   return (
     <div className="min-h-screen bg-slate-50 p-6 md:p-10">
@@ -70,7 +104,7 @@ const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
 
         <button
           onClick={() => navigate(-1)}
-          className="mb-6 font-semibold text-blue-600"
+          className="mb-6 font-semibold text-blue-600 hover:text-blue-800"
         >
           ← Back
         </button>
@@ -88,7 +122,9 @@ const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
               </p>
 
               <div className="mb-6 rounded-lg bg-blue-50 p-5">
-                <p className="text-sm text-blue-600">Selected College</p>
+                <p className="text-sm text-blue-600">
+                  Selected College
+                </p>
 
                 <h2 className="mt-1 text-lg font-bold text-slate-900">
                   {college.name}
@@ -101,7 +137,10 @@ const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
 
               <form onSubmit={handleSubmit}>
                 <label className="mb-2 block font-semibold text-slate-800">
-                  Message <span className="font-normal text-slate-400">(Optional)</span>
+                  Message{' '}
+                  <span className="font-normal text-slate-400">
+                    (Optional)
+                  </span>
                 </label>
 
                 <textarea

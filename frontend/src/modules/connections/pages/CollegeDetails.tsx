@@ -99,10 +99,11 @@ function CollegeDetails() {
           <hr className="my-6 border-slate-200" />
 
           <button
+  type="button"
   onClick={() =>
     navigate('/colleges/send-request', { state: college })
   }
-  className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+  className="w-full rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700 sm:w-auto"
 >
   Send Connection Request
 </button>

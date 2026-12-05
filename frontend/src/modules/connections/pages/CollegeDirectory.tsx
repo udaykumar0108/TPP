@@ -40,15 +40,20 @@ function CollegeDirectory() {
   const navigate = useNavigate()
 
   const filteredColleges = colleges.filter((college) => {
-    const matchesSearch = college.name
-      .toLowerCase()
-      .includes(search.toLowerCase())
+  const searchText = search.toLowerCase().trim()
 
-    const matchesLocation =
-      location === 'All' || college.location.includes(location)
+  const matchesSearch =
+    college.name.toLowerCase().includes(searchText) ||
+    college.location.toLowerCase().includes(searchText) ||
+    college.courses.some((course) =>
+      course.toLowerCase().includes(searchText)
+    )
 
-    return matchesSearch && matchesLocation
-  })
+  const matchesLocation =
+    location === 'All' || college.location.includes(location)
+
+  return matchesSearch && matchesLocation
+})
 
   return (
     <div className="min-h-screen bg-slate-50 p-6 md:p-10">
@@ -68,13 +73,25 @@ function CollegeDirectory() {
         </div>
 
         <div className="mb-6 flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:flex-row">
-          <input
-            type="text"
-            placeholder="Search colleges..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
-          />
+          <div className="relative w-full">
+  <input
+    type="text"
+    placeholder="Search colleges, locations, courses..."
+    value={search}
+    onChange={(event) => setSearch(event.target.value)}
+    className="w-full rounded-lg border border-slate-300 px-4 py-3 pr-16 outline-none focus:border-blue-500"
+  />
+
+  {search && (
+    <button
+      type="button"
+      onClick={() => setSearch('')}
+      className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-blue-600 hover:text-blue-800"
+    >
+      Clear
+    </button>
+  )}
+</div>
 
           <select
             value={location}
