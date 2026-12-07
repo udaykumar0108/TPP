@@ -37,6 +37,7 @@ function EventsManagement() {
   ])
 
   const [showForm, setShowForm] = useState(false)
+  const [editingEventId, setEditingEventId] = useState<number | null>(null)
   const [form, setForm] = useState({
   title: '',
   description: '',
@@ -58,21 +59,26 @@ const handleChange = (
     [name]: value,
   }))
 }
+
 const handleAddEvent = (event: React.FormEvent<HTMLFormElement>) => {
   event.preventDefault()
 
-  const newEvent: Event = {
-    id: Date.now(),
-    title: form.title,
-    description: form.description,
-    date: form.date,
-    time: form.time,
-    venue: form.venue,
-    type: form.type,
-    status: form.status,
-  }
+  if (editingEventId !== null) {
+    setEvents((previousEvents) =>
+      previousEvents.map((existingEvent) =>
+        existingEvent.id === editingEventId
+          ? { ...existingEvent, ...form }
+          : existingEvent
+      )
+    )
+  } else {
+    const newEvent: Event = {
+      id: Date.now(),
+      ...form,
+    }
 
-  setEvents((previousEvents) => [...previousEvents, newEvent])
+    setEvents((previousEvents) => [...previousEvents, newEvent])
+  }
 
   setForm({
     title: '',
@@ -84,7 +90,14 @@ const handleAddEvent = (event: React.FormEvent<HTMLFormElement>) => {
     status: 'Draft',
   })
 
+  setEditingEventId(null)
   setShowForm(false)
+}
+
+const handleDeleteEvent = (id: number) => {
+  setEvents((previousEvents) =>
+    previousEvents.filter((event) => event.id !== id)
+  )
 }
 
   return (
@@ -110,7 +123,7 @@ const handleAddEvent = (event: React.FormEvent<HTMLFormElement>) => {
 {showForm && (
   <div className="bg-white border border-slate-200 rounded-xl p-6">
     <h3 className="text-lg font-semibold text-slate-800 mb-4">
-      Create New Event
+      {editingEventId !== null ? 'Edit Event' : 'Create New Event'}
     </h3>
 
     <form onSubmit={handleAddEvent} className="space-y-4">
@@ -225,7 +238,7 @@ const handleAddEvent = (event: React.FormEvent<HTMLFormElement>) => {
         type="submit"
         className="bg-blue-600 text-white px-5 py-2.5 rounded-lg hover:bg-blue-700"
       >
-        Create Event
+        {editingEventId !== null ? 'Update Event' : 'Create Event'}
       </button>
     </form>
   </div>
@@ -283,9 +296,51 @@ const handleAddEvent = (event: React.FormEvent<HTMLFormElement>) => {
                     </p>
                   </div>
 
-                  <span className="text-sm font-medium text-blue-700 bg-blue-50 px-3 py-1 rounded-full h-fit">
-                    {event.status}
-                  </span>
+                  <div className="flex items-center gap-2">
+  <span className="text-sm font-medium text-blue-700 bg-blue-50 px-3 py-1 rounded-full h-fit">
+    {event.status}
+  </span>
+
+  <button
+    onClick={() => {
+  setEditingEventId(event.id)
+
+  setForm({
+    title: event.title,
+    description: event.description,
+    date: event.date,
+    time: event.time,
+    venue: event.venue,
+    type: event.type,
+    status: event.status,
+  })
+
+  setShowForm(true)
+}}
+    className="text-sm bg-amber-100 text-amber-700 px-3 py-1 rounded-lg hover:bg-amber-200"
+  >
+    Edit
+  </button>
+  <button
+    onClick={() => {
+      const confirmed = window.confirm(
+        'Are you sure you want to delete this event?'
+      )
+
+      if (confirmed) {
+        handleDeleteEvent(event.id)
+
+        if (editingEventId === event.id) {
+          setEditingEventId(null)
+          setShowForm(false)
+        }
+      }
+    }}
+    className="text-sm bg-red-100 text-red-700 px-3 py-1 rounded-lg hover:bg-red-200"
+  >
+    Delete
+  </button>
+</div>
                 </div>
               </div>
             ))}
