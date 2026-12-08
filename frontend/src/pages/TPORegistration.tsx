@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 
+// Collects the TPO account and college details across registration steps.
 function TPORegistration() {
   const [step, setStep] = useState(1)
 
@@ -22,6 +23,7 @@ function TPORegistration() {
   const [collegeCode, setCollegeCode] = useState('')
   const [institutionEmail, setInstitutionEmail] = useState('')
 
+  // Validates account passwords and advances to the college details step.
   const handleAccountSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
@@ -33,6 +35,7 @@ function TPORegistration() {
     setStep(2)
   }
 
+  // Handles submission of the college details step.
   const handleCollegeSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     alert('College information completed! Next, we will add placement information.')

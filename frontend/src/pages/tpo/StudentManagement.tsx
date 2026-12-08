@@ -11,6 +11,7 @@ type Student = {
   status: string
 }
 
+// Lists, searches, adds, and displays details for managed students.
 function StudentManagement() {
   const [students, setStudents] = useState<Student[]>([
     {
@@ -55,6 +56,7 @@ function StudentManagement() {
     phone: '',
   })
 
+  // Adds the entered student, then resets and closes the creation form.
   function handleAddStudent(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -76,6 +78,7 @@ function StudentManagement() {
     setMessage('Student added successfully!')
   }
 
+  // Removes the selected student and clears the detail panel.
   function handleDeleteStudent(id: number) {
     setStudents((current) => current.filter((student) => student.id !== id))
     setMessage('Student removed successfully!')

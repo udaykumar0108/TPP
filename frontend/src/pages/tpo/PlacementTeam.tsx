@@ -9,6 +9,7 @@ type TeamMember = {
   role: string
 }
 
+// Lists, searches, and manages placement team members.
 function PlacementTeam() {
   const [members, setMembers] = useState<TeamMember[]>([
     {
@@ -38,6 +39,7 @@ function PlacementTeam() {
     role: '',
   })
 
+  // Adds the entered team member, then resets and closes the creation form.
   function handleAddMember(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -52,6 +54,7 @@ function PlacementTeam() {
     setMessage('Team member added successfully!')
   }
 
+  // Removes the team member with the supplied ID.
   function handleRemoveMember(id: number) {
     setMembers((previous) =>
       previous.filter((member) => member.id !== id)

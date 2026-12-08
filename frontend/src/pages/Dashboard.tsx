@@ -1,4 +1,5 @@
 
+// Shows high-level summaries of students, events, jobs, and notifications.
 function Dashboard() {
   const stats = [
     { title: 'Total Students', value: '0', icon: '🎓' },

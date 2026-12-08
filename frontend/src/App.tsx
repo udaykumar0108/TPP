@@ -14,7 +14,10 @@ import PlacementTeam from './pages/tpo/PlacementTeam'
 import StudentManagement from './pages/tpo/StudentManagement'
 import StudentProfile from './pages/student/StudentProfile'
 import EventsManagement from './pages/events/EventsManagement'
+import CareersManagement from './pages/careers/CareersManagement'
+import JobOpportunities from './pages/student/JobOpportunities'
 
+// Displays a temporary page for modules that have not been implemented yet.
 function ModulePlaceholder({ title }: { title: string }) {
   return (
     <div className="bg-white rounded-xl border border-slate-200 p-8">
@@ -26,6 +29,7 @@ function ModulePlaceholder({ title }: { title: string }) {
   )
 }
 
+// Defines the application's routes and wraps dashboard pages in the shared layout.
 function App() {
   return (
     <BrowserRouter>
@@ -46,15 +50,13 @@ function App() {
              path="/tpo/students"
              element={<StudentManagement />}
           />
+          <Route path="/student/jobs" element={<JobOpportunities />} />
 
           <Route path="/student/profile" element={<StudentProfile />} />
 
           <Route path="/events" element={<EventsManagement />} />
 
-          <Route
-            path="/careers"
-            element={<ModulePlaceholder title="Career Opportunities" />}
-          />
+          <Route path="/careers" element={<CareersManagement />} />
 
           <Route
             path="/notifications"

@@ -1,9 +1,11 @@
 
 import { useState } from 'react'
 
+// Collects and displays college, address, and placement contact information.
 function CollegeProfile() {
   const [message, setMessage] = useState('')
 
+  // Reads submitted form fields and reports completion in the demo UI.
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 

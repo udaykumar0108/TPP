@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 
+// Lets a visitor choose a registration role and previews its registration path.
 function Register() {
   const [role, setRole] = useState('TPO')
 

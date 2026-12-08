@@ -12,6 +12,7 @@ type Event = {
   status: string
 }
 
+// Manages event creation, editing, deletion, and the event summary/list UI.
 function EventsManagement() {
   const [events, setEvents] = useState<Event[]>([
     {
@@ -47,6 +48,8 @@ function EventsManagement() {
   type: 'Workshop',
   status: 'Draft',
 })
+
+// Updates the matching form field as the user edits event details.
 const handleChange = (
   event: React.ChangeEvent<
     HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
@@ -60,6 +63,7 @@ const handleChange = (
   }))
 }
 
+// Creates a new event or saves edits, then resets and closes the form.
 const handleAddEvent = (event: React.FormEvent<HTMLFormElement>) => {
   event.preventDefault()
 
@@ -94,6 +98,7 @@ const handleAddEvent = (event: React.FormEvent<HTMLFormElement>) => {
   setShowForm(false)
 }
 
+// Removes the event with the supplied ID from the event list.
 const handleDeleteEvent = (id: number) => {
   setEvents((previousEvents) =>
     previousEvents.filter((event) => event.id !== id)

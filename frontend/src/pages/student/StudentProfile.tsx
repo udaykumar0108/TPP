@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 
+// Collects student profile details, resume selection, and completion progress.
 function StudentProfile() {
   const [message, setMessage] = useState('')
 
@@ -23,6 +24,7 @@ function StudentProfile() {
 
   const [resume, setResume] = useState<File | null>(null)
 
+  // Updates one profile field while preserving the other entered values.
   function handleChange(
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) {
@@ -30,6 +32,7 @@ function StudentProfile() {
     setProfile((current) => ({ ...current, [name]: value }))
   }
 
+  // Prevents page reload and reports the current profile and resume in the demo.
   function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setMessage('Profile saved successfully! (Demo only)')

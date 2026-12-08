@@ -2,6 +2,7 @@
 import { Outlet } from 'react-router-dom'
 import Sidebar from './Sidebar'
 
+// Provides a shared sidebar and page frame for nested dashboard routes.
 function DashboardLayout() {
   return (
     <div className="flex min-h-screen bg-slate-50">

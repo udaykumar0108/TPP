@@ -21,6 +21,7 @@ const menuItems = [
 },
 ]
 
+// Renders navigation links for the application's main sections.
 function Sidebar() {
   return (
     <aside className="w-64 min-h-screen bg-slate-900 text-white p-5">

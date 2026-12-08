@@ -1,11 +1,13 @@
 import { useState } from 'react'
 
+// Displays the sign-in form and its current demo-only interactions.
 function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
+  // Checks the required credentials and reports the current demo login status.
   const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
