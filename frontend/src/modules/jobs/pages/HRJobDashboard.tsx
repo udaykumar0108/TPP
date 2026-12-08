@@ -98,12 +98,21 @@ const HRJobDashboard = () => {
             </p>
           </div>
 
-          <button
-            onClick={() => navigate('/jobs/create')}
-            className="rounded-xl bg-[#6D28D9] px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-[#5B21B6] hover:shadow-md"
-          >
-            + Create New Job
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={() => navigate('/jobs/tpo-view')}
+              className="rounded-xl border border-purple-200 bg-white px-5 py-3 font-semibold text-[#6D28D9] shadow-sm transition hover:bg-purple-50 hover:shadow-md"
+            >
+              ▣ TPO Job View
+            </button>
+
+            <button
+              onClick={() => navigate('/jobs/create')}
+              className="rounded-xl bg-[#6D28D9] px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-[#5B21B6] hover:shadow-md"
+            >
+              + Create New Job
+            </button>
+          </div>
         </div>
 
         <div className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">

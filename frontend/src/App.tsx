@@ -27,6 +27,7 @@ import StudentJobDetails from './modules/jobs/pages/StudentJobDetails'
 import JobSearch from './modules/jobs/pages/JobSearch'
 import EligibleJobs from './modules/jobs/pages/EligibleJobs'
 import JobApplicants from './modules/jobs/pages/JobApplicants'
+import TPOJobView from './modules/jobs/pages/TPOJobView'
 
 function App() {
   return (
@@ -61,6 +62,9 @@ function App() {
           <Route path="search" element={<JobSearch />} />
           <Route path="eligible" element={<EligibleJobs />} />
           <Route path="applicants" element={<JobApplicants />} />
+
+          {/* TPO Job View */}
+          <Route path="tpo-view" element={<TPOJobView />} />
         </Route>
 
       </Routes>
