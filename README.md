@@ -5,8 +5,9 @@
 
 The Training & Placement Portal (TPP) is a web application designed to help colleges manage placement activities, student profiles, job opportunities, events, workshops, and notifications.
 
-**Current development stage:** Frontend development  
-**Frontend technologies:** React, TypeScript, Vite, Tailwind CSS, React Router DOM
+**Current development stage:** Frontend foundation and backend API development  
+**Frontend technologies:** React, TypeScript, Vite, Tailwind CSS, React Router DOM  
+**Backend technologies:** FastAPI, SQLAlchemy, PostgreSQL
 
 ---
 
@@ -15,6 +16,16 @@ The Training & Placement Portal (TPP) is a web application designed to help coll
 The frontend is organized into the following folders:
 
 ```text
+backend/
+├── api/
+│   └── routes/
+├── migrations/
+├── models/
+├── tests/
+├── database.py
+├── main.py
+└── schemas.py
+
 frontend/
 └── src/
     ├── assets/
@@ -72,6 +83,16 @@ frontend/
 - College job management.
 - HR connections management.
 - Placement records management.
+
+### Backend API completed
+
+- Register, list, search, retrieve, update, and delete college profiles.
+- Filter colleges by city, state, and college type.
+- Retrieve and partially update placement contact details for a college.
+- Validate required college fields, placement email addresses, and phone numbers.
+- Return appropriate validation, not-found, and conflict errors.
+
+College endpoints are documented in [backend setup and routes](./backend/README.md).
 
 ---
 
@@ -165,6 +186,16 @@ Job details include:
 
 `/student/jobs`
 
+### Backend API completed
+
+- Create, list, retrieve, update, and delete job openings.
+- Search by title, company, or location; filter by job type, eligibility, and status.
+- Expose a student opportunities endpoint that excludes closed, expired, and undated jobs.
+- Derive the `Expired` status from a past deadline when returning job data.
+- Validate required job details, job type, status, and application deadline.
+
+Job endpoints and query parameters are documented in [backend setup and routes](./backend/README.md).
+
 ### Pending frontend features
 
 - Complete View Details popup.
@@ -209,11 +240,13 @@ Important limitations:
 - Data is not permanently stored.
 - Refreshing the browser resets changes made to sample records.
 - Resume files are not uploaded to a server.
-- No backend API integration has been completed.
-- Database persistence has not been implemented.
+- The frontend has not yet been connected to the backend API.
 - Authentication and authorization still need to be integrated.
 
-Backend integration and database development will be handled later.
+The FastAPI backend uses SQLAlchemy with the configured PostgreSQL database.
+The Module 2 and Module 20 endpoints reuse the existing `colleges` and `jobs`
+tables and did not require a schema migration. See
+[backend setup and routes](./backend/README.md) for setup, API details, and tests.
 
 ---
 
@@ -274,8 +307,10 @@ Do not merge into the main or develop branch without team approval.
 
 ## 10. Current Project Status
 
-The project has a working frontend foundation with several implemented management pages and interactive features.
+The project has a working frontend foundation and implemented backend APIs for
+college/TPO management and job opportunities. The frontend still uses demo state
+and needs API integration, so it is not yet connected to those endpoints.
 
-**Current focus:** Completing the remaining frontend features for the assigned modules before starting backend integration.
+**Current focus:** Connecting the implemented frontend pages to the backend APIs and continuing the remaining module work.
 
-**Last updated:** 8 December 2026
+**Last updated:** 9 December 2026
