@@ -1,13 +1,34 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { apiFetch } from '../../services/api'
+
+type StudentProfileData = {
+  id: number
+  fullName: string
+  email: string
+  phone: string
+  dateOfBirth: string | null
+  gender: string | null
+  address: string | null
+  college: string | null
+  department: string
+  graduationYear: string
+  cgpa: string | null
+  skills: string | null
+  projects: string | null
+  certifications: string | null
+  internship: string | null
+}
 
 // Collects student profile details, resume selection, and completion progress.
 function StudentProfile() {
   const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
 
   const [profile, setProfile] = useState({
-    fullName: 'Arun Kumar',
-    email: 'arun@example.com',
+    fullName: '',
+    email: '',
     phone: '',
     dateOfBirth: '',
     gender: '',
@@ -24,6 +45,28 @@ function StudentProfile() {
 
   const [resume, setResume] = useState<File | null>(null)
 
+  useEffect(() => {
+    apiFetch<StudentProfileData>('/api/students/me/profile')
+      .then((data) => setProfile({
+        fullName: data.fullName,
+        email: data.email,
+        phone: data.phone ?? '',
+        dateOfBirth: data.dateOfBirth ?? '',
+        gender: data.gender ?? '',
+        address: data.address ?? '',
+        college: data.college ?? '',
+        department: data.department ?? '',
+        graduationYear: data.graduationYear ?? '',
+        cgpa: data.cgpa ?? '',
+        skills: data.skills ?? '',
+        projects: data.projects ?? '',
+        certifications: data.certifications ?? '',
+        internship: data.internship ?? '',
+      }))
+      .catch((caught) => setError(caught instanceof Error ? caught.message : 'Unable to load profile'))
+      .finally(() => setLoading(false))
+  }, [])
+
   // Updates one profile field while preserving the other entered values.
   function handleChange(
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -33,11 +76,20 @@ function StudentProfile() {
   }
 
   // Prevents page reload and reports the current profile and resume in the demo.
-  function handleSave(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setMessage('Profile saved successfully! (Demo only)')
-    console.log('Student Profile:', profile)
-    console.log('Resume:', resume)
+    setError('')
+    try {
+      await apiFetch<StudentProfileData>('/api/students/me/profile', {
+        method: 'PUT',
+        body: JSON.stringify(profile),
+      })
+      setMessage(resume
+        ? 'Profile saved successfully. Resume storage is not available yet.'
+        : 'Profile saved successfully.')
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Unable to save profile')
+    }
   }
 
   const completedFields = Object.values(profile).filter(
@@ -58,6 +110,8 @@ function StudentProfile() {
           Manage your personal, academic and professional information.
         </p>
       </div>
+      {loading && <p className="text-slate-500">Loading student profile...</p>}
+      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       <div className="rounded-xl border border-slate-200 bg-white p-5">
         <div className="mb-3 flex items-center justify-between">

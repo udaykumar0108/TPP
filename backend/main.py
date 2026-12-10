@@ -1,22 +1,39 @@
 """Application entry point: CORS setup and registration of feature routers."""
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.api.routes import (
+    admin,
     auth,
     colleges,
+    companies,
     dashboard,
     events,
     jobs,
+    opportunities,
     placement_team,
     students,
 )
+from backend.security import access_token_expiry_minutes, jwt_secret_key
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    jwt_secret_key()
+    access_token_expiry_minutes()
+    yield
 
 app = FastAPI(
     title="Training & Placement Platform API",
     version="1.0.0",
-    description="API for placement jobs, events, colleges, students, and teams.",
+    description=(
+        "API for college placement management, scoped job discovery, saved "
+        "opportunities, and student application tracking."
+    ),
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -29,14 +46,18 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Total-Count", "X-Page", "X-Page-Size"],
 )
 
 # Keep each feature's URL handlers in its own module under api/routes.
 app.include_router(auth.router)
+app.include_router(admin.router)
 app.include_router(colleges.router)
+app.include_router(companies.router)
 app.include_router(dashboard.router)
 app.include_router(events.router)
 app.include_router(jobs.router)
+app.include_router(opportunities.router)
 app.include_router(placement_team.router)
 app.include_router(students.router)
 

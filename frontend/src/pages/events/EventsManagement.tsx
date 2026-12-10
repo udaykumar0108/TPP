@@ -1,5 +1,6 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { apiFetch } from '../../services/api'
 
 type Event = {
   id: number
@@ -14,28 +15,9 @@ type Event = {
 
 // Manages event creation, editing, deletion, and the event summary/list UI.
 function EventsManagement() {
-  const [events, setEvents] = useState<Event[]>([
-    {
-      id: 1,
-      title: 'Campus Placement Drive',
-      description: 'Placement drive for final-year students.',
-      date: '2026-12-15',
-      time: '10:00',
-      venue: 'College Auditorium',
-      type: 'Placement Drive',
-      status: 'Published',
-    },
-    {
-      id: 2,
-      title: 'Resume Building Workshop',
-      description: 'A workshop on resume writing and interview preparation.',
-      date: '2026-12-20',
-      time: '11:00',
-      venue: 'Seminar Hall',
-      type: 'Workshop',
-      status: 'Draft',
-    },
-  ])
+  const [events, setEvents] = useState<Event[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   const [showForm, setShowForm] = useState(false)
   const [editingEventId, setEditingEventId] = useState<number | null>(null)
@@ -48,6 +30,21 @@ function EventsManagement() {
   type: 'Workshop',
   status: 'Draft',
 })
+
+async function loadEvents() {
+  setLoading(true)
+  setError('')
+  try { setEvents(await apiFetch<Event[]>('/api/events')) }
+  catch (caught) { setError(caught instanceof Error ? caught.message : 'Unable to load events') }
+  finally { setLoading(false) }
+}
+
+useEffect(() => {
+  apiFetch<Event[]>('/api/events')
+    .then(setEvents)
+    .catch((caught) => setError(caught instanceof Error ? caught.message : 'Unable to load events'))
+    .finally(() => setLoading(false))
+}, [])
 
 // Updates the matching form field as the user edits event details.
 const handleChange = (
@@ -64,24 +61,19 @@ const handleChange = (
 }
 
 // Creates a new event or saves edits, then resets and closes the form.
-const handleAddEvent = (event: React.FormEvent<HTMLFormElement>) => {
+const handleAddEvent = async (event: React.FormEvent<HTMLFormElement>) => {
   event.preventDefault()
-
-  if (editingEventId !== null) {
-    setEvents((previousEvents) =>
-      previousEvents.map((existingEvent) =>
-        existingEvent.id === editingEventId
-          ? { ...existingEvent, ...form }
-          : existingEvent
-      )
-    )
-  } else {
-    const newEvent: Event = {
-      id: Date.now(),
-      ...form,
+  setError('')
+  try {
+    if (editingEventId !== null) {
+      await apiFetch<Event>(`/api/events/${editingEventId}`, { method: 'PUT', body: JSON.stringify(form) })
+    } else {
+      await apiFetch<Event>('/api/events', { method: 'POST', body: JSON.stringify(form) })
     }
-
-    setEvents((previousEvents) => [...previousEvents, newEvent])
+    await loadEvents()
+  } catch (caught) {
+    setError(caught instanceof Error ? caught.message : 'Unable to save event')
+    return
   }
 
   setForm({
@@ -99,10 +91,14 @@ const handleAddEvent = (event: React.FormEvent<HTMLFormElement>) => {
 }
 
 // Removes the event with the supplied ID from the event list.
-const handleDeleteEvent = (id: number) => {
-  setEvents((previousEvents) =>
-    previousEvents.filter((event) => event.id !== id)
-  )
+const handleDeleteEvent = async (id: number) => {
+  setError('')
+  try {
+    await apiFetch(`/api/events/${id}`, { method: 'DELETE' })
+    await loadEvents()
+  } catch (caught) {
+    setError(caught instanceof Error ? caught.message : 'Unable to delete event')
+  }
 }
 
   return (
@@ -124,6 +120,9 @@ const handleDeleteEvent = (id: number) => {
           {showForm ? 'Close Form' : '+ Add New Event'}
         </button>
       </div>
+
+      {error && <p className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
+      {loading && <p className="text-slate-500">Loading events...</p>}
 
 {showForm && (
   <div className="bg-white border border-slate-200 rounded-xl p-6">

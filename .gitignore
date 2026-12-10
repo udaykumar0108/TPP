@@ -21,4 +21,5 @@ venv/
 Thumbs.db
 # Backend database and Python cache
 backend/placement.db
+backend/private_uploads/
 __pycache__/

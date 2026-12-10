@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Date, ForeignKey, Integer, String, Text
+from sqlalchemy import Column, Date, ForeignKey, Index, Integer, Numeric, String, Text
 
 from backend.database import Base
 
@@ -7,6 +7,9 @@ class Student(Base):
     """Student roster fields plus the detail fields used by the profile form."""
 
     __tablename__ = "students"
+    __table_args__ = (
+        Index("ix_students_college_status", "college_id", "status"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     full_name = Column(String(150), nullable=False)
@@ -23,6 +26,8 @@ class Student(Base):
     projects = Column(Text, nullable=True)
     certifications = Column(Text, nullable=True)
     internship = Column(Text, nullable=True)
+    backlog_count = Column(Integer, nullable=True)
+    experience_years = Column(Numeric(5, 2), nullable=True)
     college_id = Column(Integer, ForeignKey("colleges.id"), nullable=True)
 
     @property

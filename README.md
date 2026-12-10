@@ -5,7 +5,7 @@
 
 The Training & Placement Portal (TPP) is a web application designed to help colleges manage placement activities, student profiles, job opportunities, events, workshops, and notifications.
 
-**Current development stage:** Frontend foundation and backend API development  
+**Current development stage:** Role-scoped Module 2 and Module 20 frontend integration
 **Frontend technologies:** React, TypeScript, Vite, Tailwind CSS, React Router DOM  
 **Backend technologies:** FastAPI, SQLAlchemy, PostgreSQL
 
@@ -65,31 +65,29 @@ frontend/
 
 ### Completed frontend features
 
-- College profile page.
-- College information form.
-- Placement team management.
-- Add placement team members.
-- Search placement team members.
-- Remove placement team members.
-- Student management page.
-- Add student records.
-- Search students by name, email, and department.
-- View student details.
-- Remove student records.
+- Authenticated college profile view and edit using the college API, including identity, address, university, departments, graduation years, and placement-office details.
+- Private college logo and verification-document upload and retrieval, with file type/size checks and college ownership enforcement.
+- Placement team list, add, edit, search, and remove using the college-scoped API.
+- Student roster create, edit, view, activate/deactivate, and confirmed removal, with server-side search, filters, and pagination.
+- Student Details view includes profile information and application/placement progress from the backend.
+- TPO dashboard displays database-backed student, event, active-job, application, shortlist/interview, and accepted-placement counts.
+- College Jobs & Placements view shows authorized active jobs and accepted offers.
+- Responsive shared navigation for mobile and desktop.
 
 ### Pending frontend features
 
-- Student application management.
-- College job management.
-- HR connections management.
-- Placement records management.
+- HR Connections remain unavailable: HR/company registration, verified company profiles, and a connection-request workflow are not implemented. The page explains this dependency instead of offering fake actions.
+- Recent-activity feed is not available; the dashboard uses application and accepted-placement aggregate data instead.
+- Administrator-driven email/organization verification is not implemented, so new registrations remain Pending until that workflow exists.
 
 ### Backend API completed
 
-- Register, list, search, retrieve, update, and delete college profiles.
+- Register, list, search, retrieve, update, and delete college profiles, scoped to the authenticated TPO's college.
 - Filter colleges by city, state, and college type.
 - Retrieve and partially update placement contact details for a college.
 - Validate required college fields, placement email addresses, and phone numbers.
+- Reject duplicate normalized organization identity matches and return identity-review status when sensitive identity fields change.
+- Store college logo and verification documents outside public static assets; authenticated TPOs can access only their own college's files.
 - Return appropriate validation, not-found, and conflict errors.
 
 College endpoints are documented in [backend setup and routes](./backend/README.md).
@@ -109,9 +107,9 @@ College endpoints are documented in [backend setup and routes](./backend/README.
 - Internship information.
 - Resume upload interface.
 - Profile completion percentage.
-- Save profile demonstration.
+- Save profile through the backend API.
 
-**Note:** Profile data and resume files are currently handled in frontend state and are not permanently stored.
+**Note:** Student profile data is saved through the backend API. Resume selection remains local and is not uploaded or persisted.
 
 ---
 
@@ -144,17 +142,19 @@ College endpoints are documented in [backend setup and routes](./backend/README.
 
 **Completed frontend features:**
 
-- Careers management page.
-- Display job openings.
+- Role-scoped careers management for TPO and HR users.
+- TPO job ownership filter and clear global-versus-college labels; global jobs are view-only to TPO users.
+- Draft-first job creation and editing with publish, close, and reopen status transitions.
+- Manage supported job attributes including category, employment type, work mode, salary/currency, skills, branch/year eligibility, CGPA, backlog and experience rules, recruitment type, walk-in flag, and application URL.
+- View applicants and update their application status when authorized for the job.
+- Display authorized job openings.
 - Search jobs by title, company, and location.
 - Display total job count.
 - Display active and closed job counts.
 - Add new job openings.
 - Edit existing job openings.
 - Delete job openings.
-- Close active job openings.
-- Publish closed job openings again.
-- Update job status.
+- Delete jobs only when no applications reference them.
 
 Job details include:
 
@@ -172,15 +172,15 @@ Job details include:
 
 **Completed frontend features:**
 
-- Separate student job opportunities page.
-- Display active job openings.
-- Search jobs by title, company, and location.
+- Separate student opportunities page backed by the eligibility-filtered active-job API.
+- Search and filter by location, job type, category, work mode, experience, recruitment type, walk-in status, skill, and eligibility.
+- Save/unsave opportunities and submit internal applications; view saved jobs and application status.
+- Open external application links when provided. External submissions are not tracked as internal applications.
 - Display salary details.
 - Display eligibility requirements.
 - Display application deadlines.
 - Display job descriptions.
-- View Details button added.
-- Selected job state added for the upcoming job details popup.
+- Responsive opportunity detail view with qualifications, skills, location, work mode, experience, recruitment, salary, and deadline where provided.
 
 **Current route:**
 
@@ -188,23 +188,19 @@ Job details include:
 
 ### Backend API completed
 
-- Create, list, retrieve, update, and delete job openings.
-- Search by title, company, or location; filter by job type, eligibility, and status.
-- Expose a student opportunities endpoint that excludes closed, expired, and undated jobs.
-- Derive the `Expired` status from a past deadline when returning job data.
-- Validate required job details, job type, status, and application deadline.
+- Create, list, retrieve, update, and delete role-scoped job openings, including draft and publication transitions.
+- Enforce TPO college-job ownership and HR global-job-only access.
+- Filter student opportunities by visibility, target college, and recorded eligibility.
+- Persist saved opportunities, internal applications, and application status history.
+- Validate job details, status transitions, deadlines, eligibility data, and application ownership.
 
 Job endpoints and query parameters are documented in [backend setup and routes](./backend/README.md).
 
-### Pending frontend features
+### Remaining limitations
 
-- Complete View Details popup.
-- Student job application interface.
-- Apply for jobs functionality.
-- Application history for students.
-- TPO applicant management.
-- View applicant details.
-- Update application statuses (Pending, Shortlisted, Rejected).
+- Numeric salary range filters are unavailable because salary is stored as display text rather than normalized bounds.
+- Internal application tracking does not record whether a student completed an external application-link workflow.
+- Student resume selection remains local and is not securely uploaded or persisted.
 
 ---
 
@@ -224,6 +220,8 @@ Job endpoints and query parameters are documented in [backend setup and routes](
 - College Management.
 - Placement Team.
 - Student Management.
+- College Jobs & Placements.
+- HR Connections (dependency notice; no fake connection workflow).
 - Student Profile.
 - Events & Workshops.
 - Career Opportunities.
@@ -233,19 +231,17 @@ Job endpoints and query parameters are documented in [backend setup and routes](
 
 ## 7. Frontend Development Notes
 
-The current frontend uses sample data and React state for demonstrations.
-
-Important limitations:
-
-- Data is not permanently stored.
-- Refreshing the browser resets changes made to sample records.
-- Resume files are not uploaded to a server.
-- The frontend has not yet been connected to the backend API.
-- Authentication and authorization still need to be integrated.
+The Module 2 and Module 20 screens described above use the authenticated backend
+APIs for supported data. Authentication tokens are kept in `sessionStorage` for
+the current browser tab. Resume selection remains local to the student profile
+form and is not uploaded or persisted.
 
 The FastAPI backend uses SQLAlchemy with the configured PostgreSQL database.
 The Module 2 and Module 20 endpoints reuse the existing `colleges` and `jobs`
-tables and did not require a schema migration. See
+tables where possible and add tables/columns for saved opportunities, internal
+applications, verification metadata, private uploads, and application history.
+Apply the additive Alembic revisions to a configured local database before
+running the application. See
 [backend setup and routes](./backend/README.md) for setup, API details, and tests.
 
 ---
@@ -258,28 +254,17 @@ tables and did not require a schema migration. See
 
 Development changes have been committed and pushed to this feature branch previously.
 
-The latest Careers Management changes and Student Job Opportunities work still need to be pushed.
-
-Do not merge into the main or develop branch without team approval.
+Do not commit or push changes without developer approval.
 
 ---
 
 ## 9. Next Frontend Development Tasks
 
-### Module 20
+### Module 2 and Module 20 backend-dependent work
 
-- [ ] Complete job details popup.
-- [ ] Implement student job application interface.
-- [ ] Implement student job application history.
-- [ ] Implement TPO applicant management.
-- [ ] Implement application status updates.
-
-### Module 2
-
-- [ ] Implement student application management.
-- [ ] Implement college job management.
-- [ ] Implement HR connections management.
-- [ ] Implement placement records management.
+- HR Connections require HR/company registration, company verification, and connection-management APIs.
+- Email and organization verification require email delivery and an administrator review workflow.
+- Recent activity feed, student resume storage, and external-application completion tracking are not implemented.
 
 ### Module 14
 
@@ -307,10 +292,10 @@ Do not merge into the main or develop branch without team approval.
 
 ## 10. Current Project Status
 
-The project has a working frontend foundation and implemented backend APIs for
-college/TPO management and job opportunities. The frontend still uses demo state
-and needs API integration, so it is not yet connected to those endpoints.
+The Module 2 and Module 20 frontend pages use role-scoped backend APIs for the
+implemented workflows. HR Connections, verification review, recent activity,
+student resume storage, and numeric salary filtering remain incomplete.
 
-**Current focus:** Connecting the implemented frontend pages to the backend APIs and continuing the remaining module work.
+**Current focus:** Implementing backend support for the documented Module 2 and Module 20 gaps without presenting mock persistence.
 
 **Last updated:** 9 December 2026

@@ -1,22 +1,42 @@
 import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { apiFetch } from '../services/api'
+import { useAuth } from '../auth/useAuth'
+import type { AuthToken } from '../auth/types'
 
 // Displays the sign-in form and its current demo-only interactions.
 function Login() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { setSession } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [rememberMe, setRememberMe] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const registrationState = location.state as {
+    registered?: boolean
+    pendingVerification?: boolean
+    documentUploadError?: string
+  } | null
 
   // Checks the required credentials and reports the current demo login status.
-  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-
-    if (!email || !password) {
-      alert('Please enter your email and password')
-      return
+    setError('')
+    setSaving(true)
+    try {
+      const session = await apiFetch<AuthToken>('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
+      setSession(session)
+      if (session.user.role === 'PlatformAdmin') navigate('/admin')
+      else if (session.user.role === 'HR' && session.user.accountStatus === 'PendingVerification') {
+        navigate('/hr/company-verification')
+      } else navigate('/dashboard')
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Login failed')
+    } finally {
+      setSaving(false)
     }
-
-    alert('Login UI is working! Authentication will be connected later.')
   }
 
   return (
@@ -41,6 +61,19 @@ function Login() {
 
         {/* Login Form */}
         <form onSubmit={handleLogin} className="space-y-5">
+          {registrationState?.registered && (
+            <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+              Registration submitted. Your email and organization verification status is pending.
+              {registrationState.documentUploadError && (
+                <p className="mt-2 text-red-700">
+                  The account was created, but the verification document upload failed: {registrationState.documentUploadError}. Sign in to retry from College Profile.
+                </p>
+              )}
+            </div>
+          )}
+          {error && (
+            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>
+          )}
 
           {/* Email */}
           <div>
@@ -87,31 +120,21 @@ function Login() {
           {/* Remember Me and Forgot Password */}
           <div className="flex items-center justify-between text-sm">
 
-            <label className="flex items-center gap-2 text-slate-600">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-              />
-              Remember me
-            </label>
+            <p className="text-slate-500">This session is stored for this browser tab.</p>
 
-            <button
-              type="button"
-              onClick={() => alert('Password reset will be implemented later.')}
-              className="text-blue-700 font-semibold hover:underline"
-            >
+            <Link to="/forgot-password" className="text-blue-700 font-semibold hover:underline">
               Forgot password?
-            </button>
+            </Link>
 
           </div>
 
           {/* Login Button */}
           <button
             type="submit"
-            className="w-full bg-blue-950 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition"
+            disabled={saving}
+            className="w-full bg-blue-950 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Login
+            {saving ? 'Signing in...' : 'Login'}
           </button>
 
         </form>
@@ -121,6 +144,15 @@ function Login() {
           Training & Placement Platform
           <p className="mt-2">
             Connecting Colleges, Companies and Students
+          </p>
+          <p className="mt-3">
+            <Link to="/student/register" className="text-blue-700 hover:underline">Student registration</Link>
+          </p>
+          <p className="mt-2">
+            <Link to="/hr/register" className="text-blue-700 hover:underline">HR and company registration</Link>
+          </p>
+          <p className="mt-2">
+            <Link to="/verify-email" className="text-blue-700 hover:underline">Resend email verification</Link>
           </p>
         </div>
 
