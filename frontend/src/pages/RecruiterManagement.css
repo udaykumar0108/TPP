@@ -11,52 +11,6 @@
   font-family: Arial, sans-serif;
 }
 
-.recruiter-sidebar {
-  width: 250px;
-  min-width: 250px;
-  padding: 30px 22px;
-  background: #172554;
-  color: white;
-  display: flex;
-  flex-direction: column;
-}
-
-.recruiter-sidebar h2 {
-  margin: 0 0 8px;
-  font-size: 30px;
-}
-
-.recruiter-sidebar > p {
-  margin: 0 0 40px;
-  color: #cbd5e1;
-  font-size: 12px;
-}
-
-.recruiter-sidebar nav p {
-  margin: 8px 0;
-  padding: 13px 12px;
-  border-radius: 7px;
-  color: #e2e8f0;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.recruiter-sidebar nav p:hover {
-  background: #334b80;
-}
-
-.recruiter-sidebar nav .active-nav {
-  background: #2563eb;
-  color: white;
-}
-
-.recruiter-portal {
-  margin-top: auto;
-  padding-top: 25px;
-  color: #cbd5e1;
-  font-size: 14px;
-}
-
 .recruiter-main {
   flex: 1;
   min-width: 0;
@@ -105,6 +59,61 @@
 
 .recruiter-primary-button:hover {
   background: #1d4ed8;
+}
+
+.recruiter-primary-button:disabled,
+.recruiter-cancel-button:disabled,
+.recruiter-view-button:disabled,
+.recruiter-edit-button:disabled,
+.recruiter-activate-button:disabled,
+.recruiter-deactivate-button:disabled,
+.recruiter-close-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.recruiter-notice {
+  margin-bottom: 18px;
+  padding: 12px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.recruiter-notice.success {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.recruiter-notice.error,
+.recruiter-feedback.error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.recruiter-notice button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.recruiter-feedback {
+  padding: 24px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.recruiter-feedback.error {
+  border: 1px solid #fecaca;
+  border-radius: 7px;
 }
 
 .recruiter-cancel-button {
@@ -264,7 +273,7 @@
   color: #64748b !important;
 }
 
-/* Add and Edit form modal */
+/* Add and Edit Form Modal */
 
 .recruiter-modal-backdrop {
   position: fixed;
@@ -368,7 +377,7 @@
   flex-wrap: wrap;
 }
 
-/* View recruiter details */
+/* View Recruiter Details */
 
 .recruiter-view-modal {
   max-width: 550px;
@@ -401,12 +410,9 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 900px) {
-  .recruiter-sidebar {
-    width: 210px;
-    min-width: 210px;
-  }
+/* Responsive Design */
 
+@media (max-width: 900px) {
   .recruiter-main {
     padding: 24px;
   }
@@ -419,30 +425,6 @@
 @media (max-width: 768px) {
   .recruiter-page {
     flex-direction: column;
-  }
-
-  .recruiter-sidebar {
-    width: 100%;
-    min-width: 0;
-    padding: 20px;
-  }
-
-  .recruiter-sidebar > p {
-    margin-bottom: 15px;
-  }
-
-  .recruiter-sidebar nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-
-  .recruiter-sidebar nav p {
-    margin: 0;
-  }
-
-  .recruiter-portal {
-    margin-top: 15px;
   }
 
   .recruiter-main {
@@ -473,23 +455,24 @@
     padding: 20px;
   }
 }
-
-.recruiter-sidebar nav .recruiter-nav-link {
-  display: block;
-  margin: 8px 0;
-  padding: 13px 12px;
-  border-radius: 7px;
-  color: #e2e8f0;
-  font-size: 14px;
-  text-decoration: none;
-  cursor: pointer;
+.recruiter-filters {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
 }
 
-.recruiter-sidebar nav .recruiter-nav-link:hover {
-  background: #334b80;
+.recruiter-filters input {
+  flex: 1;
+  min-width: 220px;
 }
 
-.recruiter-sidebar nav .recruiter-nav-link.active-nav {
-  background: #2563eb;
-  color: white;
+.recruiter-filters select {
+  min-width: 150px;
+}
+
+.recruiter-form-error {
+  color: #dc2626;
+  font-size: 13px;
+  margin-top: 12px;
 }

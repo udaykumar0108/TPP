@@ -1,0 +1,54 @@
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.routers.company import router as company_router
+from app.routers.auth import router as auth_router
+from app.routers.hr_company import router as hr_company_router
+from app.routers.hr_dashboard import router as hr_dashboard_router
+from app.routers.hr_applications import router as hr_applications_router
+from app.routers.recruiters import router as recruiters_router
+from app.routers.tpo_dashboard import router as tpo_dashboard_router
+from app.routers.tpo_interviews import router as tpo_interviews_router
+
+
+app = FastAPI(
+    title="TPP Backend API",
+    description="Training and Placement Platform Backend",
+    version="1.0.0"
+)
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://localhost:5175",
+        "http://localhost:5176",
+        "http://localhost:5177",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+app.include_router(company_router)
+app.include_router(auth_router)
+app.include_router(hr_company_router)
+app.include_router(hr_dashboard_router)
+app.include_router(hr_applications_router)
+app.include_router(recruiters_router)
+app.include_router(tpo_dashboard_router)
+app.include_router(tpo_interviews_router)
+
+
+@app.get("/")
+def home():
+    return {"message": "TPP Backend is running"}
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "healthy"}

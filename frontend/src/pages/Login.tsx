@@ -1,20 +1,48 @@
 import { useState } from 'react'
+import {
+  ApiError,
+  authenticate,
+  dashboardPathForRole,
+} from '../api/client'
 
 function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState(() => {
+    const reason = new URLSearchParams(window.location.search).get('reason')
+    if (reason === 'expired') return 'Your session expired. Please sign in again.'
+    if (reason === 'logout') return 'You have been signed out.'
+    return ''
+  })
 
-  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
-    if (!email || !password) {
-      alert('Please enter your email and password')
-      return
-    }
+    setErrorMessage('')
+    setIsSubmitting(true)
 
-    alert('Login UI is working! Authentication will be connected later.')
+    try {
+      const session = await authenticate(email.trim(), password, rememberMe)
+      const dashboard = dashboardPathForRole(session.role)
+
+      if (!dashboard) {
+        setErrorMessage('This account role does not have a supported dashboard.')
+        return
+      }
+
+      window.location.replace(dashboard)
+    } catch (error) {
+      setErrorMessage(
+        error instanceof ApiError
+          ? error.message
+          : 'Sign in failed. Please try again.',
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -38,7 +66,7 @@ function Login() {
         </div>
 
         {/* Login Form */}
-        <form onSubmit={handleLogin} className="space-y-5">
+        <form onSubmit={handleLogin} className="space-y-5" aria-busy={isSubmitting}>
 
           {/* Email */}
           <div>
@@ -82,6 +110,12 @@ function Login() {
             </div>
           </div>
 
+          {errorMessage && (
+            <p className="text-sm text-red-700" role="alert">
+              {errorMessage}
+            </p>
+          )}
+
           {/* Remember Me and Forgot Password */}
           <div className="flex items-center justify-between text-sm">
 
@@ -107,9 +141,10 @@ function Login() {
           {/* Login Button */}
           <button
             type="submit"
+            disabled={isSubmitting}
             className="w-full bg-blue-950 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition"
           >
-            Login
+            {isSubmitting ? 'Signing in…' : 'Login'}
           </button>
 
         </form>
@@ -119,6 +154,12 @@ function Login() {
           Training & Placement Platform
           <p className="mt-2">
             Connecting Colleges, Companies and Students
+          </p>
+          <p className="mt-4">
+            New to TPP?{' '}
+            <a href="/" className="text-blue-700 font-semibold hover:underline">
+              Register
+            </a>
           </p>
         </div>
 

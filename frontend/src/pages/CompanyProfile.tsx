@@ -1,6 +1,8 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
+import { ApiError, requestJson } from '../api/client'
+import HRSidebar from './HRSidebar'
 import './CompanyProfile.css'
 
 type Company = {
@@ -9,45 +11,196 @@ type Company = {
   industry: string
   size: string
   headquarters: string
+  country: string
+  state: string
+  city: string
   location: string
   email: string
   contactName: string
   phone: string
   designation: string
+  recruitmentTeam: string
+  hiringDomains: string
+  hiringLocations: string
   description: string
+  verificationStatus: string
 }
 
-const initialCompany: Company = {
-  name: 'ABC Solutions',
-  website: 'https://www.abcsolutions.com',
-  industry: 'Information Technology',
-  size: '100-500 Employees',
-  headquarters: 'Hyderabad',
-  location: 'Hyderabad, India',
-  email: 'hr@abcsolutions.com',
-  contactName: 'Priya Sharma',
-  phone: '9876543210',
-  designation: 'HR Manager',
-  description:
-    'We are a technology company focused on building innovative software solutions.'
+type CompanyApiResponse = {
+  id: number
+  company_name: string
+  website: string | null
+  industry: string
+  company_size: string | null
+  headquarters: string | null
+  country: string
+  state: string | null
+  city: string | null
+  location: string | null
+  description: string | null
+  hr_contact_name: string
+  hr_designation: string
+  hr_contact_email: string
+  hr_contact_phone: string | null
+  recruitment_team: string | null
+  hiring_domains: string | null
+  hiring_locations: string | null
+  verification_status: string
+  created_at: string
+  updated_at: string
+}
+
+type CompanyUpdatePayload = Pick<
+  CompanyApiResponse,
+  | 'company_name'
+  | 'website'
+  | 'industry'
+  | 'company_size'
+  | 'headquarters'
+  | 'country'
+  | 'state'
+  | 'city'
+  | 'location'
+  | 'description'
+  | 'hr_contact_name'
+  | 'hr_designation'
+  | 'hr_contact_email'
+  | 'hr_contact_phone'
+  | 'recruitment_team'
+  | 'hiring_domains'
+  | 'hiring_locations'
+>
+
+function fromApiCompany(data: CompanyApiResponse): Company {
+  return {
+    name: data.company_name,
+    website: data.website ?? '',
+    industry: data.industry,
+    size: data.company_size ?? '',
+    headquarters: data.headquarters ?? '',
+    country: data.country,
+    state: data.state ?? '',
+    city: data.city ?? '',
+    location: data.location ?? '',
+    description: data.description ?? '',
+    contactName: data.hr_contact_name,
+    designation: data.hr_designation,
+    email: data.hr_contact_email,
+    phone: data.hr_contact_phone ?? '',
+    recruitmentTeam: data.recruitment_team ?? '',
+    hiringDomains: data.hiring_domains ?? '',
+    hiringLocations: data.hiring_locations ?? '',
+    verificationStatus: data.verification_status,
+  }
+}
+
+function toApiCompany(company: Company): CompanyUpdatePayload {
+  return {
+    company_name: company.name.trim(),
+    website: company.website.trim(),
+    industry: company.industry.trim(),
+    company_size: company.size.trim(),
+    headquarters: company.headquarters.trim(),
+    country: company.country.trim(),
+    state: company.state.trim(),
+    city: company.city.trim(),
+    location: company.location.trim(),
+    description: company.description.trim(),
+    hr_contact_name: company.contactName.trim(),
+    hr_designation: company.designation.trim(),
+    hr_contact_email: company.email.trim(),
+    hr_contact_phone: company.phone.trim(),
+    recruitment_team: company.recruitmentTeam.trim(),
+    hiring_domains: company.hiringDomains.trim(),
+    hiring_locations: company.hiringLocations.trim(),
+  }
+}
+
+function getCompanyErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) {
+    return 'Unable to load the company profile. Please try again.'
+  }
+
+  if (error.status === 401) {
+    return 'Your sign-in session is invalid or expired. Please sign in again.'
+  }
+
+  if (error.status === 403) {
+    return 'Your account does not have permission to access this company profile.'
+  }
+
+  if (error.status === 404) {
+    if (error.message.toLowerCase().includes('no company is linked')) {
+      return 'This HR account has no company linked. Please contact your platform administrator.'
+    }
+    return 'No company profile was found for this HR account. Please contact your platform administrator.'
+  }
+
+  return error.message
+}
+
+function formatVerificationStatus(status: string): string {
+  if (status.toUpperCase() === 'PENDING') return 'Pending Verification'
+
+  return status
+    .toLowerCase()
+    .split('_')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
 }
 
 function CompanyProfile() {
-  const [company, setCompany] = useState<Company>(initialCompany)
-  const [savedCompany, setSavedCompany] = useState<Company>(initialCompany)
+  const [company, setCompany] = useState<Company | null>(null)
+  const [savedCompany, setSavedCompany] = useState<Company | null>(null)
   const [logoPreview, setLogoPreview] = useState('')
   const [savedLogo, setSavedLogo] = useState('')
   const [isEditing, setIsEditing] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSaving, setIsSaving] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [saveError, setSaveError] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
+  const [loadAttempt, setLoadAttempt] = useState(0)
+
+  useEffect(() => {
+    let isCurrent = true
+
+    setIsLoading(true)
+    setLoadError('')
+
+    requestJson<CompanyApiResponse>('/api/hr/company/')
+      .then((data) => {
+        if (!isCurrent) return
+
+        const loadedCompany = fromApiCompany(data)
+        setCompany(loadedCompany)
+        setSavedCompany(loadedCompany)
+        setLogoPreview('')
+        setSavedLogo('')
+      })
+      .catch((error: unknown) => {
+        if (isCurrent) setLoadError(getCompanyErrorMessage(error))
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false)
+      })
+
+    return () => {
+      isCurrent = false
+    }
+  }, [loadAttempt])
 
   const handleChange = (
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = event.target
 
-    setCompany((previous) => ({
+    setCompany((previous) => previous ? ({
       ...previous,
-      [name]: value
-    }))
+      [name]: value,
+    }) : previous)
+    setSaveError('')
+    setSuccessMessage('')
   }
 
   const handleLogoChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -80,60 +233,58 @@ function CompanyProfile() {
     reader.readAsDataURL(file)
   }
 
-  const handleSave = (event: FormEvent<HTMLFormElement>) => {
+  const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!company || isSaving) return
 
-    setSavedCompany({ ...company })
-    setSavedLogo(logoPreview)
-    setIsEditing(false)
+    setIsSaving(true)
+    setSaveError('')
+    setSuccessMessage('')
 
-    alert('Company profile updated successfully!')
+    try {
+      const updatedData = await requestJson<CompanyApiResponse>(
+        '/api/hr/company/',
+        {
+          method: 'PATCH',
+          body: toApiCompany(company),
+        },
+      )
+      const updatedCompany = fromApiCompany(updatedData)
+
+      setCompany(updatedCompany)
+      setSavedCompany(updatedCompany)
+      setSavedLogo(logoPreview)
+      setIsEditing(false)
+      setSuccessMessage(
+        logoPreview
+          ? 'Company profile updated. The logo preview is not saved by the backend.'
+          : 'Company profile updated successfully.',
+      )
+    } catch (error) {
+      setSaveError(getCompanyErrorMessage(error))
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const handleCancel = () => {
+    if (!savedCompany) return
+
     setCompany({ ...savedCompany })
     setLogoPreview(savedLogo)
     setIsEditing(false)
+    setSaveError('')
+    setSuccessMessage('')
   }
+
+  const logoFallback = savedCompany?.name.trim().slice(0, 3).toUpperCase() || 'LOGO'
 
   return (
     <div className="company-page">
-      <aside className="company-sidebar">
-        <div>
-          <h2>TPP</h2>
-          <p>Training &amp; Placement Platform</p>
-        </div>
-
-        <nav>
-          <a href="/hr-dashboard.html" className="company-menu-link">
-            <span>▦</span> Dashboard
-          </a>
-
-          <a
-            href="/company-profile.html"
-            className="company-menu-link active"
-          >
-            <span>🏢</span> Company Profile
-          </a>
-
-          <a
-            href="/recruiter-management.html"
-            className="company-menu-link"
-          >
-            <span>👥</span> Recruiters
-          </a>
-
-          <a href="#" className="company-menu-link">
-            <span>💼</span> Job Management
-          </a>
-
-          <a href="#" className="company-menu-link">
-            <span>📋</span> Applications
-          </a>
-        </nav>
-
-        <div className="company-status">HR Portal</div>
-      </aside>
+      <HRSidebar
+        activePage="company"
+        className="company-sidebar"
+      />
 
       <main className="company-main">
         <header className="company-header">
@@ -142,7 +293,7 @@ function CompanyProfile() {
             <p>Manage your company information</p>
           </div>
 
-          {!isEditing && (
+          {!isEditing && company && (
             <button
               type="button"
               className="company-button"
@@ -153,15 +304,36 @@ function CompanyProfile() {
           )}
         </header>
 
+        {isLoading && (
+          <p className="company-feedback company-feedback-loading" role="status">
+            Loading company profile...
+          </p>
+        )}
+
+        {!isLoading && loadError && (
+          <div className="company-feedback company-feedback-error" role="alert">
+            <p>{loadError}</p>
+            <button
+              type="button"
+              className="company-button"
+              onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!isLoading && !loadError && company && savedCompany && (
+          <>
         <section className="company-stats">
           <div className="company-stat-card">
             <h3>Company Status</h3>
-            <p>Verified</p>
+            <p>{formatVerificationStatus(savedCompany.verificationStatus)}</p>
           </div>
 
           <div className="company-stat-card">
             <h3>Company Size</h3>
-            <p>{savedCompany.size}</p>
+            <p>{savedCompany.size || 'Not provided'}</p>
           </div>
 
           <div className="company-stat-card">
@@ -177,7 +349,7 @@ function CompanyProfile() {
                 {savedLogo ? (
                   <img src={savedLogo} alt="Company logo" />
                 ) : (
-                  <span>ABC</span>
+                  <span>{logoFallback}</span>
                 )}
               </div>
 
@@ -186,8 +358,6 @@ function CompanyProfile() {
                 <p>Company Information</p>
               </div>
             </div>
-
-            <span className="company-status">Verified</span>
           </div>
 
           <form onSubmit={handleSave}>
@@ -204,7 +374,7 @@ function CompanyProfile() {
                     {logoPreview ? (
                       <img src={logoPreview} alt="Selected company logo" />
                     ) : (
-                      <span>ABC</span>
+                      <span>{logoFallback}</span>
                     )}
                   </div>
 
@@ -227,85 +397,167 @@ function CompanyProfile() {
                     <p className="company-help-text">
                       PNG, JPG or WEBP. Maximum size: 2 MB.
                     </p>
+                    <p className="company-help-text">
+                      Logo upload is preview-only and is not saved to the backend.
+                    </p>
                   </div>
                 </div>
               </div>
             )}
 
+            <h3>Company Information</h3>
+
             <div className="company-form">
               <div className="company-field">
-                <label>Company Name <span className="required-star">*</span></label>
-                <input type="text" name="name" value={company.name} onChange={handleChange} disabled={!isEditing} required />
+                <label>
+                  Company Name <span className="required-star">*</span>
+                </label>
+                <input type="text" name="name" value={company.name}
+                  onChange={handleChange} disabled={!isEditing || isSaving} required />
               </div>
 
               <div className="company-field">
-                <label>Website <span className="required-star">*</span></label>
-                <input type="url" name="website" value={company.website} onChange={handleChange} disabled={!isEditing} required />
+                <label>Website</label>
+                <input type="url" name="website" value={company.website}
+                  onChange={handleChange} disabled={!isEditing || isSaving} />
               </div>
 
               <div className="company-field">
-                <label>Industry <span className="required-star">*</span></label>
-                <input type="text" name="industry" value={company.industry} onChange={handleChange} disabled={!isEditing} required />
+                <label>
+                  Industry <span className="required-star">*</span>
+                </label>
+                <input type="text" name="industry" value={company.industry}
+                  onChange={handleChange} disabled={!isEditing || isSaving} required />
               </div>
 
               <div className="company-field">
-                <label>Company Size <span className="required-star">*</span></label>
-                <input type="text" name="size" value={company.size} onChange={handleChange} disabled={!isEditing} required />
+                <label>Company Size</label>
+                <input type="text" name="size" value={company.size}
+                  onChange={handleChange} disabled={!isEditing || isSaving} />
               </div>
 
               <div className="company-field">
-                <label>Headquarters <span className="required-star">*</span></label>
-                <input type="text" name="headquarters" value={company.headquarters} onChange={handleChange} disabled={!isEditing} required />
+                <label>Headquarters</label>
+                <input type="text" name="headquarters" value={company.headquarters}
+                  onChange={handleChange} disabled={!isEditing || isSaving} />
               </div>
 
               <div className="company-field">
-                <label>Location <span className="required-star">*</span></label>
-                <input type="text" name="location" value={company.location} onChange={handleChange} disabled={!isEditing} required />
+                <label>
+                  Country <span className="required-star">*</span>
+                </label>
+                <input type="text" name="country" value={company.country}
+                  onChange={handleChange} disabled={!isEditing || isSaving} required />
               </div>
 
               <div className="company-field">
-                <label>HR Contact Name <span className="required-star">*</span></label>
-                <input type="text" name="contactName" value={company.contactName} onChange={handleChange} disabled={!isEditing} required />
+                <label>State</label>
+                <input type="text" name="state" value={company.state}
+                  onChange={handleChange} disabled={!isEditing || isSaving} />
               </div>
 
               <div className="company-field">
-                <label>HR Email <span className="required-star">*</span></label>
-                <input type="email" name="email" value={company.email} onChange={handleChange} disabled={!isEditing} required />
+                <label>City</label>
+                <input type="text" name="city" value={company.city}
+                  onChange={handleChange} disabled={!isEditing || isSaving} />
               </div>
 
               <div className="company-field">
-                <label>HR Phone Number <span className="required-star">*</span></label>
-                <input type="tel" name="phone" value={company.phone} onChange={handleChange} disabled={!isEditing} pattern="[0-9]{10}" maxLength={10} minLength={10} title="Enter a 10-digit phone number" required />
+                <label>Office Location</label>
+                <input type="text" name="location" value={company.location}
+                  onChange={handleChange} disabled={!isEditing || isSaving} />
               </div>
 
               <div className="company-field">
-                <label>Designation</label>
-                <input type="text" name="designation" value={company.designation} onChange={handleChange} disabled={!isEditing} />
+                <label>Company Description</label>
+                <textarea name="description" value={company.description}
+                  onChange={handleChange} disabled={!isEditing || isSaving} rows={4} />
+              </div>
+            </div>
+
+            <h3>Recruitment Information</h3>
+
+            <div className="company-form">
+              <div className="company-field">
+                <label>
+                  HR Contact Name <span className="required-star">*</span>
+                </label>
+                <input type="text" name="contactName" value={company.contactName}
+                  onChange={handleChange} disabled={!isEditing || isSaving} required />
+              </div>
+
+              <div className="company-field">
+                <label>
+                  HR Designation <span className="required-star">*</span>
+                </label>
+                <input type="text" name="designation" value={company.designation}
+                  onChange={handleChange} disabled={!isEditing || isSaving} required />
+              </div>
+
+              <div className="company-field">
+                <label>
+                  Recruitment Email <span className="required-star">*</span>
+                </label>
+                <input type="email" name="email" value={company.email}
+                  onChange={handleChange} disabled={!isEditing || isSaving} required />
+              </div>
+
+              <div className="company-field">
+                <label>Recruitment Contact Number</label>
+                <input type="tel" name="phone" value={company.phone}
+                  onChange={handleChange} disabled={!isEditing || isSaving}
+                  pattern="[0-9]{10}" maxLength={10} minLength={10}
+                  title="Enter a 10-digit phone number" />
+              </div>
+
+              <div className="company-field">
+                <label>Recruitment Team</label>
+                <input type="text" name="recruitmentTeam"
+                  value={company.recruitmentTeam}
+                  onChange={handleChange} disabled={!isEditing || isSaving} />
+              </div>
+
+              <div className="company-field">
+                <label>Hiring Domains</label>
+                <textarea name="hiringDomains" value={company.hiringDomains}
+                  onChange={handleChange} disabled={!isEditing || isSaving} rows={3} />
               </div>
 
               <div className="company-field company-full-width">
-                <label>Company Description</label>
-                <textarea name="description" value={company.description} onChange={handleChange} disabled={!isEditing} rows={4} />
+                <label>Hiring Locations</label>
+                <textarea name="hiringLocations" value={company.hiringLocations}
+                  onChange={handleChange} disabled={!isEditing || isSaving} rows={3} />
               </div>
             </div>
 
             {isEditing && (
               <div className="company-actions">
-                <button type="submit" className="company-button">
-                  Save Changes
+                <button type="submit" className="company-button" disabled={isSaving}>
+                  {isSaving ? 'Saving...' : 'Save Changes'}
                 </button>
 
-                <button
-                  type="button"
-                  className="company-button-secondary"
-                  onClick={handleCancel}
-                >
+                <button type="button" className="company-button-secondary"
+                  onClick={handleCancel} disabled={isSaving}>
                   Cancel
                 </button>
               </div>
             )}
+
+            {saveError && (
+              <p className="company-feedback company-feedback-error" role="alert">
+                {saveError}
+              </p>
+            )}
+
+            {successMessage && (
+              <p className="company-feedback company-feedback-success" role="status">
+                {successMessage}
+              </p>
+            )}
           </form>
         </section>
+          </>
+        )}
       </main>
     </div>
   )

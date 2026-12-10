@@ -58,7 +58,7 @@ function Register() {
 
         <p className="mt-6 text-center text-sm text-slate-500">
           Already have an account?{' '}
-          <a href="/" className="text-blue-700 font-semibold hover:underline">
+          <a href="/login.html" className="text-blue-700 font-semibold hover:underline">
             Login
           </a>
         </p>

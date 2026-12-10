@@ -1,7 +1,25 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { fileURLToPath, URL } from 'node:url'
+
+const htmlPage = (page: string) => fileURLToPath(new URL(page, import.meta.url))
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      input: {
+        index: htmlPage('./index.html'),
+        login: htmlPage('./login.html'),
+        'company-profile': htmlPage('./company-profile.html'),
+        'recruiter-management': htmlPage('./recruiter-management.html'),
+        'job-application-management': htmlPage('./job-application-management.html'),
+        'hr-dashboard': htmlPage('./hr-dashboard.html'),
+        'tpo-dashboard': htmlPage('./tpo-dashboard.html'),
+        'tpo-interview-list': htmlPage('./tpo-interview-list.html'),
+        'college-directory': htmlPage('./college-directory.html'),
+      },
+    },
+  },
 })
