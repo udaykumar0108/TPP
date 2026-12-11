@@ -25,6 +25,31 @@ review pending revisions before running
 The interactive API reference is at `/docs`. The React development origins
 `http://localhost:5173` and `http://127.0.0.1:5173` are allowed by CORS.
 
+## PostgreSQL setup
+
+Install and start PostgreSQL, then create an application role and database
+(replace the example password locally; do not commit it):
+
+```sql
+CREATE ROLE tpp_user LOGIN PASSWORD 'replace-with-a-local-password';
+CREATE DATABASE tpp OWNER tpp_user;
+```
+
+Copy `backend/.env.example` to `backend/.env`, set `DATABASE_URL` to
+`postgresql+psycopg://tpp_user:<password>@localhost:5432/tpp`, and replace the
+JWT and TPO-registration placeholders with independently generated secrets.
+SMTP settings are optional for local use; verification and recovery emails
+will not be delivered until they are configured. From the project root, apply
+the schema with:
+
+```powershell
+backend\.venv\Scripts\python.exe -m alembic -c alembic.ini upgrade head
+```
+
+For an existing database, confirm the connection target, take a backup, and
+review all pending migration operations before upgrading. Never use `stamp`,
+drop, or recreate an existing database to resolve schema drift.
+
 ## Authentication and permissions
 
 - `POST /api/auth/login` accepts the existing JSON credentials and returns a
@@ -185,7 +210,9 @@ maintenance mode is currently a stored setting only; it is not yet enforced
 across API requests. CSV import and HR/company connection workflows are not
 implemented.
 
-Integration tests require a **dedicated PostgreSQL test database**. Set
+Integration tests require a **dedicated PostgreSQL test database**. Create a
+separate database (for example, `CREATE DATABASE tpp_test OWNER tpp_user;`);
+never reuse the application database. Set
 `TPP_TEST_DATABASE_URL` to that database's URL; the test module refuses to run
 against the application's configured database. Apply migrations to the test
 database, then run:

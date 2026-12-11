@@ -34,7 +34,7 @@ type Application = { id: number; jobId: number; jobTitle: string | null; company
 
 const queryKeys = [
   'search', 'location', 'jobType', 'category', 'workMode', 'experienceLevel',
-  'recruitmentType', 'walkIn', 'skill', 'eligibility',
+  'recruitmentType', 'walkIn', 'skill', 'eligibility', 'branch', 'graduationYear',
 ] as const
 
 function JobOpportunities() {
@@ -52,6 +52,8 @@ function JobOpportunities() {
     walkIn: '',
     skill: '',
     eligibility: '',
+    branch: '',
+    graduationYear: '',
   })
   const [selectedJob, setSelectedJob] = useState<Job | null>(null)
   const [loading, setLoading] = useState(true)
@@ -203,6 +205,8 @@ function JobOpportunities() {
         </select>
         <input type="search" aria-label="Filter by required skill" value={filters.skill} onChange={(event) => { setLoading(true); setError(''); setFilters((current) => ({ ...current, skill: event.target.value })) }} placeholder="Required skill" className="rounded-lg border border-slate-300 p-3" />
         <input type="search" aria-label="Filter by eligibility" value={filters.eligibility} onChange={(event) => { setLoading(true); setError(''); setFilters((current) => ({ ...current, eligibility: event.target.value })) }} placeholder="Eligibility keyword" className="rounded-lg border border-slate-300 p-3" />
+        <input type="search" aria-label="Filter by branch" value={filters.branch} onChange={(event) => { setLoading(true); setError(''); setFilters((current) => ({ ...current, branch: event.target.value })) }} placeholder="Eligible branch" className="rounded-lg border border-slate-300 p-3" />
+        <input type="search" aria-label="Filter by graduation year" value={filters.graduationYear} onChange={(event) => { setLoading(true); setError(''); setFilters((current) => ({ ...current, graduationYear: event.target.value })) }} placeholder="Graduation year" className="rounded-lg border border-slate-300 p-3" />
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-5">

@@ -106,6 +106,20 @@ def _create_token_response(user: User, db: Session, settings) -> TokenResponse:
     )
 
 
+def _has_active_student_roster_record(db: Session, user: User) -> bool:
+    if user.role != "Student":
+        return True
+    return (
+        db.query(Student.id)
+        .filter(
+            func.lower(Student.email) == user.email.lower(),
+            Student.status == "Active",
+        )
+        .first()
+        is not None
+    )
+
+
 def _email_link(path: str, raw_token: str) -> str:
     frontend = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
     return f"{frontend}{path}?token={quote(raw_token)}"
@@ -285,18 +299,12 @@ def _issue_token(email: str, password: str, db: Session) -> TokenResponse:
     )
     if account_error and not limited_company_upload:
         raise HTTPException(status_code=403, detail=account_error)
-    if user.role == "Student":
-        student = (
-            db.query(Student)
-            .filter(func.lower(Student.email) == user.email.lower())
-            .first()
+    if not _has_active_student_roster_record(db, user):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password",
+            headers={"WWW-Authenticate": "Bearer"},
         )
-        if student is None or student.status != "Active":
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid email or password",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
     token = _create_token_response(user, db, settings)
     db.commit()
     return token
@@ -356,6 +364,8 @@ def refresh_token(data: RefreshRequest, db: Session = Depends(get_db)) -> TokenR
         raise HTTPException(status_code=401, detail="Invalid refresh token")
     settings = get_platform_settings(db)
     if _account_access_error(user, settings):
+        raise HTTPException(status_code=401, detail="Account is not active")
+    if not _has_active_student_roster_record(db, user):
         raise HTTPException(status_code=401, detail="Account is not active")
     record.revoked_at = now
     response = _create_token_response(user, db, settings)

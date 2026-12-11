@@ -1363,6 +1363,58 @@ class APIBehaviorTests(unittest.TestCase):
         self.assertEqual(settings.json()["minimumPasswordLength"], 12)
         self.assertTrue(settings.json()["maintenanceMode"])
 
+    def test_refresh_rejects_student_without_active_roster_record(self) -> None:
+        email = f"inactive-student-{self.test_key}@example.edu"
+        db = self.session_factory()
+        db.add(
+            Student(
+                full_name="Inactive Student",
+                email=email,
+                phone="+1 415 555 0140",
+                department="Engineering",
+                graduation_year="2028",
+                status="Active",
+                college_id=self.college.id,
+            )
+        )
+        db.add(
+            User(
+                full_name="Inactive Student",
+                email=email,
+                phone="+1 415 555 0140",
+                password_hash=hash_password("test-password"),
+                role="Student",
+                college_id=self.college.id,
+                account_status="Active",
+                is_active=True,
+                email_verification_status="Verified",
+            )
+        )
+        db.commit()
+        student_id = (
+            db.query(Student.id).filter(Student.email == email).scalar()
+        )
+        db.close()
+
+        login = self.client.post(
+            "/api/auth/login",
+            json={"email": email, "password": "test-password"},
+        )
+        self.assertEqual(login.status_code, 200, login.text)
+
+        db = self.session_factory()
+        db.query(Student).filter(Student.id == student_id).update(
+            {Student.status: "Inactive"}
+        )
+        db.commit()
+        db.close()
+
+        refreshed = self.client.post(
+            "/api/auth/refresh",
+            json={"refreshToken": login.json()["refreshToken"]},
+        )
+        self.assertEqual(refreshed.status_code, 401, refreshed.text)
+
     def test_refresh_rotation_and_logout_revoke_tokens(self) -> None:
         login = self.client.post(
             "/api/auth/login",

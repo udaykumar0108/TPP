@@ -42,7 +42,8 @@ frontend/
     │   │   └── StudentManagement.tsx
     │   ├── student/
     │   │   ├── StudentProfile.tsx
-    │   │   └── JobOpportunities.tsx
+    │   │   ├── JobOpportunities.tsx
+    │   │   └── StudentEvents.tsx
     │   ├── events/
     │   │   └── EventsManagement.tsx
     │   ├── careers/
@@ -110,6 +111,7 @@ College endpoints are documented in [backend setup and routes](./backend/README.
 - Save profile through the backend API.
 
 **Note:** Student profile data is saved through the backend API. Resume selection remains local and is not uploaded or persisted.
+The profile email is read-only because the college roster controls the account identity.
 
 ---
 
@@ -118,10 +120,11 @@ College endpoints are documented in [backend setup and routes](./backend/README.
 ### Completed frontend features
 
 - Events management page.
-- Display sample events.
+- Display college-scoped events from the backend API.
 - Display total event count.
 - Display published event count.
 - Display draft event count.
+- Student event browser for published upcoming events at the student's college and shared events.
 - Create new events.
 - Edit existing events.
 - Delete events.
@@ -129,7 +132,6 @@ College endpoints are documented in [backend setup and routes](./backend/README.
 
 ### Pending frontend features
 
-- Student event browsing.
 - Student event registration.
 - Participant management.
 - Attendance tracking.
@@ -173,7 +175,7 @@ Job details include:
 **Completed frontend features:**
 
 - Separate student opportunities page backed by the eligibility-filtered active-job API.
-- Search and filter by location, job type, category, work mode, experience, recruitment type, walk-in status, skill, and eligibility.
+- Search and filter by location, job type, category, work mode, experience, recruitment type, walk-in status, skill, eligibility, branch, and graduation year.
 - Save/unsave opportunities and submit internal applications; view saved jobs and application status.
 - Open external application links when provided. External submissions are not tracked as internal applications.
 - Display salary details.
@@ -224,6 +226,7 @@ Job endpoints and query parameters are documented in [backend setup and routes](
 - HR Connections (dependency notice; no fake connection workflow).
 - Student Profile.
 - Events & Workshops.
+- College Events.
 - Career Opportunities.
 - Notifications.
 

@@ -146,10 +146,9 @@ function Login() {
             Connecting Colleges, Companies and Students
           </p>
           <p className="mt-3">
-            <Link to="/student/register" className="text-blue-700 hover:underline">Student registration</Link>
-          </p>
-          <p className="mt-2">
-            <Link to="/hr/register" className="text-blue-700 hover:underline">HR and company registration</Link>
+            <Link to="/register" className="font-semibold text-blue-700 hover:underline">
+              New User? Create an Account
+            </Link>
           </p>
           <p className="mt-2">
             <Link to="/verify-email" className="text-blue-700 hover:underline">Resend email verification</Link>

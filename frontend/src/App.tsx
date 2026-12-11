@@ -27,6 +27,9 @@ import AdminSettings from './pages/admin/AdminSettings'
 import AdminVerificationQueue from './pages/admin/AdminVerificationQueue'
 import ProtectedRoute from './auth/ProtectedRoute'
 import { AuthProvider } from './auth/AuthContext'
+import { useAuth } from './auth/useAuth'
+import Register from './pages/Register'
+import StudentEvents from './pages/student/StudentEvents'
 
 // Displays a temporary page for modules that have not been implemented yet.
 function ModulePlaceholder({ title, description = 'This module will be developed in the next steps.' }: { title: string; description?: string }) {
@@ -38,6 +41,11 @@ function ModulePlaceholder({ title, description = 'This module will be developed
   )
 }
 
+function HomeRedirect() {
+  const { user } = useAuth()
+  return <Navigate to={user?.role === 'PlatformAdmin' ? '/admin' : '/dashboard'} replace />
+}
+
 // Defines the application's routes and wraps dashboard pages in the shared layout.
 function App() {
   return (
@@ -45,6 +53,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
         <Route path="/tpo/register" element={<TPORegistration />} />
         <Route path="/student/register" element={<StudentRegistration />} />
         <Route path="/hr/register" element={<HRRegistration />} />
@@ -55,8 +64,8 @@ function App() {
         <Route path="/unauthorized" element={<div className="p-8 text-center text-slate-700">You do not have permission to access this page.</div>} />
 
         <Route element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/" element={<HomeRedirect />} />
+          <Route path="/dashboard" element={<ProtectedRoute roles={['TPO', 'HR', 'Student']}><Dashboard /></ProtectedRoute>} />
           <Route path="/admin" element={<ProtectedRoute roles={['PlatformAdmin']}><AdminDashboard /></ProtectedRoute>} />
           <Route path="/admin/colleges" element={<ProtectedRoute roles={['PlatformAdmin']}><AdminVerificationQueue kind="colleges" /></ProtectedRoute>} />
           <Route path="/admin/companies" element={<ProtectedRoute roles={['PlatformAdmin']}><AdminVerificationQueue kind="companies" /></ProtectedRoute>} />
@@ -78,6 +87,7 @@ function App() {
              element={<ProtectedRoute roles={['TPO']}><StudentManagement /></ProtectedRoute>}
           />
           <Route path="/student/jobs" element={<ProtectedRoute roles={['Student']}><JobOpportunities /></ProtectedRoute>} />
+          <Route path="/student/events" element={<ProtectedRoute roles={['Student']}><StudentEvents /></ProtectedRoute>} />
 
           <Route path="/student/profile" element={<ProtectedRoute roles={['Student']}><StudentProfile /></ProtectedRoute>} />
 
@@ -91,7 +101,7 @@ function App() {
           />
         </Route>
 
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
     </AuthProvider>

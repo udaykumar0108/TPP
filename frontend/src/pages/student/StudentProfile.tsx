@@ -152,15 +152,17 @@ function StudentProfile() {
               className="rounded-lg border border-slate-300 p-3"
             />
 
-            <input
-              name="email"
-              type="email"
-              value={profile.email}
-              onChange={handleChange}
-              placeholder="Email Address"
-              required
-              className="rounded-lg border border-slate-300 p-3"
-            />
+            <label className="text-sm text-slate-600">
+              Email address (managed by your college)
+              <input
+                name="email"
+                type="email"
+                value={profile.email}
+                readOnly
+                required
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-slate-600"
+              />
+            </label>
 
             <input
               name="phone"
