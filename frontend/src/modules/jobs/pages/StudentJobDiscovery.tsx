@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 type Job = {
@@ -27,32 +27,42 @@ type Job = {
   contactInformation?: string
 }
 
-type SavedJob = {
-  id: string
-  title?: string
-  company?: string
-  companyName?: string
-  description?: string
-  category?: string
-  location?: string
-  employmentType?: string
-  workMode?: string
-  salary?: string | number
-  currency?: string
-  skills?: string | string[]
-  deadline?: string
-  status?: string
+type ApiJob = {
+  id: number
+  company_id: number
+  company_name?: string | null
+  recruiter_id: number
+  title: string
+  description: string
+  category: string | null
+  employment_type: string
+  work_mode: string
+  location: string
+  required_skills: string[]
+
+  // Eligibility criteria from backend
+  degree?: string | null
+  branches?: string[] | null
+  graduation_years?: string[] | null
+  cgpa?: number | string | null
+  backlogs?: string | null
+  experience?: string | null
+  target_colleges?: string[] | null
   visibility?: string
-  degree?: string | string[]
-  branches?: string | string[]
-  graduationYears?: string | string[]
-  cgpa?: string
-  backlogs?: string
-  experience?: string | number
-  targetColleges?: string | string[]
-  recruitmentStages?: string | string[]
-  contactInformation?: string
+
+  // Salary details
+  salary_min: string | number | null
+  salary_max: string | number | null
+  currency: string | null
+
+  // Application details
+  application_deadline: string | null
+  status: string
+  created_at?: string
+  updated_at?: string
 }
+
+const API_URL = 'http://localhost:8000/api/jobs'
 
 function normalize(value: unknown): string {
   return String(value ?? '')
@@ -61,17 +71,9 @@ function normalize(value: unknown): string {
     .replace(/\s+/g, ' ')
 }
 
-function formatDeadline(date?: string) {
-  if (!date) return 'Not specified'
-
-  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    const [year, month, day] = date.split('-').map(Number)
-
-    return new Date(year, month - 1, day).toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    })
+function formatDeadline(date?: string | null): string {
+  if (!date) {
+    return 'Not specified'
   }
 
   const parsedDate = new Date(date)
@@ -80,114 +82,185 @@ function formatDeadline(date?: string) {
     return date
   }
 
-  return parsedDate.toLocaleDateString('en-IN')
+  return parsedDate.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
 }
 
-function formatSalary(salary?: string | number, currency?: string) {
+function formatSalaryRange(
+  min?: string | number | null,
+  max?: string | number | null,
+  currency?: string,
+): string {
+  const minValue = min == null ? null : Number(min)
+  const maxValue = max == null ? null : Number(max)
+
   if (
-    salary === undefined ||
-    salary === null ||
-    String(salary).trim() === ''
+    (minValue === null || !Number.isFinite(minValue)) &&
+    (maxValue === null || !Number.isFinite(maxValue))
   ) {
     return 'Not disclosed'
   }
 
-  const currencySymbols: Record<string, string> = {
-    INR: '₹',
-    USD: '$',
-    EUR: '€',
-    GBP: '£',
+  // Zero or negative salary values are treated as undisclosed.
+  if (
+    (minValue === null || minValue <= 0) &&
+    (maxValue === null || maxValue <= 0)
+  ) {
+    return 'Not disclosed'
   }
 
   const currencyCode = currency?.trim().toUpperCase() || 'INR'
-  const symbol = currencySymbols[currencyCode] || `${currencyCode} `
 
-  const salaryValue = String(salary).trim()
+  try {
+    const formatter = new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: currencyCode,
+      maximumFractionDigits: 0,
+    })
 
-  if (/^[₹$€£]/.test(salaryValue)) {
-    return salaryValue
+    if (
+      minValue !== null &&
+      minValue > 0 &&
+      maxValue !== null &&
+      maxValue > 0
+    ) {
+      return `${formatter.format(minValue)} - ${formatter.format(maxValue)}`
+    }
+
+    if (minValue !== null && minValue > 0) {
+      return `From ${formatter.format(minValue)}`
+    }
+
+    if (maxValue !== null && maxValue > 0) {
+      return `Up to ${formatter.format(maxValue)}`
+    }
+  } catch {
+    // Invalid currency codes should not stop job loading.
+    const formatAmount = (amount: number) =>
+      amount.toLocaleString('en-IN', {
+        maximumFractionDigits: 0,
+      })
+
+    if (
+      minValue !== null &&
+      minValue > 0 &&
+      maxValue !== null &&
+      maxValue > 0
+    ) {
+      return `${formatAmount(minValue)} - ${formatAmount(maxValue)} ${currencyCode}`
+    }
+
+    if (minValue !== null && minValue > 0) {
+      return `From ${formatAmount(minValue)} ${currencyCode}`
+    }
+
+    if (maxValue !== null && maxValue > 0) {
+      return `Up to ${formatAmount(maxValue)} ${currencyCode}`
+    }
   }
 
-  if (/^\d+(\.\d+)?$/.test(salaryValue)) {
-    const formattedAmount = Number(salaryValue).toLocaleString('en-IN')
-    return `${symbol}${formattedAmount}`
-  }
-
-  return `${symbol}${salaryValue}`
-}
-
-function toList(value?: string | string[]) {
-  if (!value) return []
-
-  if (Array.isArray(value)) {
-    return value.map((item) => String(item).trim()).filter(Boolean)
-  }
-
-  return value
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean)
+  return 'Not disclosed'
 }
 
 function StudentJobDiscovery() {
   const [search, setSearch] = useState('')
+  const [jobs, setJobs] = useState<Job[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
   const navigate = useNavigate()
 
-  const [jobs] = useState<Job[]>(() => {
+  // Fetch published jobs from FastAPI backend.
+  const loadJobs = useCallback(async () => {
     try {
-      const storedData = localStorage.getItem('tpp_jobs')
+      setLoading(true)
+      setError('')
 
-      const savedJobs: SavedJob[] = storedData
-        ? JSON.parse(storedData)
-        : []
+      const response = await fetch(API_URL)
 
-      if (!Array.isArray(savedJobs)) {
-        return []
+      if (!response.ok) {
+        throw new Error(
+          `Unable to fetch jobs. Server returned ${response.status}.`,
+        )
       }
 
-      const publishedJobs: Job[] = savedJobs
-        .filter((job) => normalize(job.status) === 'open')
-        .map((job) => ({
-          id: job.id,
-          title: job.title || 'Untitled Job',
-          company:
-            job.companyName || job.company || 'Company not specified',
-          category: job.category || 'Not specified',
-          location: job.location || 'Not specified',
-          type: job.employmentType || 'Not specified',
-          workMode: job.workMode || 'Not specified',
-          salary: formatSalary(job.salary, job.currency),
-          skills: toList(job.skills),
-          deadline: formatDeadline(job.deadline),
-          status: job.status || 'OPEN',
-          visibility: job.visibility || 'Not specified',
-          description: job.description,
-          degree: Array.isArray(job.degree)
-            ? job.degree.join(', ')
-            : job.degree,
-          branches: toList(job.branches).join(', '),
-          graduationYears: Array.isArray(job.graduationYears)
-            ? job.graduationYears.join(', ')
-            : job.graduationYears,
-          cgpa: job.cgpa,
-          backlogs: job.backlogs,
-          experience:
-            job.experience !== undefined
-              ? String(job.experience)
-              : undefined,
-          targetColleges: toList(job.targetColleges).join(', '),
-          recruitmentStages: toList(job.recruitmentStages).join(', '),
-          contactInformation: job.contactInformation,
-        }))
+      const data: ApiJob[] = await response.json()
 
-      return publishedJobs
-    } catch (error) {
-      console.error('Unable to load published jobs:', error)
-      return []
+      if (!Array.isArray(data)) {
+        throw new Error('Invalid jobs data received from backend.')
+      }
+
+      // Convert backend snake_case fields into frontend fields.
+      const mappedJobs: Job[] = data.map((job) => ({
+        id: String(job.id),
+
+        title: job.title || 'Untitled Job',
+
+        // Display actual company name from PostgreSQL.
+        company: job.company_name?.trim() || 'Company not specified',
+
+        category: job.category || 'Not specified',
+
+        location: job.location || 'Not specified',
+
+        type: job.employment_type || 'Not specified',
+
+        workMode: job.work_mode || 'Not specified',
+
+        salary: formatSalaryRange(
+          job.salary_min,
+          job.salary_max,
+          job.currency || undefined,
+        ),
+
+        skills: Array.isArray(job.required_skills)
+          ? job.required_skills.filter(
+              (skill) => typeof skill === 'string',
+            )
+          : [],
+
+        deadline: formatDeadline(job.application_deadline),
+
+        status: job.status || 'OPEN',
+
+        // Eligibility criteria from backend
+        visibility: job.visibility || 'Public',
+        description: job.description || 'No description provided.',
+        degree: job.degree || undefined,
+        branches: job.branches?.join(', ') || undefined,
+        graduationYears: job.graduation_years?.join(', ') || undefined,
+        cgpa: job.cgpa != null ? String(job.cgpa) : undefined,
+        backlogs: job.backlogs || undefined,
+        experience: job.experience || undefined,
+        targetColleges: job.target_colleges?.join(', ') || undefined,
+
+        // Not yet stored in backend
+        recruitmentStages: undefined,
+        contactInformation: undefined,
+      }))
+
+      setJobs(mappedJobs)
+    } catch (err) {
+      console.error('Unable to load jobs:', err)
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to connect to the backend.',
+      )
+    } finally {
+      setLoading(false)
     }
-  })
+  }, [])
 
-  // Search across title, company, location, skills and description.
+  useEffect(() => {
+    void loadJobs()
+  }, [loadJobs])
+
+  // Search across available job information.
   const filteredJobs = useMemo(() => {
     const searchTerm = normalize(search)
 
@@ -204,9 +277,6 @@ function StudentJobDiscovery() {
         job.type,
         job.workMode,
         job.description,
-        job.degree,
-        job.branches,
-        job.graduationYears,
         ...job.skills,
       ]
         .map(normalize)
@@ -270,82 +340,111 @@ function StudentJobDiscovery() {
           </h2>
 
           <span className="text-sm text-slate-500">
-            {filteredJobs.length} jobs found
+            {loading ? 'Loading...' : `${filteredJobs.length} jobs found`}
           </span>
         </div>
 
-        {/* Job Cards */}
-        <div className="grid gap-5 md:grid-cols-2">
-          {filteredJobs.map((job) => (
-            <div
-              key={job.id}
-              className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md"
+        {/* Loading */}
+        {loading && (
+          <div className="rounded-xl bg-white p-10 text-center text-slate-600 shadow-sm">
+            Loading jobs from server...
+          </div>
+        )}
+
+        {/* Error */}
+        {!loading && error && (
+          <div className="rounded-xl border border-red-200 bg-white p-8 text-center">
+            <h3 className="font-semibold text-red-700">
+              Unable to load jobs
+            </h3>
+
+            <p className="mt-2 text-sm text-slate-600">
+              {error}
+            </p>
+
+            <button
+              onClick={() => void loadJobs()}
+              className="mt-4 rounded-lg bg-blue-600 px-5 py-2 font-semibold text-white hover:bg-blue-700"
             >
-              <div className="mb-4 flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-xl font-bold text-slate-800">
-                    {job.title}
-                  </h3>
+              Try Again
+            </button>
+          </div>
+        )}
 
-                  <p className="mt-1 text-slate-500">
-                    {job.company}
-                  </p>
-                </div>
-
-                <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
-                  Published
-                </span>
-              </div>
-
-              <div className="space-y-2 text-sm text-slate-600">
-                <p>📍 {job.location}</p>
-                <p>💼 {job.type}</p>
-                <p>🏢 {job.workMode}</p>
-                <p>💰 {job.salary}</p>
-                <p>📅 Deadline: {job.deadline}</p>
-              </div>
-
-              {/* Required Skills */}
-              <div className="mt-4">
-                <p className="mb-2 text-sm font-semibold text-slate-700">
-                  Required Skills
-                </p>
-
-                <div className="flex flex-wrap gap-2">
-                  {job.skills.length > 0 ? (
-                    job.skills.map((skill, index) => (
-                      <span
-                        key={`${skill}-${index}`}
-                        className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700"
-                      >
-                        {skill}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="text-sm text-slate-500">
-                      Not specified
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* View Job Details */}
-              <button
-                onClick={() =>
-                  navigate('/jobs/student-details', {
-                    state: { job },
-                  })
-                }
-                className="mt-6 w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700"
+        {/* Job Cards */}
+        {!loading && !error && (
+          <div className="grid gap-5 md:grid-cols-2">
+            {filteredJobs.map((job) => (
+              <div
+                key={job.id}
+                className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md"
               >
-                View Job Details
-              </button>
-            </div>
-          ))}
-        </div>
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-xl font-bold text-slate-800">
+                      {job.title}
+                    </h3>
+
+                    <p className="mt-1 text-slate-500">
+                      {job.company}
+                    </p>
+                  </div>
+
+                  <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                    Published
+                  </span>
+                </div>
+
+                <div className="space-y-2 text-sm text-slate-600">
+                  <p>Location: {job.location}</p>
+                  <p>Employment: {job.type}</p>
+                  <p>Work Mode: {job.workMode}</p>
+                  <p>Salary: {job.salary}</p>
+                  <p>Deadline: {job.deadline}</p>
+                </div>
+
+                {/* Required Skills */}
+                <div className="mt-4">
+                  <p className="mb-2 text-sm font-semibold text-slate-700">
+                    Required Skills
+                  </p>
+
+                  <div className="flex flex-wrap gap-2">
+                    {job.skills.length > 0 ? (
+                      job.skills.map((skill, index) => (
+                        <span
+                          key={`${skill}-${index}`}
+                          className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700"
+                        >
+                          {skill}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-sm text-slate-500">
+                        Not specified
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* View Job Details */}
+                <button
+                  onClick={() =>
+                    navigate('/jobs/student-details', {
+                      state: { job },
+                    })
+                  }
+                  className="mt-6 w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700"
+                >
+                  View Job Details
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Empty State */}
-        {filteredJobs.length === 0 && (
+        {!loading && !error && filteredJobs.length === 0 && (
           <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
             <h3 className="text-lg font-semibold text-slate-700">
               {jobs.length === 0

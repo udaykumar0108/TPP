@@ -10,35 +10,153 @@ interface ConnectionRequest {
   requestDate: string
 }
 
+interface BackendConnection {
+  id: number
+  company_id: number
+  college_id: number
+  initiated_by_user_id: number
+  message: string | null
+  status: string
+  requested_at: string
+}
+
+const API_URL = 'http://127.0.0.1:8000/api'
+
+const COMPANY_ID = 3
+const USER_ID = 3
+
+// Existing test/seed records to hide.
+// These are connection IDs, NOT college IDs.
+const HIDDEN_CONNECTION_IDS = [3, 6]
+
+const collegeDetails: Record<
+  number,
+  { name: string; location: string }
+> = {
+  1: {
+    name: 'ABC Engineering College',
+    location: 'Hyderabad, Telangana',
+  },
+  2: {
+    name: 'XYZ Institute of Technology',
+    location: 'Warangal, Telangana',
+  },
+  3: {
+    name: 'Sri Venkateswara College',
+    location: 'Vijayawada, Andhra Pradesh',
+  },
+}
+
+const mapConnection = (
+  item: BackendConnection,
+): ConnectionRequest => {
+  const college = collegeDetails[item.college_id]
+
+  return {
+    id: item.id,
+    collegeName: college?.name ?? `College #${item.college_id}`,
+    collegeLocation:
+      college?.location ?? `College ID: ${item.college_id}`,
+    message: item.message ?? '',
+    status:
+      (item.status.charAt(0) +
+        item.status.slice(1).toLowerCase()) as ConnectionRequest['status'],
+    requestDate: new Date(item.requested_at).toLocaleDateString(),
+  }
+}
+
 function SentRequests() {
   const [requests, setRequests] = useState<ConnectionRequest[]>([])
   const [statusFilter, setStatusFilter] = useState<
     'All' | 'Pending' | 'Accepted' | 'Rejected' | 'Cancelled'
   >('All')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
+  // Fetch sent requests from FastAPI
   useEffect(() => {
-    const savedRequests = localStorage.getItem('connectionRequests')
+    const fetchSentRequests = async () => {
+      try {
+        setLoading(true)
+        setError('')
 
-    if (savedRequests) {
-      setRequests(JSON.parse(savedRequests) as ConnectionRequest[])
+        const response = await fetch(
+          `${API_URL}/connections/sent?company_id=${COMPANY_ID}`,
+        )
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch sent requests')
+        }
+
+        const data: BackendConnection[] = await response.json()
+
+        // Hide only the existing test/seed connection records.
+        // All newly created requests will remain visible.
+        const visibleRequests = data.filter(
+          (item) => !HIDDEN_CONNECTION_IDS.includes(item.id),
+        )
+
+        setRequests(visibleRequests.map(mapConnection))
+      } catch (error) {
+        console.error('Error fetching sent requests:', error)
+        setError(
+          error instanceof Error
+            ? error.message
+            : 'Unable to load sent requests',
+        )
+      } finally {
+        setLoading(false)
+      }
     }
+
+    fetchSentRequests()
   }, [])
 
-  const handleCancel = (id: number) => {
-    const updatedRequests = requests.map((request) =>
-      request.id === id
-        ? { ...request, status: 'Cancelled' as const }
-        : request,
+  // Cancel request through backend
+  const handleCancel = async (id: number) => {
+    const confirmCancel = window.confirm(
+      'Are you sure you want to cancel this connection request?',
     )
 
-    setRequests(updatedRequests)
+    if (!confirmCancel) return
 
-    localStorage.setItem(
-      'connectionRequests',
-      JSON.stringify(updatedRequests),
-    )
+    try {
+      const response = await fetch(
+        `${API_URL}/connections/${id}/cancel?company_id=${COMPANY_ID}&initiated_by_user_id=${USER_ID}`,
+        {
+          method: 'POST',
+        },
+      )
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.detail || 'Failed to cancel request')
+      }
+
+      const updatedConnection: BackendConnection =
+        await response.json()
+
+      setRequests((previousRequests) =>
+        previousRequests.map((request) =>
+          request.id === id
+            ? mapConnection(updatedConnection)
+            : request,
+        ),
+      )
+
+      alert('Connection request cancelled successfully.')
+    } catch (error) {
+      console.error('Cancel error:', error)
+
+      alert(
+        error instanceof Error
+          ? error.message
+          : 'Something went wrong',
+      )
+    }
   }
 
+  // Summary counts
   const pendingCount = requests.filter(
     (request) => request.status === 'Pending',
   ).length
@@ -55,10 +173,13 @@ function SentRequests() {
     (request) => request.status === 'Cancelled',
   ).length
 
+  // Filter requests based on selected status
   const filteredRequests =
     statusFilter === 'All'
       ? requests
-      : requests.filter((request) => request.status === statusFilter)
+      : requests.filter(
+          (request) => request.status === statusFilter,
+        )
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 sm:p-6 md:p-10">
@@ -155,7 +276,15 @@ function SentRequests() {
             </div>
           </div>
 
-          {filteredRequests.length === 0 ? (
+          {loading ? (
+            <div className="p-12 text-center text-slate-500">
+              Loading sent requests...
+            </div>
+          ) : error ? (
+            <div className="p-12 text-center text-red-600">
+              {error}
+            </div>
+          ) : filteredRequests.length === 0 ? (
             <div className="p-12 text-center text-slate-500">
               No {statusFilter === 'All' ? '' : statusFilter.toLowerCase() + ' '}
               requests found.
@@ -176,18 +305,18 @@ function SentRequests() {
                 <tbody>
                   {filteredRequests.map((request) => (
                     <tr key={request.id} className="border-t">
-
                       <td className="p-4">
                         <p className="font-semibold text-slate-800">
                           {request.collegeName}
                         </p>
+
                         <p className="mt-1 text-xs text-slate-500">
                           {request.collegeLocation}
                         </p>
                       </td>
 
                       <td className="max-w-xs p-4 text-slate-600">
-                        {request.message || 'No message'}
+                        {request.message || request.collegeName}
                       </td>
 
                       <td className="whitespace-nowrap p-4 text-slate-600">
@@ -225,7 +354,6 @@ function SentRequests() {
                           </span>
                         )}
                       </td>
-
                     </tr>
                   ))}
                 </tbody>

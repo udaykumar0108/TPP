@@ -4,6 +4,12 @@ import { useNavigate } from 'react-router-dom'
 
 type JobStatus = 'DRAFT' | 'OPEN'
 
+const API_BASE_URL = 'http://localhost:8000/api/jobs'
+
+// Temporary IDs until authentication is integrated.
+const TEMP_COMPANY_ID = 1
+const TEMP_RECRUITER_ID = 1
+
 const initialFormData = {
   companyName: '',
   title: '',
@@ -36,18 +42,74 @@ function getTodayDate() {
   return `${year}-${month}-${day}`
 }
 
+type BackendJob = {
+  id: number
+  company_name: string | null
+  title: string
+  description: string
+  category: string | null
+  employment_type: string
+  work_mode: string
+  location: string
+  required_skills: string[]
+  degree: string | null
+  branches: string[] | null
+  graduation_years: string[] | null
+  cgpa: number | string | null
+  backlogs: string | null
+  experience: string | null
+  target_colleges: string[] | null
+  visibility: string
+  salary_min: number | string | null
+  salary_max: number | string | null
+  currency: string | null
+  application_deadline: string
+  status: string
+  created_at: string
+  updated_at: string
+  company_id: number
+  recruiter_id: number
+}
+
+type JobRecord = typeof initialFormData & {
+  id: string
+  status: JobStatus
+  createdDate: string
+  publishedDate?: string
+}
+
+async function readApiResponse(response: Response) {
+  const responseText = await response.text()
+
+  let data: any = null
+
+  try {
+    data = responseText ? JSON.parse(responseText) : null
+  } catch {
+    data = responseText
+  }
+
+  if (!response.ok) {
+    const detail = data?.detail
+
+    const message = Array.isArray(detail)
+      ? detail.map((item: any) => item.msg).join(', ')
+      : typeof detail === 'string'
+        ? detail
+        : 'Something went wrong while communicating with the server.'
+
+    throw new Error(message)
+  }
+
+  return data
+}
+
 function CreateJob() {
   const navigate = useNavigate()
 
   const [formData, setFormData] = useState(initialFormData)
   const [showPreview, setShowPreview] = useState(false)
-
-  type JobRecord = typeof initialFormData & {
-    id: string
-    status: JobStatus
-    createdDate: string
-    publishedDate?: string
-  }
+  const [isSaving, setIsSaving] = useState(false)
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -58,6 +120,73 @@ function CreateJob() {
       ...previous,
       [e.target.name]: e.target.value,
     }))
+  }
+
+  const validateBackendFields = () => {
+    if (
+      !formData.title.trim() ||
+      !formData.description.trim() ||
+      !formData.employmentType ||
+      !formData.workMode ||
+      !formData.location.trim() ||
+      !formData.deadline
+    ) {
+      alert(
+        'Please enter Job Title, Description, Employment Type, Work Mode, Location and Application Deadline.'
+      )
+      return false
+    }
+
+    if (formData.title.trim().length < 2) {
+      alert('Job Title must contain at least 2 characters.')
+      return false
+    }
+
+    if (formData.description.trim().length < 10) {
+      alert('Job Description must contain at least 10 characters.')
+      return false
+    }
+
+    if (formData.employmentType.trim().length < 2) {
+      alert('Please select a valid Employment Type.')
+      return false
+    }
+
+    if (formData.workMode.trim().length < 2) {
+      alert('Please select a valid Work Mode.')
+      return false
+    }
+
+    if (formData.location.trim().length < 2) {
+      alert('Location must contain at least 2 characters.')
+      return false
+    }
+
+    if (formData.deadline < getTodayDate()) {
+      alert('Application deadline cannot be in the past.')
+      return false
+    }
+
+    if (
+      formData.salary.trim() &&
+      (!Number.isFinite(Number(formData.salary)) ||
+        Number(formData.salary) < 0)
+    ) {
+      alert('Please enter a valid salary amount.')
+      return false
+    }
+
+    if (
+      formData.cgpa.trim() &&
+      (!Number.isFinite(Number(formData.cgpa)) ||
+        Number(formData.cgpa) < 0 ||
+        Number(formData.cgpa) > 10)
+    ) {
+      alert('Please enter a valid CGPA between 0 and 10.')
+      return false
+    }
+
+    return true
   }
 
   const validateForm = () => {
@@ -77,69 +206,222 @@ function CreateJob() {
       return false
     }
 
-    if (formData.deadline < getTodayDate()) {
-      alert('Application deadline cannot be in the past.')
-      return false
-    }
-
-    return true
+    return validateBackendFields()
   }
 
-  const saveJob = (status: JobStatus) => {
-    try {
-      const existingJobs: JobRecord[] = JSON.parse(
-        localStorage.getItem('tpp_jobs') || '[]'
-      )
+  // Convert frontend form data into the FastAPI request format.
+  const buildApiPayload = () => {
+    const salary = formData.salary.trim()
+      ? Number(formData.salary)
+      : null
 
-      const newJob: JobRecord = {
-        ...formData,
-        id: crypto.randomUUID(),
-        status,
-        createdDate: new Date().toISOString(),
-        ...(status === 'OPEN' && {
-          publishedDate: new Date().toISOString(),
-        }),
-      }
+    return {
+      title: formData.title.trim(),
+      description: formData.description.trim(),
+      category: formData.category || null,
+      employment_type: formData.employmentType,
+      work_mode: formData.workMode,
+      location: formData.location.trim(),
 
-      localStorage.setItem(
-        'tpp_jobs',
-        JSON.stringify([...existingJobs, newJob])
-      )
+      required_skills: formData.skills
+        .split(',')
+        .map((skill) => skill.trim())
+        .filter(Boolean),
 
-      return newJob
-    } catch (error) {
-      console.error('Unable to save job:', error)
-      alert('Unable to save job. Please try again.')
-      return null
+      // Company details
+      company_name: formData.companyName.trim(),
+
+      // Eligibility criteria
+      degree: formData.degree.trim() || null,
+
+      branches: formData.branches
+        .split(',')
+        .map((branch) => branch.trim())
+        .filter(Boolean),
+
+      graduation_years: formData.graduationYears
+        .split(',')
+        .map((year) => year.trim())
+        .filter(Boolean),
+
+      cgpa: formData.cgpa.trim()
+        ? Number(formData.cgpa)
+        : null,
+
+      backlogs: formData.backlogs || null,
+      experience: formData.experience || null,
+
+      target_colleges: formData.targetColleges
+        .split(',')
+        .map((college) => college.trim())
+        .filter(Boolean),
+
+      visibility: formData.visibility,
+
+      // Salary details
+      salary_min: salary,
+      salary_max: salary,
+      currency: formData.currency || null,
+
+      // Application details
+      application_deadline: `${formData.deadline}T23:59:59+05:30`,
+
+      // Temporary IDs until authentication is integrated.
+      company_id: TEMP_COMPANY_ID,
+      recruiter_id: TEMP_RECRUITER_ID,
     }
   }
 
-  const handleSaveDraft = () => {
-    if (!formData.companyName.trim() || !formData.title.trim()) {
-      alert('Please enter Company Name and Job Title before saving.')
+  // Create a job as DRAFT in PostgreSQL.
+  const createJobInBackend = async (): Promise<BackendJob> => {
+    const response = await fetch(API_BASE_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(buildApiPayload()),
+    })
+
+    return await readApiResponse(response)
+  }
+
+  // Publish an existing DRAFT job.
+  const publishJobInBackend = async (
+    jobId: number
+  ): Promise<BackendJob> => {
+    const response = await fetch(`${API_BASE_URL}/${jobId}/publish`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+    return await readApiResponse(response)
+  }
+
+  // Convert backend response into the confirmation page format.
+  const mapBackendJob = (
+    backendJob: BackendJob,
+    status: JobStatus
+  ): JobRecord => ({
+    ...initialFormData,
+    ...formData,
+
+    id: String(backendJob.id),
+
+    // Company details from backend
+    companyName: backendJob.company_name || '',
+
+    title: backendJob.title,
+    description: backendJob.description,
+    category: backendJob.category || '',
+    employmentType: backendJob.employment_type,
+    workMode: backendJob.work_mode,
+    location: backendJob.location,
+
+    skills: backendJob.required_skills?.join(', ') || '',
+
+    // Eligibility criteria
+    degree: backendJob.degree || '',
+    branches: backendJob.branches?.join(', ') || '',
+    graduationYears: backendJob.graduation_years?.join(', ') || '',
+
+    cgpa:
+      backendJob.cgpa != null
+        ? String(backendJob.cgpa)
+        : '',
+
+    backlogs: backendJob.backlogs || '',
+    experience: backendJob.experience || '',
+
+    targetColleges:
+      backendJob.target_colleges?.join(', ') || '',
+
+    visibility: backendJob.visibility || 'Public',
+
+    // Salary details
+    salary:
+      backendJob.salary_min != null
+        ? String(backendJob.salary_min)
+        : '',
+
+    currency: backendJob.currency || 'INR',
+    status,
+    createdDate: backendJob.created_at,
+
+    ...(status === 'OPEN' && {
+      publishedDate: new Date().toISOString(),
+    }),
+  })
+
+  // Save as DRAFT.
+  const handleSaveDraft = async () => {
+    if (!formData.companyName.trim()) {
+      alert('Please enter Company Name before saving.')
       return
     }
 
-    const newJob = saveJob('DRAFT')
+    if (!validateBackendFields()) return
 
-    if (newJob) {
-      alert('Job saved as Draft successfully!')
+    try {
+      setIsSaving(true)
+
+      const createdJob = await createJobInBackend()
+
+      alert(`Job saved as Draft successfully! Job ID: ${createdJob.id}`)
       navigate('/jobs/list')
+    } catch (error) {
+      console.error('Unable to save draft:', error)
+
+      alert(
+        error instanceof Error
+          ? `Unable to save draft: ${error.message}`
+          : 'Unable to save draft. Please try again.'
+      )
+    } finally {
+      setIsSaving(false)
     }
   }
 
-  const handlePublish = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-
+  // Create DRAFT first, then publish it.
+  const publishCurrentJob = async () => {
     if (!validateForm()) return
 
-    const newJob = saveJob('OPEN')
+    try {
+      setIsSaving(true)
 
-    if (newJob) {
+      const createdJob = await createJobInBackend()
+
+      const publishedJob = await publishJobInBackend(createdJob.id)
+
+      const jobForConfirmation = mapBackendJob(
+        publishedJob,
+        'OPEN'
+      )
+
+      setShowPreview(false)
+
       navigate('/jobs/publish-confirmation', {
-        state: { job: newJob },
+        state: { job: jobForConfirmation },
       })
+    } catch (error) {
+      console.error('Unable to publish job:', error)
+
+      alert(
+        error instanceof Error
+          ? `Unable to publish job: ${error.message}`
+          : 'Unable to publish job. Please try again.'
+      )
+    } finally {
+      setIsSaving(false)
     }
+  }
+
+  const handlePublish = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
+    e.preventDefault()
+    await publishCurrentJob()
   }
 
   const handlePreview = () => {
@@ -519,7 +801,8 @@ function CreateJob() {
             <button
               type="button"
               onClick={resetForm}
-              className="rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-600 hover:bg-slate-50"
+              disabled={isSaving}
+              className="rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
             >
               Reset
             </button>
@@ -527,24 +810,27 @@ function CreateJob() {
             <button
               type="button"
               onClick={handleSaveDraft}
-              className="rounded-lg border border-purple-300 px-5 py-3 font-semibold text-purple-700 hover:bg-purple-50"
+              disabled={isSaving}
+              className="rounded-lg border border-purple-300 px-5 py-3 font-semibold text-purple-700 hover:bg-purple-50 disabled:opacity-60"
             >
-              Save Draft
+              {isSaving ? 'Saving...' : 'Save Draft'}
             </button>
 
             <button
               type="button"
               onClick={handlePreview}
-              className="rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-700 hover:bg-slate-50"
+              disabled={isSaving}
+              className="rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
             >
               Preview Job
             </button>
 
             <button
               type="submit"
-              className="rounded-lg bg-purple-700 px-6 py-3 font-semibold text-white hover:bg-purple-800"
+              disabled={isSaving}
+              className="rounded-lg bg-purple-700 px-6 py-3 font-semibold text-white hover:bg-purple-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Publish Job
+              {isSaving ? 'Publishing...' : 'Publish Job'}
             </button>
           </div>
         </form>
@@ -562,6 +848,7 @@ function CreateJob() {
               <button
                 type="button"
                 onClick={() => setShowPreview(false)}
+                disabled={isSaving}
                 className="rounded-lg px-3 py-1 text-2xl text-slate-500 hover:bg-slate-100"
                 aria-label="Close preview"
               >
@@ -658,27 +945,19 @@ function CreateJob() {
               <button
                 type="button"
                 onClick={() => setShowPreview(false)}
-                className="rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-600 hover:bg-slate-50"
+                disabled={isSaving}
+                className="rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
               >
                 Back to Edit
               </button>
 
               <button
                 type="button"
-                onClick={() => {
-                  if (!validateForm()) return
-
-                  const newJob = saveJob('OPEN')
-
-                  if (newJob) {
-                    navigate('/jobs/publish-confirmation', {
-                      state: { job: newJob },
-                    })
-                  }
-                }}
-                className="rounded-lg bg-purple-700 px-5 py-3 font-semibold text-white hover:bg-purple-800"
+                onClick={publishCurrentJob}
+                disabled={isSaving}
+                className="rounded-lg bg-purple-700 px-5 py-3 font-semibold text-white hover:bg-purple-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Confirm Publish
+                {isSaving ? 'Publishing...' : 'Confirm Publish'}
               </button>
             </div>
           </div>

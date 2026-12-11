@@ -1,47 +1,102 @@
 
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 type JobStatus = 'Published' | 'Draft' | 'Closed' | 'Expired' | 'Archived'
 type FilterStatus = 'All' | JobStatus
 
-type Job = {
-  id: string
+type ApiJob = {
+  id: number
   title: string
-  companyName?: string
-  company?: string
-  category?: string
-  location?: string
-  employmentType?: string
-  status?: string
-  createdDate?: string
-  publishedDate?: string
+  description: string
+  category: string
+  employment_type: string
+  work_mode: string
+  location: string
+  required_skills: string[]
+  salary_min: string
+  salary_max: string
+  currency: string
+  application_deadline: string
+  company_id: number
+company_name: string | null
+recruiter_id: number
+  status: string
+  created_at: string
+  updated_at: string
 }
 
-function getSavedJobs(): Job[] {
-  try {
-    const jobs = JSON.parse(localStorage.getItem('tpp_jobs') || '[]')
-    return Array.isArray(jobs) ? jobs : []
-  } catch {
-    return []
-  }
+type Job = {
+  id: number
+  title: string
+  companyName: string
+  location: string
+  status: JobStatus
+  createdDate: string
 }
 
 function getDisplayStatus(status?: string): JobStatus {
   const normalized = String(status || '').toUpperCase()
 
-  if (normalized === 'OPEN' || normalized === 'PUBLISHED') return 'Published'
+  if (normalized === 'OPEN' || normalized === 'PUBLISHED') {
+    return 'Published'
+  }
+
   if (normalized === 'DRAFT') return 'Draft'
   if (normalized === 'CLOSED') return 'Closed'
   if (normalized === 'EXPIRED') return 'Expired'
+
   return 'Archived'
 }
 
 const HRJobDashboard = () => {
   const navigate = useNavigate()
-  const [selectedFilter, setSelectedFilter] = useState<FilterStatus>('All')
 
-  const jobs = useMemo(() => getSavedJobs(), [])
+  const [selectedFilter, setSelectedFilter] = useState<FilterStatus>('All')
+  const [jobs, setJobs] = useState<Job[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const fetchJobs = useCallback(async () => {
+    try {
+      setLoading(true)
+      setError('')
+
+      const response = await fetch(
+        'http://localhost:8000/api/jobs/dashboard'
+      )
+
+      if (!response.ok) {
+        throw new Error('Unable to fetch dashboard jobs')
+      }
+
+      const data: ApiJob[] = await response.json()
+
+      const formattedJobs: Job[] = data.map((job) => ({
+         id: job.id,
+         title: job.title,
+         companyName: job.company_name?.trim() || 'Company not specified',
+         location: job.location,
+         status: getDisplayStatus(job.status),
+         createdDate: job.created_at,
+      }))
+
+      setJobs(formattedJobs)
+    } catch (err) {
+      console.error('Dashboard fetch error:', err)
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Something went wrong while loading jobs'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchJobs()
+  }, [fetchJobs])
 
   const jobStats: {
     title: string
@@ -57,32 +112,31 @@ const HRJobDashboard = () => {
     },
     {
       title: 'Published Jobs',
-      count: jobs.filter((job) => getDisplayStatus(job.status) === 'Published').length,
+      count: jobs.filter((job) => job.status === 'Published').length,
       filter: 'Published',
       color: 'bg-green-100 text-green-700',
     },
     {
       title: 'Draft Jobs',
-      count: jobs.filter((job) => getDisplayStatus(job.status) === 'Draft').length,
+      count: jobs.filter((job) => job.status === 'Draft').length,
       filter: 'Draft',
       color: 'bg-yellow-100 text-yellow-700',
     },
     {
       title: 'Closed Jobs',
-      count: jobs.filter((job) => getDisplayStatus(job.status) === 'Closed').length,
+      count: jobs.filter((job) => job.status === 'Closed').length,
       filter: 'Closed',
       color: 'bg-red-100 text-red-700',
     },
   ]
 
-  const filteredJobs = jobs
-    .filter((job) =>
+  const filteredJobs = useMemo(() => {
+    return jobs.filter((job) =>
       selectedFilter === 'All'
         ? true
-        : getDisplayStatus(job.status) === selectedFilter
+        : job.status === selectedFilter
     )
-    .slice()
-    .reverse()
+  }, [jobs, selectedFilter])
 
   return (
     <div className="w-full bg-[#FAF9FF] p-4 sm:p-6">
@@ -103,7 +157,7 @@ const HRJobDashboard = () => {
               onClick={() => navigate('/jobs/tpo-view')}
               className="rounded-xl border border-purple-200 bg-white px-5 py-3 font-semibold text-[#6D28D9] shadow-sm transition hover:bg-purple-50 hover:shadow-md"
             >
-              ▣ TPO Job View
+              TPO Job View
             </button>
 
             <button
@@ -132,16 +186,17 @@ const HRJobDashboard = () => {
                 <p className="text-sm font-medium text-slate-500">
                   {stat.title}
                 </p>
+
                 <span className="text-xl text-[#8B5CF6]">
                   {stat.filter === 'All' && '▦'}
                   {stat.filter === 'Published' && '✓'}
                   {stat.filter === 'Draft' && '✎'}
-                  {stat.filter === 'Closed' && '▣'}
+                  {stat.filter === 'Closed' && '■'}
                 </span>
               </div>
 
               <h2 className="mt-3 text-3xl font-bold text-[#2E1065]">
-                {stat.count}
+                {loading ? '...' : stat.count}
               </h2>
 
               <span className={`mt-3 inline-block rounded-full px-3 py-1 text-xs font-semibold ${stat.color}`}>
@@ -159,8 +214,11 @@ const HRJobDashboard = () => {
                   ? 'Recent Job Postings'
                   : `${selectedFilter} Jobs`}
               </h2>
+
               <p className="mt-1 text-sm text-slate-500">
-                {filteredJobs.length} job records displayed
+                {loading
+                  ? 'Loading jobs...'
+                  : `${filteredJobs.length} job records displayed`}
               </p>
             </div>
 
@@ -195,45 +253,59 @@ const HRJobDashboard = () => {
               </thead>
 
               <tbody>
-                {filteredJobs.length > 0 ? (
-                  filteredJobs.map((job) => {
-                    const status = getDisplayStatus(job.status)
-
-                    return (
-                      <tr
-                        key={job.id}
-                        className="border-t border-purple-50 transition hover:bg-[#FAF9FF]"
+                {loading ? (
+                  <tr>
+                    <td colSpan={4} className="px-6 py-12 text-center text-slate-500">
+                      Loading job postings...
+                    </td>
+                  </tr>
+                ) : error ? (
+                  <tr>
+                    <td colSpan={4} className="px-6 py-12 text-center">
+                      <p className="font-semibold text-red-600">{error}</p>
+                      <button
+                        onClick={fetchJobs}
+                        className="mt-4 rounded-lg bg-purple-600 px-4 py-2 font-semibold text-white hover:bg-purple-700"
                       >
-                        <td className="px-6 py-4 font-semibold text-slate-800">
-                          {job.title}
-                        </td>
+                        Retry
+                      </button>
+                    </td>
+                  </tr>
+                ) : filteredJobs.length > 0 ? (
+                  filteredJobs.map((job) => (
+                    <tr
+                      key={job.id}
+                      className="border-t border-purple-50 transition hover:bg-[#FAF9FF]"
+                    >
+                      <td className="px-6 py-4 font-semibold text-slate-800">
+                        {job.title}
+                      </td>
 
-                        <td className="px-6 py-4 text-slate-600">
-                          {job.companyName || job.company || '—'}
-                        </td>
+                      <td className="px-6 py-4 text-slate-600">
+                        {job.companyName}
+                      </td>
 
-                        <td className="px-6 py-4 text-slate-600">
-                          {job.location || '—'}
-                        </td>
+                      <td className="px-6 py-4 text-slate-600">
+                        {job.location || '—'}
+                      </td>
 
-                        <td className="px-6 py-4">
-                          <span
-                            className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                              status === 'Published'
-                                ? 'bg-green-100 text-green-700'
-                                : status === 'Draft'
-                                  ? 'bg-yellow-100 text-yellow-700'
-                                  : status === 'Closed'
-                                    ? 'bg-red-100 text-red-700'
-                                    : 'bg-slate-100 text-slate-700'
-                            }`}
-                          >
-                            {status}
-                          </span>
-                        </td>
-                      </tr>
-                    )
-                  })
+                      <td className="px-6 py-4">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                            job.status === 'Published'
+                              ? 'bg-green-100 text-green-700'
+                              : job.status === 'Draft'
+                                ? 'bg-yellow-100 text-yellow-700'
+                                : job.status === 'Closed'
+                                  ? 'bg-red-100 text-red-700'
+                                  : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {job.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
                 ) : (
                   <tr>
                     <td colSpan={4} className="px-6 py-12 text-center">
@@ -252,9 +324,19 @@ const HRJobDashboard = () => {
           </div>
         </div>
 
-        <p className="mt-4 text-xs text-slate-400">
-          Dashboard data is currently loaded from browser localStorage.
-        </p>
+        <div className="mt-4 flex items-center justify-between">
+          <p className="text-xs text-slate-400">
+            Dashboard data is loaded from the FastAPI backend.
+          </p>
+
+          <button
+            onClick={fetchJobs}
+            disabled={loading}
+            className="text-sm font-semibold text-[#6D28D9] hover:text-[#4C1D95] disabled:opacity-50"
+          >
+            {loading ? 'Refreshing...' : 'Refresh Data'}
+          </button>
+        </div>
       </div>
     </div>
   )

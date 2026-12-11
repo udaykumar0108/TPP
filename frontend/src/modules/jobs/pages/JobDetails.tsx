@@ -1,15 +1,43 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-type SavedJob = {
-  id: string
-  [key: string]: unknown
+const API_BASE_URL = 'http://localhost:8000/api/jobs'
+
+type ApiJob = {
+  id: number
+  title: string
+  description: string
+  category: string
+  employment_type: string
+  work_mode: string
+  location: string
+  required_skills: string[]
+  company_name: string | null
+  degree: string | null
+  branches: string[] | null
+  graduation_years: string[] | null
+  cgpa: string | number | null
+  backlogs: string | null
+  experience: string | null
+  target_colleges: string[] | null
+  visibility: string
+  salary_min: string | number | null
+  salary_max: string | number | null
+  currency: string
+  application_deadline: string
+  company_id: number
+  recruiter_id: number
+  status: string
+  created_at: string
+  updated_at: string
+  recruitmentStages?: string[]
+  contactInformation?: string
 }
 
 type NavigationState = {
-  job?: { id?: string }
-  jobId?: string
+  job?: { id?: number | string }
+  jobId?: number | string
 }
 
 function toField(value: unknown): string {
@@ -30,10 +58,7 @@ function toList(value: unknown): string[] {
   }
 
   if (typeof value === 'string') {
-    return value
-      .split(',')
-      .map((item) => item.trim())
-      .filter(Boolean)
+    return value.split(',').map((item) => item.trim()).filter(Boolean)
   }
 
   return []
@@ -43,11 +68,6 @@ function formatDate(value: unknown): string {
   const date = toField(value)
 
   if (!date) return 'Not specified'
-
-  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    const [year, month, day] = date.split('-')
-    return `${day}-${month}-${year}`
-  }
 
   const parsedDate = new Date(date)
 
@@ -62,48 +82,100 @@ function formatDate(value: unknown): string {
   })
 }
 
-function getSavedJob(jobId?: string): SavedJob | null {
-  if (!jobId) return null
-
-  try {
-    const storedData = localStorage.getItem('tpp_jobs')
-
-    if (!storedData) return null
-
-    const savedJobs: SavedJob[] = JSON.parse(storedData)
-
-    if (!Array.isArray(savedJobs)) return null
-
-    return savedJobs.find((item) => item.id === jobId) || null
-  } catch (error) {
-    console.error('Unable to load job details:', error)
-    return null
+function formatSalary(job: ApiJob): string {
+  if (job.salary_min === null && job.salary_max === null) {
+    return 'Not disclosed'
   }
+
+  const formatter = new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: job.currency || 'INR',
+    maximumFractionDigits: 0,
+  })
+
+  const min =
+    job.salary_min !== null
+      ? formatter.format(Number(job.salary_min))
+      : null
+
+  const max =
+    job.salary_max !== null
+      ? formatter.format(Number(job.salary_max))
+      : null
+
+  if (min && max && min === max) return min
+  if (min && max) return `${min} - ${max}`
+  if (min) return `From ${min}`
+
+  return `Up to ${max}`
 }
 
 function JobDetails() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const navigationState =
-    location.state as NavigationState | null
+  const navigationState = location.state as NavigationState | null
 
   const jobId =
     navigationState?.jobId || navigationState?.job?.id
 
-  const [job, setJob] = useState<SavedJob | null>(() =>
-    getSavedJob(jobId)
-  )
+  const [job, setJob] = useState<ApiJob | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [updatingStatus, setUpdatingStatus] = useState(false)
+
+  // FETCH JOB DETAILS FROM DATABASE
+  useEffect(() => {
+    if (!jobId) {
+      setError('No job selected. Please select a job from the job list.')
+      setLoading(false)
+      return
+    }
+
+    const fetchJobDetails = async () => {
+      try {
+        setLoading(true)
+        setError('')
+
+        const response = await fetch(
+          `${API_BASE_URL}/dashboard/${jobId}`
+        )
+
+        const responseData = await response.json().catch(() => null)
+
+        if (!response.ok) {
+          throw new Error(
+            responseData?.detail || 'Unable to fetch job details.'
+          )
+        }
+
+        setJob(responseData as ApiJob)
+      } catch (err) {
+        console.error('Unable to load job details:', err)
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Something went wrong while loading job details.'
+        )
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchJobDetails()
+  }, [jobId])
 
   const jobStatus = toField(job?.status).toUpperCase() || 'DRAFT'
 
-  const statusLabel = {
-    OPEN: 'Open',
-    DRAFT: 'Draft',
-    CLOSED: 'Closed',
-    EXPIRED: 'Expired',
-    ARCHIVED: 'Archived',
-  }[jobStatus] || jobStatus
+  const statusLabel =
+    {
+      OPEN: 'Open',
+      DRAFT: 'Draft',
+      CLOSED: 'Closed',
+      EXPIRED: 'Expired',
+      ARCHIVED: 'Archived',
+    }[jobStatus] || jobStatus
 
   const statusStyle =
     jobStatus === 'OPEN'
@@ -112,24 +184,16 @@ function JobDetails() {
         ? 'bg-yellow-100 text-yellow-700'
         : 'bg-red-100 text-red-700'
 
-  const skills = toList(job?.skills)
+  const skills = toList(job?.required_skills)
   const branches = toList(job?.branches)
-  const targetColleges = toList(job?.targetColleges)
+  const graduationYears = toList(job?.graduation_years)
+  const targetColleges = toList(job?.target_colleges)
   const recruitmentStages = toList(job?.recruitmentStages)
 
   const companyName =
-    toField(job?.companyName) ||
-    toField(job?.company) ||
-    'Company not specified'
+    toField(job?.company_name) || 'Company not specified'
 
-  const salaryValue = toField(job?.salary)
-  const currency = toField(job?.currency)
-
-  const salaryDisplay = salaryValue
-    ? /^[₹$€£]/.test(salaryValue)
-      ? salaryValue
-      : `${currency === 'INR' ? '₹' : currency ? `${currency} ` : ''}${salaryValue}`
-    : 'Not disclosed'
+  const salaryDisplay = job ? formatSalary(job) : 'Not disclosed'
 
   const detailItem = (label: string, value: string) => (
     <div>
@@ -140,8 +204,8 @@ function JobDetails() {
     </div>
   )
 
-  // Update job status in localStorage.
-  const handleStatusChange = () => {
+  // CLOSE OR REOPEN JOB
+  const handleStatusChange = async () => {
     if (!job) return
 
     const isOpen = jobStatus === 'OPEN'
@@ -160,42 +224,54 @@ function JobDetails() {
     if (!confirmed) return
 
     try {
-      const storedData = localStorage.getItem('tpp_jobs')
-      const savedJobs: SavedJob[] = storedData
-        ? JSON.parse(storedData)
-        : []
+      setUpdatingStatus(true)
 
-      const newStatus = isOpen ? 'CLOSED' : 'OPEN'
-
-      const updatedJobs = savedJobs.map((savedJob) =>
-        savedJob.id === job.id
-          ? { ...savedJob, status: newStatus }
-          : savedJob
+      const response = await fetch(
+        `${API_BASE_URL}/${job.id}/${action}`,
+        { method: 'POST' }
       )
 
-      localStorage.setItem(
-        'tpp_jobs',
-        JSON.stringify(updatedJobs)
-      )
+      const responseData = await response.json().catch(() => null)
 
-      setJob({
-        ...job,
-        status: newStatus,
-      })
+      if (!response.ok) {
+        throw new Error(
+          responseData?.detail || `Unable to ${action} job.`
+        )
+      }
+
+      setJob(responseData as ApiJob)
 
       alert(
         isOpen
           ? 'Job closed successfully!'
           : 'Job reopened successfully!'
       )
-    } catch (error) {
-      console.error('Unable to update job status:', error)
-      alert('Unable to update job status. Please try again.')
+    } catch (err) {
+      console.error('Unable to update job status:', err)
+
+      alert(
+        err instanceof Error
+          ? err.message
+          : 'Unable to update job status. Please try again.'
+      )
+    } finally {
+      setUpdatingStatus(false)
     }
   }
 
-  // Job not found or no selected job.
-  if (!job) {
+  // LOADING
+  if (loading) {
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center bg-slate-50">
+        <p className="text-lg font-semibold text-slate-600">
+          Loading job details...
+        </p>
+      </div>
+    )
+  }
+
+  // ERROR
+  if (error || !job) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center bg-slate-50 p-6">
         <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
@@ -204,8 +280,7 @@ function JobDetails() {
           </h1>
 
           <p className="mt-3 text-slate-500">
-            The selected job could not be found. Please return to
-            the job list and select a job again.
+            {error || 'The selected job could not be found.'}
           </p>
 
           <button
@@ -223,7 +298,7 @@ function JobDetails() {
     <div className="min-h-screen bg-slate-50 p-6">
       <div className="mx-auto max-w-6xl">
 
-        {/* Page Header */}
+        {/* PAGE HEADER */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="mb-2 text-sm font-medium text-blue-600">
@@ -231,12 +306,10 @@ function JobDetails() {
             </p>
 
             <h1 className="text-3xl font-bold text-slate-800">
-              {toField(job.title) || 'Untitled Job'}
+              {job.title || 'Untitled Job'}
             </h1>
 
-            <p className="mt-2 text-slate-500">
-              {companyName}
-            </p>
+            <p className="mt-2 text-slate-500">{companyName}</p>
           </div>
 
           <span
@@ -248,7 +321,7 @@ function JobDetails() {
 
         <div className="grid gap-6 lg:grid-cols-3">
 
-          {/* Main Job Information */}
+          {/* MAIN INFORMATION */}
           <div className="space-y-6 lg:col-span-2">
 
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -257,60 +330,32 @@ function JobDetails() {
               </h2>
 
               <div className="grid gap-6 sm:grid-cols-2">
-                {detailItem(
-                  'Company Name',
-                  companyName
-                )}
-
-                {detailItem(
-                  'Category',
-                  toField(job.category)
-                )}
-
-                {detailItem(
-                  'Employment Type',
-                  toField(job.employmentType)
-                )}
-
-                {detailItem(
-                  'Work Mode',
-                  toField(job.workMode)
-                )}
-
-                {detailItem(
-                  'Location',
-                  toField(job.location)
-                )}
-
-                {detailItem(
-                  'Salary',
-                  salaryDisplay
-                )}
-
-                {detailItem(
-                  'Experience',
-                  toField(job.experience)
-                )}
-
+                {detailItem('Company Name', companyName)}
+                {detailItem('Category', toField(job.category))}
+                {detailItem('Employment Type', toField(job.employment_type))}
+                {detailItem('Work Mode', toField(job.work_mode))}
+                {detailItem('Location', toField(job.location))}
+                {detailItem('Salary', salaryDisplay)}
+                {detailItem('Experience', toField(job.experience))}
                 {detailItem(
                   'Application Deadline',
-                  formatDate(job.deadline)
+                  formatDate(job.application_deadline)
                 )}
               </div>
             </section>
 
-            {/* Job Description */}
+            {/* DESCRIPTION */}
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-xl font-bold text-slate-800">
                 Job Description
               </h2>
 
               <p className="whitespace-pre-wrap leading-7 text-slate-600">
-                {toField(job.description) || 'No description provided.'}
+                {job.description || 'No description provided.'}
               </p>
             </section>
 
-            {/* Required Skills */}
+            {/* SKILLS */}
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-xl font-bold text-slate-800">
                 Required Skills
@@ -334,32 +379,20 @@ function JobDetails() {
               )}
             </section>
 
-            {/* Eligibility Criteria */}
+            {/* ELIGIBILITY */}
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="mb-5 text-xl font-bold text-slate-800">
                 Eligibility Criteria
               </h2>
 
               <div className="grid gap-6 sm:grid-cols-2">
-                {detailItem(
-                  'Degree',
-                  toField(job.degree)
-                )}
-
+                {detailItem('Degree', toField(job.degree))}
                 {detailItem(
                   'Graduation Years',
-                  toField(job.graduationYears)
+                  graduationYears.join(', ')
                 )}
-
-                {detailItem(
-                  'Minimum CGPA',
-                  toField(job.cgpa)
-                )}
-
-                {detailItem(
-                  'Backlog Criteria',
-                  toField(job.backlogs)
-                )}
+                {detailItem('Minimum CGPA', toField(job.cgpa))}
+                {detailItem('Backlog Criteria', toField(job.backlogs))}
               </div>
 
               <div className="mt-6">
@@ -386,7 +419,7 @@ function JobDetails() {
               </div>
             </section>
 
-            {/* Recruitment Stages */}
+            {/* RECRUITMENT STAGES */}
             {recruitmentStages.length > 0 && (
               <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 className="mb-4 text-xl font-bold text-slate-800">
@@ -395,20 +428,17 @@ function JobDetails() {
 
                 <ol className="list-inside list-decimal space-y-2 text-slate-600">
                   {recruitmentStages.map((stage, index) => (
-                    <li key={`${stage}-${index}`}>
-                      {stage}
-                    </li>
+                    <li key={`${stage}-${index}`}>{stage}</li>
                   ))}
                 </ol>
               </section>
             )}
-
           </div>
 
-          {/* Sidebar */}
+          {/* SIDEBAR */}
           <aside className="space-y-6">
 
-            {/* Job Actions */}
+            {/* ACTIONS */}
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-lg font-bold text-slate-800">
                 Job Actions
@@ -416,27 +446,41 @@ function JobDetails() {
 
               <div className="space-y-3">
 
+                {/* EDIT - DRAFT AND OPEN */}
                 <button
+                  disabled={!['DRAFT', 'OPEN'].includes(jobStatus)}
                   onClick={() =>
                     navigate('/jobs/edit', {
                       state: { jobId: job.id },
                     })
                   }
-                  className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-700"
+                  className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
                 >
                   Edit Job
                 </button>
 
+                {!['DRAFT', 'OPEN'].includes(jobStatus) && (
+                  <p className="text-xs text-slate-500">
+                    Only draft and open jobs can be edited.
+                  </p>
+                )}
+
+                {/* CLOSE / REOPEN */}
                 {(jobStatus === 'OPEN' || jobStatus === 'CLOSED') && (
                   <button
+                    disabled={updatingStatus}
                     onClick={handleStatusChange}
-                    className={`w-full rounded-lg border px-4 py-3 font-semibold ${
+                    className={`w-full rounded-lg border px-4 py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
                       jobStatus === 'OPEN'
                         ? 'border-red-300 text-red-600 hover:bg-red-50'
                         : 'border-green-300 text-green-600 hover:bg-green-50'
                     }`}
                   >
-                    {jobStatus === 'OPEN' ? 'Close Job' : 'Reopen Job'}
+                    {updatingStatus
+                      ? 'Updating...'
+                      : jobStatus === 'OPEN'
+                        ? 'Close Job'
+                        : 'Reopen Job'}
                   </button>
                 )}
 
@@ -457,11 +501,10 @@ function JobDetails() {
                 >
                   Back to Job List
                 </button>
-
               </div>
             </section>
 
-            {/* Target Colleges */}
+            {/* COLLEGES */}
             <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="mb-4 text-lg font-bold text-slate-800">
                 Target Colleges
@@ -485,7 +528,7 @@ function JobDetails() {
               )}
             </section>
 
-            {/* Contact Information */}
+            {/* CONTACT */}
             {toField(job.contactInformation) && (
               <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 className="mb-3 text-lg font-bold text-slate-800">
@@ -497,7 +540,6 @@ function JobDetails() {
                 </p>
               </section>
             )}
-
           </aside>
         </div>
       </div>

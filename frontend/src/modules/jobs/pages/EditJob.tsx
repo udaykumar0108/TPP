@@ -1,10 +1,32 @@
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-type SavedJob = {
-  id: string
-  [key: string]: unknown
+const API_BASE_URL = 'http://localhost:8000/api/jobs'
+
+type ApiJob = {
+  id: number
+  company_name: string | null
+  title: string
+  description: string
+  category: string | null
+  employment_type: string
+  work_mode: string
+  location: string
+  required_skills: string[]
+  degree: string | null
+  branches: string[] | null
+  graduation_years: string[] | null
+  cgpa: number | string | null
+  backlogs: string | null
+  experience: string | null
+  target_colleges: string[] | null
+  visibility: string
+  salary_min: number | string | null
+  salary_max: number | string | null
+  currency: string | null
+  application_deadline: string
+  status: string
 }
 
 type JobForm = {
@@ -27,12 +49,33 @@ type JobForm = {
   deadline: string
   targetColleges: string
   visibility: string
-  recruitmentStages: string
-  contactInformation: string
 }
 
 type NavigationState = {
-  jobId?: string
+  jobId?: number | string
+  job?: { id?: number | string }
+}
+
+const initialFormData: JobForm = {
+  companyName: '',
+  title: '',
+  description: '',
+  category: '',
+  employmentType: '',
+  workMode: '',
+  location: '',
+  salary: '',
+  currency: 'INR',
+  skills: '',
+  degree: '',
+  branches: '',
+  graduationYears: '',
+  cgpa: '',
+  backlogs: '',
+  experience: '',
+  deadline: '',
+  targetColleges: '',
+  visibility: 'Public',
 }
 
 function toField(value: unknown): string {
@@ -45,8 +88,9 @@ function toField(value: unknown): string {
   return String(value)
 }
 
-function getTodayDate() {
+function getTodayDate(): string {
   const today = new Date()
+
   const year = today.getFullYear()
   const month = String(today.getMonth() + 1).padStart(2, '0')
   const day = String(today.getDate()).padStart(2, '0')
@@ -54,53 +98,70 @@ function getTodayDate() {
   return `${year}-${month}-${day}`
 }
 
-function getJobForm(jobId?: string): JobForm | null {
-  if (!jobId) return null
+function getDateValue(value: string): string {
+  if (!value) return ''
+
+  // Backend returns an ISO date/time.
+  // Taking the date portion avoids timezone date shifts.
+  return value.slice(0, 10)
+}
+
+function mapApiJobToForm(data: ApiJob): JobForm {
+  return {
+    companyName: toField(data.company_name),
+    title: toField(data.title),
+    description: toField(data.description),
+    category: toField(data.category),
+    employmentType: toField(data.employment_type),
+    workMode: toField(data.work_mode),
+    location: toField(data.location),
+
+    // CreateJob stores the same salary in min and max.
+    salary:
+      data.salary_min !== null
+        ? String(data.salary_min)
+        : data.salary_max !== null
+          ? String(data.salary_max)
+          : '',
+
+    currency: toField(data.currency) || 'INR',
+    skills: toField(data.required_skills),
+    degree: toField(data.degree),
+    branches: toField(data.branches),
+    graduationYears: toField(data.graduation_years),
+    cgpa: toField(data.cgpa),
+    backlogs: toField(data.backlogs),
+    experience: toField(data.experience),
+    deadline: getDateValue(data.application_deadline),
+    targetColleges: toField(data.target_colleges),
+    visibility: toField(data.visibility) || 'Public',
+  }
+}
+
+async function readApiResponse(response: Response) {
+  const responseText = await response.text()
+
+  let data: any = null
 
   try {
-    const storedData = localStorage.getItem('tpp_jobs')
-
-    if (!storedData) return null
-
-    const savedJobs: SavedJob[] = JSON.parse(storedData)
-
-    if (!Array.isArray(savedJobs)) return null
-
-    const selectedJob = savedJobs.find(
-      (item) => item.id === jobId
-    )
-
-    if (!selectedJob) return null
-
-    return {
-      companyName: toField(
-        selectedJob.companyName ?? selectedJob.company
-      ),
-      title: toField(selectedJob.title),
-      description: toField(selectedJob.description),
-      category: toField(selectedJob.category),
-      employmentType: toField(selectedJob.employmentType),
-      workMode: toField(selectedJob.workMode),
-      location: toField(selectedJob.location),
-      salary: toField(selectedJob.salary),
-      currency: toField(selectedJob.currency) || 'INR',
-      skills: toField(selectedJob.skills),
-      degree: toField(selectedJob.degree),
-      branches: toField(selectedJob.branches),
-      graduationYears: toField(selectedJob.graduationYears),
-      cgpa: toField(selectedJob.cgpa),
-      backlogs: toField(selectedJob.backlogs),
-      experience: toField(selectedJob.experience),
-      deadline: toField(selectedJob.deadline),
-      targetColleges: toField(selectedJob.targetColleges),
-      visibility: toField(selectedJob.visibility) || 'Public',
-      recruitmentStages: toField(selectedJob.recruitmentStages),
-      contactInformation: toField(selectedJob.contactInformation),
-    }
-  } catch (error) {
-    console.error('Unable to load job:', error)
-    return null
+    data = responseText ? JSON.parse(responseText) : null
+  } catch {
+    data = responseText
   }
+
+  if (!response.ok) {
+    const detail = data?.detail
+
+    const message = Array.isArray(detail)
+      ? detail.map((item: any) => item.msg).join(', ')
+      : typeof detail === 'string'
+        ? detail
+        : 'Something went wrong while communicating with the server.'
+
+    throw new Error(message)
+  }
+
+  return data
 }
 
 function EditJob() {
@@ -110,33 +171,67 @@ function EditJob() {
   const navigationState =
     location.state as NavigationState | null
 
-  const jobId = navigationState?.jobId
+  const jobId =
+    navigationState?.jobId || navigationState?.job?.id
 
-  const [job, setJob] = useState<JobForm | null>(() =>
-    getJobForm(jobId)
-  )
-
+  const [job, setJob] = useState<JobForm>(initialFormData)
+  const [loading, setLoading] = useState(true)
+  const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState('')
 
+  // FETCH EXISTING JOB FROM POSTGRESQL
+  useEffect(() => {
+    if (!jobId) {
+      setError('No job selected. Please select a job from the Job List.')
+      setLoading(false)
+      return
+    }
+
+    const fetchJob = async () => {
+      try {
+        setLoading(true)
+        setError('')
+
+        const response = await fetch(
+          `${API_BASE_URL}/dashboard/${jobId}`
+        )
+
+        const data = await readApiResponse(response)
+
+        const backendJob = data as ApiJob
+
+        setJob(mapApiJobToForm(backendJob))
+      } catch (err) {
+        console.error('Unable to fetch job:', err)
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to load job details.'
+        )
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchJob()
+  }, [jobId])
+
+  // HANDLE FORM INPUTS
   const handleChange = (
     field: keyof JobForm,
     value: string
   ) => {
-    setJob((previousJob) =>
-      previousJob
-        ? { ...previousJob, [field]: value }
-        : previousJob
-    )
+    setJob((previous) => ({
+      ...previous,
+      [field]: value,
+    }))
 
     setError('')
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-
-    if (!job || !jobId) return
-
-    // Required field validation.
+  // VALIDATE FORM
+  const validateForm = (): boolean => {
     if (
       !job.companyName.trim() ||
       !job.title.trim() ||
@@ -148,66 +243,149 @@ function EditJob() {
       !job.deadline
     ) {
       setError('Please fill in all required fields.')
-      return
+      return false
+    }
+
+    if (job.title.trim().length < 2) {
+      setError('Job title must contain at least 2 characters.')
+      return false
+    }
+
+    if (job.description.trim().length < 10) {
+      setError('Job description must contain at least 10 characters.')
+      return false
     }
 
     if (job.deadline < getTodayDate()) {
       setError('Application deadline cannot be in the past.')
-      return
+      return false
+    }
+
+    if (
+      job.salary.trim() &&
+      (!Number.isFinite(Number(job.salary)) ||
+        Number(job.salary) < 0)
+    ) {
+      setError('Please enter a valid salary amount.')
+      return false
+    }
+
+    if (
+      job.cgpa.trim() &&
+      (!Number.isFinite(Number(job.cgpa)) ||
+        Number(job.cgpa) < 0 ||
+        Number(job.cgpa) > 10)
+    ) {
+      setError('Please enter a valid CGPA between 0 and 10.')
+      return false
     }
 
     if (
       job.visibility === 'Restricted' &&
       !job.targetColleges.trim()
     ) {
-      setError(
-        'Please enter target colleges for restricted jobs.'
-      )
-      return
+      setError('Please enter target colleges for restricted jobs.')
+      return false
     }
 
+    return true
+  }
+
+  // CONVERT FORM DATA INTO BACKEND FORMAT
+  const buildApiPayload = () => {
+    const salary = job.salary.trim()
+      ? Number(job.salary)
+      : null
+
+    return {
+      company_name: job.companyName.trim(),
+      title: job.title.trim(),
+      description: job.description.trim(),
+      category: job.category || null,
+      employment_type: job.employmentType,
+      work_mode: job.workMode,
+      location: job.location.trim(),
+
+      required_skills: job.skills
+        .split(',')
+        .map((skill) => skill.trim())
+        .filter(Boolean),
+
+      degree: job.degree.trim() || null,
+
+      branches: job.branches
+        .split(',')
+        .map((branch) => branch.trim())
+        .filter(Boolean),
+
+      graduation_years: job.graduationYears
+        .split(',')
+        .map((year) => year.trim())
+        .filter(Boolean),
+
+      cgpa: job.cgpa.trim()
+        ? Number(job.cgpa)
+        : null,
+
+      backlogs: job.backlogs || null,
+      experience: job.experience || null,
+
+      target_colleges: job.targetColleges
+        .split(',')
+        .map((college) => college.trim())
+        .filter(Boolean),
+
+      visibility: job.visibility,
+
+      salary_min: salary,
+      salary_max: salary,
+      currency: job.currency || 'INR',
+
+      application_deadline:
+        `${job.deadline}T23:59:59+05:30`,
+    }
+  }
+
+  // UPDATE JOB IN POSTGRESQL
+  const handleSubmit = async (
+    event: FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault()
+
+    if (!jobId || !validateForm()) return
+
     try {
-      const storedData = localStorage.getItem('tpp_jobs')
+      setIsSaving(true)
+      setError('')
 
-      const savedJobs: SavedJob[] = storedData
-        ? JSON.parse(storedData)
-        : []
-
-      if (!Array.isArray(savedJobs)) {
-        setError('Unable to read saved jobs. Please try again.')
-        return
-      }
-
-      const selectedJobExists = savedJobs.some(
-        (savedJob) => savedJob.id === jobId
+      const response = await fetch(
+        `${API_BASE_URL}/${jobId}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(buildApiPayload()),
+        }
       )
 
-      if (!selectedJobExists) {
-        setError('Selected job was not found.')
-        return
-      }
-
-      // Update only the selected job.
-      // Existing ID, status and timestamps are preserved.
-      const updatedJobs = savedJobs.map((savedJob) =>
-        savedJob.id === jobId
-          ? {
-              ...savedJob,
-              ...job,
-            }
-          : savedJob
-      )
-
-      localStorage.setItem(
-        'tpp_jobs',
-        JSON.stringify(updatedJobs)
-      )
+      await readApiResponse(response)
 
       alert('Job updated successfully!')
-      navigate('/jobs/list')
-    } catch (saveError) {
-      console.error('Unable to update job:', saveError)
-      setError('Unable to save changes. Please try again.')
+
+      navigate('/jobs/details', {
+        state: { jobId },
+      })
+    } catch (err) {
+      console.error('Unable to update job:', err)
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to update job. Please try again.'
+      )
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -217,7 +395,19 @@ function EditJob() {
   const labelClass =
     'block text-sm font-semibold text-slate-700'
 
-  if (!job) {
+  // LOADING STATE
+  if (loading) {
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center bg-slate-50">
+        <p className="text-lg font-semibold text-slate-600">
+          Loading job details...
+        </p>
+      </div>
+    )
+  }
+
+  // ERROR / JOB NOT FOUND
+  if (error && !jobId) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center bg-slate-50 p-6">
         <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
@@ -225,10 +415,29 @@ function EditJob() {
             Job Not Found
           </h1>
 
-          <p className="mt-3 text-slate-500">
-            The selected job could not be found. Please go back
-            to the Job List and select a job again.
-          </p>
+          <p className="mt-3 text-slate-500">{error}</p>
+
+          <button
+            type="button"
+            onClick={() => navigate('/jobs/list')}
+            className="mt-6 rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700"
+          >
+            Back to Job List
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (error && !job.title) {
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center bg-slate-50 p-6">
+        <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <h1 className="text-2xl font-bold text-slate-800">
+            Unable to Load Job
+          </h1>
+
+          <p className="mt-3 text-slate-500">{error}</p>
 
           <button
             type="button"
@@ -246,7 +455,7 @@ function EditJob() {
     <div className="min-h-screen bg-slate-50 p-6">
       <div className="mx-auto max-w-5xl">
 
-        {/* Header */}
+        {/* HEADER */}
         <div className="mb-8">
           <p className="mb-2 text-sm font-medium text-blue-600">
             Job Management / Edit Job
@@ -261,12 +470,9 @@ function EditJob() {
           </p>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-6"
-        >
+        <form onSubmit={handleSubmit} className="space-y-6">
 
-          {/* Basic Information */}
+          {/* BASIC INFORMATION */}
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="mb-6 text-xl font-bold text-slate-800">
               Basic Information
@@ -275,49 +481,30 @@ function EditJob() {
             <div className="grid gap-5 sm:grid-cols-2">
 
               <div>
-                <label className={labelClass}>
-                  Company Name *
-                </label>
-
+                <label className={labelClass}>Company Name *</label>
                 <input
-                  type="text"
                   value={job.companyName}
-                  onChange={(e) =>
-                    handleChange('companyName', e.target.value)
-                  }
+                  onChange={(e) => handleChange('companyName', e.target.value)}
                   className={inputClass}
-                  placeholder="Enter company name"
                   required
                 />
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Job Title *
-                </label>
-
+                <label className={labelClass}>Job Title *</label>
                 <input
-                  type="text"
                   value={job.title}
-                  onChange={(e) =>
-                    handleChange('title', e.target.value)
-                  }
+                  onChange={(e) => handleChange('title', e.target.value)}
                   className={inputClass}
-                  placeholder="Enter job title"
                   required
                 />
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Job Category
-                </label>
-
+                <label className={labelClass}>Job Category</label>
                 <select
                   value={job.category}
-                  onChange={(e) =>
-                    handleChange('category', e.target.value)
-                  }
+                  onChange={(e) => handleChange('category', e.target.value)}
                   className={inputClass}
                 >
                   <option value="">Select category</option>
@@ -331,15 +518,10 @@ function EditJob() {
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Employment Type *
-                </label>
-
+                <label className={labelClass}>Employment Type *</label>
                 <select
                   value={job.employmentType}
-                  onChange={(e) =>
-                    handleChange('employmentType', e.target.value)
-                  }
+                  onChange={(e) => handleChange('employmentType', e.target.value)}
                   className={inputClass}
                   required
                 >
@@ -352,15 +534,10 @@ function EditJob() {
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Work Mode *
-                </label>
-
+                <label className={labelClass}>Work Mode *</label>
                 <select
                   value={job.workMode}
-                  onChange={(e) =>
-                    handleChange('workMode', e.target.value)
-                  }
+                  onChange={(e) => handleChange('workMode', e.target.value)}
                   className={inputClass}
                   required
                 >
@@ -372,77 +549,52 @@ function EditJob() {
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Location *
-                </label>
-
+                <label className={labelClass}>Location *</label>
                 <input
-                  type="text"
                   value={job.location}
-                  onChange={(e) =>
-                    handleChange('location', e.target.value)
-                  }
+                  onChange={(e) => handleChange('location', e.target.value)}
                   className={inputClass}
-                  placeholder="Enter job location"
                   required
                 />
               </div>
-
             </div>
 
             <div className="mt-5">
-              <label className={labelClass}>
-                Job Description *
-              </label>
-
+              <label className={labelClass}>Job Description *</label>
               <textarea
                 rows={5}
                 value={job.description}
-                onChange={(e) =>
-                  handleChange('description', e.target.value)
-                }
+                onChange={(e) => handleChange('description', e.target.value)}
                 className={inputClass}
-                placeholder="Describe the job responsibilities and requirements"
                 required
               />
             </div>
           </section>
 
-          {/* Salary and Skills */}
+          {/* SALARY AND SKILLS */}
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="mb-6 text-xl font-bold text-slate-800">
               Salary and Skills
             </h2>
 
             <div className="grid gap-5 sm:grid-cols-2">
-
               <div>
-                <label className={labelClass}>
-                  Salary
-                </label>
-
+                <label className={labelClass}>Salary</label>
                 <input
                   type="number"
                   min="0"
                   value={job.salary}
-                  onChange={(e) =>
-                    handleChange('salary', e.target.value)
-                  }
+                  onChange={(e) => handleChange('salary', e.target.value)}
                   className={inputClass}
                   placeholder="Enter salary"
                 />
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Currency
-                </label>
-
+                <label className={labelClass}>Currency</label>
                 <select
                   value={job.currency}
-                  onChange={(e) =>
-                    handleChange('currency', e.target.value)
-                  }
+                  onChange={(e) => handleChange('currency', e.target.value)}
                   className={inputClass}
                 >
                   <option value="INR">INR (₹)</option>
@@ -453,79 +605,52 @@ function EditJob() {
               </div>
 
               <div className="sm:col-span-2">
-                <label className={labelClass}>
-                  Required Skills
-                </label>
-
+                <label className={labelClass}>Required Skills</label>
                 <input
-                  type="text"
                   value={job.skills}
-                  onChange={(e) =>
-                    handleChange('skills', e.target.value)
-                  }
+                  onChange={(e) => handleChange('skills', e.target.value)}
                   className={inputClass}
                   placeholder="Python, Django, SQL"
                 />
-
                 <p className="mt-1 text-xs text-slate-500">
                   Separate multiple skills with commas.
                 </p>
               </div>
-
             </div>
           </section>
 
-          {/* Eligibility */}
+          {/* ELIGIBILITY */}
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="mb-6 text-xl font-bold text-slate-800">
               Eligibility Criteria
             </h2>
 
             <div className="grid gap-5 sm:grid-cols-2">
-
               <div>
-                <label className={labelClass}>
-                  Eligible Degree
-                </label>
-
+                <label className={labelClass}>Eligible Degree</label>
                 <input
-                  type="text"
                   value={job.degree}
-                  onChange={(e) =>
-                    handleChange('degree', e.target.value)
-                  }
+                  onChange={(e) => handleChange('degree', e.target.value)}
                   className={inputClass}
                   placeholder="B.Tech, B.E, MCA"
                 />
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Eligible Branches
-                </label>
-
+                <label className={labelClass}>Eligible Branches</label>
                 <input
-                  type="text"
                   value={job.branches}
-                  onChange={(e) =>
-                    handleChange('branches', e.target.value)
-                  }
+                  onChange={(e) => handleChange('branches', e.target.value)}
                   className={inputClass}
                   placeholder="CSE, IT, ECE"
                 />
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Graduation Years *
-                </label>
-
+                <label className={labelClass}>Graduation Years *</label>
                 <input
-                  type="text"
                   value={job.graduationYears}
-                  onChange={(e) =>
-                    handleChange('graduationYears', e.target.value)
-                  }
+                  onChange={(e) => handleChange('graduationYears', e.target.value)}
                   className={inputClass}
                   placeholder="2025, 2026"
                   required
@@ -533,94 +658,64 @@ function EditJob() {
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Minimum CGPA
-                </label>
-
+                <label className={labelClass}>Minimum CGPA</label>
                 <input
                   type="number"
                   min="0"
                   max="10"
                   step="0.01"
                   value={job.cgpa}
-                  onChange={(e) =>
-                    handleChange('cgpa', e.target.value)
-                  }
+                  onChange={(e) => handleChange('cgpa', e.target.value)}
                   className={inputClass}
-                  placeholder="Example: 7.0"
                 />
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Backlog Criteria
-                </label>
-
+                <label className={labelClass}>Backlog Criteria</label>
                 <input
-                  type="text"
                   value={job.backlogs}
-                  onChange={(e) =>
-                    handleChange('backlogs', e.target.value)
-                  }
+                  onChange={(e) => handleChange('backlogs', e.target.value)}
                   className={inputClass}
                   placeholder="No active backlogs"
                 />
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Experience
-                </label>
-
+                <label className={labelClass}>Experience</label>
                 <input
-                  type="text"
                   value={job.experience}
-                  onChange={(e) =>
-                    handleChange('experience', e.target.value)
-                  }
+                  onChange={(e) => handleChange('experience', e.target.value)}
                   className={inputClass}
                   placeholder="0-2 Years"
                 />
               </div>
-
             </div>
           </section>
 
-          {/* Application Details */}
+          {/* APPLICATION DETAILS */}
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="mb-6 text-xl font-bold text-slate-800">
               Application Details
             </h2>
 
             <div className="grid gap-5 sm:grid-cols-2">
-
               <div>
-                <label className={labelClass}>
-                  Application Deadline *
-                </label>
-
+                <label className={labelClass}>Application Deadline *</label>
                 <input
                   type="date"
                   min={getTodayDate()}
                   value={job.deadline}
-                  onChange={(e) =>
-                    handleChange('deadline', e.target.value)
-                  }
+                  onChange={(e) => handleChange('deadline', e.target.value)}
                   className={inputClass}
                   required
                 />
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Job Visibility
-                </label>
-
+                <label className={labelClass}>Job Visibility</label>
                 <select
                   value={job.visibility}
-                  onChange={(e) =>
-                    handleChange('visibility', e.target.value)
-                  }
+                  onChange={(e) => handleChange('visibility', e.target.value)}
                   className={inputClass}
                 >
                   <option value="Public">Public</option>
@@ -630,83 +725,55 @@ function EditJob() {
 
               {job.visibility === 'Restricted' && (
                 <div className="sm:col-span-2">
-                  <label className={labelClass}>
-                    Target Colleges *
-                  </label>
-
+                  <label className={labelClass}>Target Colleges *</label>
                   <textarea
                     rows={3}
                     value={job.targetColleges}
-                    onChange={(e) =>
-                      handleChange('targetColleges', e.target.value)
-                    }
+                    onChange={(e) => handleChange('targetColleges', e.target.value)}
                     className={inputClass}
                     placeholder="Enter college names separated by commas"
                     required
                   />
                 </div>
               )}
-
-              <div className="sm:col-span-2">
-                <label className={labelClass}>
-                  Recruitment Stages
-                </label>
-
-                <input
-                  type="text"
-                  value={job.recruitmentStages}
-                  onChange={(e) =>
-                    handleChange('recruitmentStages', e.target.value)
-                  }
-                  className={inputClass}
-                  placeholder="Aptitude, Technical Interview, HR Interview"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className={labelClass}>
-                  Contact Information
-                </label>
-
-                <textarea
-                  rows={2}
-                  value={job.contactInformation}
-                  onChange={(e) =>
-                    handleChange('contactInformation', e.target.value)
-                  }
-                  className={inputClass}
-                  placeholder="Enter recruiter email or contact details"
-                />
-              </div>
-
             </div>
           </section>
 
-          {/* Error Message */}
+          {/* BACKEND SUPPORT NOTE */}
+          <p className="text-sm text-slate-500">
+            Recruitment stages and contact information are not included here
+            because the current job API payload does not support saving those fields.
+          </p>
+
+          {/* ERROR */}
           {error && (
             <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
               {error}
             </div>
           )}
 
-          {/* Form Actions */}
+          {/* ACTIONS */}
           <div className="flex flex-wrap justify-end gap-4 rounded-xl border border-slate-200 bg-white p-5">
-
             <button
               type="button"
-              onClick={() => navigate('/jobs/list')}
-              className="rounded-lg border border-slate-300 px-6 py-3 font-semibold text-slate-700 hover:bg-slate-100"
+              onClick={() =>
+                navigate('/jobs/details', {
+                  state: { jobId },
+                })
+              }
+              disabled={isSaving}
+              className="rounded-lg border border-slate-300 px-6 py-3 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
             >
               Cancel
             </button>
 
             <button
               type="submit"
-              className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+              disabled={isSaving}
+              className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Save Changes
+              {isSaving ? 'Saving Changes...' : 'Save Changes'}
             </button>
-
           </div>
 
         </form>

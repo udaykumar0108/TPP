@@ -10,17 +10,14 @@ interface College {
   status: string
 }
 
-interface ConnectionRequest {
+interface ConnectionResponse {
   id: number
-  collegeId?: number
-  collegeName: string
-  collegeLocation: string
-  organizationName?: string
-  organizationType?: string
-  location?: string
-  message: string
-  status: 'Pending' | 'Accepted' | 'Rejected' | 'Cancelled'
-  requestDate: string
+  company_id: number
+  college_id: number
+  initiated_by_user_id: number
+  message: string | null
+  status: string
+  requested_at: string
 }
 
 function SendConnectionRequest() {
@@ -31,6 +28,15 @@ function SendConnectionRequest() {
 
   const [message, setMessage] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [connection, setConnection] =
+    useState<ConnectionResponse | null>(null)
+
+  // Temporary testing IDs.
+  // Replace these after master module integration.
+  const COMPANY_ID = 3
+  const USER_ID = 3
 
   if (!college) {
     return (
@@ -49,53 +55,50 @@ function SendConnectionRequest() {
     )
   }
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
     event.preventDefault()
 
-    const existingRequests: ConnectionRequest[] = JSON.parse(
-      localStorage.getItem('connectionRequests') || '[]',
-    )
+    setLoading(true)
+    setError('')
 
-    // Check whether a pending request already exists
-    const duplicateRequest = existingRequests.some(
-      (request) =>
-        (request.collegeId === college.id ||
-          request.collegeName === college.name) &&
-        request.status === 'Pending',
-    )
+    try {
+      const response = await fetch(
+        'http://127.0.0.1:8000/api/connections',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            company_id: COMPANY_ID,
+            college_id: college.id,
+            initiated_by_user_id: USER_ID,
+            message: message.trim() || null,
+          }),
+        },
+      )
 
-    if (duplicateRequest) {
-      alert('A pending connection request already exists for this college.')
-      return
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(
+          data.detail || 'Unable to send connection request.',
+        )
+      }
+
+      setConnection(data as ConnectionResponse)
+      setSubmitted(true)
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Something went wrong. Please try again.',
+      )
+    } finally {
+      setLoading(false)
     }
-
-    const newRequest: ConnectionRequest = {
-      id: Date.now(),
-
-      // College details
-      collegeId: college.id,
-      collegeName: college.name,
-      collegeLocation: college.location,
-
-      // Demo organization details
-      organizationName: 'Demo HR Organization',
-      organizationType: 'Company',
-      location: 'Hyderabad, Telangana',
-
-      // Request details
-      message: message.trim(),
-      status: 'Pending',
-      requestDate: new Date().toLocaleDateString(),
-    }
-
-    const updatedRequests = [...existingRequests, newRequest]
-
-    localStorage.setItem(
-      'connectionRequests',
-      JSON.stringify(updatedRequests),
-    )
-
-    setSubmitted(true)
   }
 
   return (
@@ -156,12 +159,19 @@ function SendConnectionRequest() {
                   {message.length}/500 characters
                 </p>
 
+                {error && (
+                  <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                    {error}
+                  </div>
+                )}
+
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <button
                     type="submit"
-                    className="flex-1 rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700"
+                    disabled={loading}
+                    className="flex-1 rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Send Request
+                    {loading ? 'Sending...' : 'Send Request'}
                   </button>
 
                   <button
@@ -185,12 +195,16 @@ function SendConnectionRequest() {
               </h1>
 
               <p className="mb-4 text-slate-600">
-                Your connection request to {college.name} is marked as Pending.
+                Your connection request to {college.name} was saved successfully.
               </p>
 
               <span className="inline-block rounded-full bg-yellow-100 px-4 py-2 text-sm font-semibold text-yellow-700">
-                Pending
+                {connection?.status}
               </span>
+
+              <p className="mt-3 text-sm text-slate-500">
+                Connection ID: {connection?.id}
+              </p>
 
               <button
                 onClick={() => navigate('/colleges')}

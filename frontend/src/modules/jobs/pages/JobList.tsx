@@ -1,11 +1,33 @@
 
-import { useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 type JobStatus = 'Open' | 'Draft' | 'Closed' | 'Expired'
+type FilterStatus = 'All' | JobStatus
+
+type ApiJob = {
+  id: number
+  title: string
+  description: string
+  category: string
+  employment_type: string
+  work_mode: string
+  location: string
+  required_skills: string[]
+  salary_min: string | null
+  salary_max: string | null
+  currency: string
+  application_deadline: string
+  company_id: number
+  company_name: string | null
+  recruiter_id: number
+  status: string
+  created_at: string
+  updated_at: string
+}
 
 type JobListItem = {
-  id: string
+  id: number
   title: string
   location: string
   type: string
@@ -14,26 +36,8 @@ type JobListItem = {
   status: JobStatus
 }
 
-type SavedJob = {
-  id: string
-  title?: string
-  companyName?: string
-  company?: string
-  location?: string
-  employmentType?: string
-  createdDate?: string
-  publishedDate?: string
-  deadline?: string
-  status?: string
-  [key: string]: unknown
-}
-
 function formatDate(date?: string) {
   if (!date) return '-'
-
-  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return date
-  }
 
   const parsedDate = new Date(date)
 
@@ -44,63 +48,29 @@ function formatDate(date?: string) {
   return parsedDate.toISOString().slice(0, 10)
 }
 
-// Load saved jobs and remove only the old incomplete default draft.
-function getSavedJobs(): SavedJob[] {
-  try {
-    const storedData = localStorage.getItem('tpp_jobs')
+function getDisplayStatus(status?: string): JobStatus {
+  const normalized = String(status || '').toUpperCase()
 
-    const savedJobs: SavedJob[] = storedData
-      ? JSON.parse(storedData)
-      : []
-
-    if (!Array.isArray(savedJobs)) {
-      return []
-    }
-
-    const cleanedJobs = savedJobs.filter((job) => {
-      const isOldDefaultPythonDraft =
-        job.title?.trim().toLowerCase() === 'python developer' &&
-        !job.location?.trim() &&
-        !job.employmentType?.trim() &&
-        !job.deadline?.trim() &&
-        job.status === 'DRAFT'
-
-      return !isOldDefaultPythonDraft
-    })
-
-    if (cleanedJobs.length !== savedJobs.length) {
-      localStorage.setItem(
-        'tpp_jobs',
-        JSON.stringify(cleanedJobs)
-      )
-    }
-
-    return cleanedJobs
-  } catch (error) {
-    console.error('Unable to load saved jobs:', error)
-    return []
+  if (normalized === 'OPEN' || normalized === 'PUBLISHED') {
+    return 'Open'
   }
+
+  if (normalized === 'DRAFT') return 'Draft'
+  if (normalized === 'CLOSED') return 'Closed'
+  if (normalized === 'EXPIRED') return 'Expired'
+
+  return 'Closed'
 }
 
-function mapJobs(savedJobs: SavedJob[]): JobListItem[] {
-  const statusMap: Record<string, JobStatus> = {
-    OPEN: 'Open',
-    DRAFT: 'Draft',
-    CLOSED: 'Closed',
-    EXPIRED: 'Expired',
-    ARCHIVED: 'Closed',
-  }
-
-  return savedJobs.map((job) => ({
+function mapJobs(data: ApiJob[]): JobListItem[] {
+  return data.map((job) => ({
     id: job.id,
     title: job.title || 'Untitled Job',
     location: job.location || '-',
-    type: job.employmentType || '-',
-    postedDate: formatDate(
-      job.publishedDate || job.createdDate
-    ),
-    deadline: formatDate(job.deadline),
-    status: statusMap[job.status || 'DRAFT'] || 'Draft',
+    type: job.employment_type || '-',
+    postedDate: formatDate(job.created_at),
+    deadline: formatDate(job.application_deadline),
+    status: getDisplayStatus(job.status),
   }))
 }
 
@@ -108,14 +78,47 @@ function JobList() {
   const navigate = useNavigate()
 
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('All')
+  const [statusFilter, setStatusFilter] = useState<FilterStatus>('All')
+  const [jobs, setJobs] = useState<JobListItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  const [jobs, setJobs] = useState<JobListItem[]>(() =>
-    mapJobs(getSavedJobs())
-  )
+  // Fetch all jobs directly from FastAPI/PostgreSQL.
+  const fetchJobs = useCallback(async () => {
+    try {
+      setLoading(true)
+      setError('')
 
-  // Close an open job and update localStorage.
-  const handleCloseJob = (job: JobListItem) => {
+      const response = await fetch(
+        'http://localhost:8000/api/jobs/dashboard'
+      )
+
+      if (!response.ok) {
+        throw new Error('Unable to fetch jobs from database')
+      }
+
+      const data: ApiJob[] = await response.json()
+
+      setJobs(mapJobs(data))
+    } catch (err) {
+      console.error('Job list fetch error:', err)
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Something went wrong while loading jobs'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchJobs()
+  }, [fetchJobs])
+
+  // Close a job in the backend database.
+  const handleCloseJob = async (job: JobListItem) => {
     const confirmed = window.confirm(
       `Are you sure you want to close "${job.title}"?`
     )
@@ -123,48 +126,49 @@ function JobList() {
     if (!confirmed) return
 
     try {
-      const savedJobs = getSavedJobs()
-
-      const updatedSavedJobs = savedJobs.map((savedJob) =>
-        savedJob.id === job.id
-          ? { ...savedJob, status: 'CLOSED' }
-          : savedJob
+      const response = await fetch(
+        `http://localhost:8000/api/jobs/${job.id}/close`,
+        {
+          method: 'POST',
+        }
       )
 
-      localStorage.setItem(
-        'tpp_jobs',
-        JSON.stringify(updatedSavedJobs)
-      )
-
-      setJobs((previousJobs) =>
-        previousJobs.map((item) =>
-          item.id === job.id
-            ? { ...item, status: 'Closed' }
-            : item
-        )
-      )
+      if (!response.ok) {
+        const result = await response.json()
+        throw new Error(result.detail || 'Unable to close job')
+      }
 
       alert('Job closed successfully!')
-    } catch (error) {
-      console.error('Unable to close job:', error)
-      alert('Unable to close job. Please try again.')
+
+      // Refresh jobs from the database.
+      await fetchJobs()
+    } catch (err) {
+      console.error('Unable to close job:', err)
+
+      alert(
+        err instanceof Error
+          ? err.message
+          : 'Unable to close job. Please try again.'
+      )
     }
   }
 
   // Search and status filtering.
-  const filteredJobs = jobs.filter((job) => {
-    const searchText = search.toLowerCase().trim()
+  const filteredJobs = useMemo(() => {
+    return jobs.filter((job) => {
+      const searchText = search.toLowerCase().trim()
 
-    const matchesSearch =
-      job.title.toLowerCase().includes(searchText) ||
-      job.location.toLowerCase().includes(searchText)
+      const matchesSearch =
+        job.title.toLowerCase().includes(searchText) ||
+        job.location.toLowerCase().includes(searchText)
 
-    const matchesStatus =
-      statusFilter === 'All' ||
-      job.status === statusFilter
+      const matchesStatus =
+        statusFilter === 'All' ||
+        job.status === statusFilter
 
-    return matchesSearch && matchesStatus
-  })
+      return matchesSearch && matchesStatus
+    })
+  }, [jobs, search, statusFilter])
 
   // Status badge colors.
   const statusStyle = (status: JobStatus) => {
@@ -222,7 +226,9 @@ function JobList() {
 
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) =>
+              setStatusFilter(e.target.value as FilterStatus)
+            }
             className="rounded-lg border border-slate-300 px-4 py-3"
           >
             <option value="All">All Statuses</option>
@@ -250,80 +256,98 @@ function JobList() {
               </thead>
 
               <tbody>
-                {filteredJobs.map((job) => (
-                  <tr
-                    key={job.id}
-                    className="border-t border-slate-100 hover:bg-slate-50"
-                  >
-                    <td className="px-5 py-4 font-semibold text-slate-800">
-                      {job.title}
-                    </td>
-
-                    <td className="px-5 py-4 text-slate-600">
-                      {job.location}
-                    </td>
-
-                    <td className="px-5 py-4 text-slate-600">
-                      {job.type}
-                    </td>
-
-                    <td className="px-5 py-4 text-slate-600">
-                      {job.postedDate}
-                    </td>
-
-                    <td className="px-5 py-4 text-slate-600">
-                      {job.deadline}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${statusStyle(job.status)}`}
-                      >
-                        {job.status}
-                      </span>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <div className="flex flex-wrap items-center gap-3">
-
-                        <button
-                          onClick={() =>
-                            navigate('/jobs/details', {
-                              state: { job },
-                            })
-                          }
-                          className="font-semibold text-blue-600 hover:underline"
-                        >
-                          View
-                        </button>
-
-                        <button
-                          onClick={() =>
-                            navigate('/jobs/edit', {
-                              state: { jobId: job.id },
-                            })
-                          }
-                          className="font-semibold text-green-600 hover:underline"
-                        >
-                          Edit
-                        </button>
-
-                        {job.status === 'Open' && (
-                          <button
-                            onClick={() => handleCloseJob(job)}
-                            className="font-semibold text-red-600 hover:underline"
-                          >
-                            Close Job
-                          </button>
-                        )}
-
-                      </div>
+                {loading ? (
+                  <tr>
+                    <td colSpan={7} className="px-5 py-10 text-center text-slate-500">
+                      Loading jobs from database...
                     </td>
                   </tr>
-                ))}
+                ) : error ? (
+                  <tr>
+                    <td colSpan={7} className="px-5 py-10 text-center">
+                      <p className="font-semibold text-red-600">
+                        {error}
+                      </p>
 
-                {/* Empty State */}
-                {filteredJobs.length === 0 && (
+                      <button
+                        onClick={fetchJobs}
+                        className="mt-4 rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700"
+                      >
+                        Retry
+                      </button>
+                    </td>
+                  </tr>
+                ) : filteredJobs.length > 0 ? (
+                  filteredJobs.map((job) => (
+                    <tr
+                      key={job.id}
+                      className="border-t border-slate-100 hover:bg-slate-50"
+                    >
+                      <td className="px-5 py-4 font-semibold text-slate-800">
+                        {job.title}
+                      </td>
+
+                      <td className="px-5 py-4 text-slate-600">
+                        {job.location}
+                      </td>
+
+                      <td className="px-5 py-4 text-slate-600">
+                        {job.type}
+                      </td>
+
+                      <td className="px-5 py-4 text-slate-600">
+                        {job.postedDate}
+                      </td>
+
+                      <td className="px-5 py-4 text-slate-600">
+                        {job.deadline}
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-semibold ${statusStyle(job.status)}`}
+                        >
+                          {job.status}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button
+                            onClick={() =>
+                              navigate('/jobs/details', {
+                                state: { job },
+                              })
+                            }
+                            className="font-semibold text-blue-600 hover:underline"
+                          >
+                            View
+                          </button>
+
+                          <button
+                            onClick={() =>
+                              navigate('/jobs/edit', {
+                                state: { jobId: job.id },
+                              })
+                            }
+                            className="font-semibold text-green-600 hover:underline"
+                          >
+                            Edit
+                          </button>
+
+                          {job.status === 'Open' && (
+                            <button
+                              onClick={() => handleCloseJob(job)}
+                              className="font-semibold text-red-600 hover:underline"
+                            >
+                              Close Job
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
                   <tr>
                     <td
                       colSpan={7}
@@ -340,10 +364,20 @@ function JobList() {
           </div>
         </div>
 
-        {/* Job Count */}
-        <p className="mt-4 text-sm text-slate-500">
-          Showing {filteredJobs.length} of {jobs.length} jobs
-        </p>
+        {/* Job Count and Refresh */}
+        <div className="mt-4 flex items-center justify-between">
+          <p className="text-sm text-slate-500">
+            Showing {filteredJobs.length} of {jobs.length} jobs
+          </p>
+
+          <button
+            onClick={fetchJobs}
+            disabled={loading}
+            className="text-sm font-semibold text-blue-600 hover:text-blue-800 disabled:opacity-50"
+          >
+            {loading ? 'Refreshing...' : 'Refresh Data'}
+          </button>
+        </div>
 
       </div>
     </div>
