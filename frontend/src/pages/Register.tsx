@@ -1,70 +1,66 @@
+import { Link } from 'react-router-dom'
 
-import { useState } from 'react'
+const registrationOptions = [
+  {
+    title: 'Student',
+    description: 'Find opportunities and manage your placement profile.',
+    path: '/student/register',
+    icon: '🎓',
+  },
+  {
+    title: 'TPO / College',
+    description: 'Register your college and manage placement activities.',
+    path: '/tpo/register',
+    icon: '🏫',
+  },
+  {
+    title: 'HR / Company',
+    description: 'Register your company and manage campus recruitment.',
+    path: '/hr/register',
+    icon: '🏢',
+  },
+]
 
-function Register() {
-  const [role, setRole] = useState('TPO')
-
+export default function Register() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4 py-10">
-      <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl p-8">
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-blue-950 text-white rounded-2xl flex items-center justify-center mx-auto text-2xl font-bold">
+    <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
+      <section className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-xl sm:p-8">
+        <header className="mb-8 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-950 text-2xl font-bold text-white" aria-hidden="true">
             T
           </div>
-
-          <h1 className="text-3xl font-bold text-slate-800 mt-5">
-            Create Your Account
+          <h1 className="mt-5 text-3xl font-bold text-slate-800">
+            New User? Create an Account
           </h1>
-
-          <p className="text-slate-500 mt-2">
-            Join the Training & Placement Platform
+          <p className="mt-2 text-slate-600">
+            Choose your account type to get started with the Training &amp; Placement Platform.
           </p>
+        </header>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          {registrationOptions.map((option) => (
+            <Link
+              key={option.path}
+              to={option.path}
+              className="group flex min-h-56 flex-col rounded-xl border border-slate-200 p-6 transition hover:border-blue-500 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            >
+              <span className="text-3xl" aria-hidden="true">{option.icon}</span>
+              <h2 className="mt-4 text-xl font-semibold text-slate-900">{option.title}</h2>
+              <p className="mt-2 flex-1 text-sm leading-6 text-slate-600">{option.description}</p>
+              <span className="mt-5 font-semibold text-blue-700 group-hover:text-blue-800">
+                Continue <span aria-hidden="true">→</span>
+              </span>
+            </Link>
+          ))}
         </div>
 
-        <div className="mb-6">
-          <label className="block text-sm font-semibold text-slate-700 mb-2">
-            Register as
-          </label>
-
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-600"
-          >
-            <option value="TPO">Training & Placement Officer (TPO)</option>
-            <option value="HR">Company HR</option>
-          </select>
-        </div>
-
-        <div className="bg-blue-50 rounded-lg p-5 mb-6">
-          <h2 className="font-bold text-blue-950 text-lg">
-            {role === 'TPO' ? 'College Registration' : 'Company Registration'}
-          </h2>
-
-          <p className="text-sm text-slate-600 mt-2">
-            {role === 'TPO'
-              ? 'Register your college and manage student placement activities.'
-              : 'Register your company and manage campus recruitment activities.'}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => alert(`${role} registration selected. The registration form will be added next.`)}
-          className="w-full bg-blue-950 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition"
-        >
-          Continue
-        </button>
-
-        <p className="mt-6 text-center text-sm text-slate-500">
+        <p className="mt-8 text-center text-sm text-slate-600">
           Already have an account?{' '}
-          <a href="/" className="text-blue-700 font-semibold hover:underline">
-            Login
-          </a>
+          <Link to="/login" className="font-semibold text-blue-700 hover:underline">
+            Sign in
+          </Link>
         </p>
-      </div>
-    </div>
+      </section>
+    </main>
   )
 }
-
-export default Register
