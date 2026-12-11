@@ -105,6 +105,44 @@ function App() {
       </Routes>
     </BrowserRouter>
     </AuthProvider>
+    <BrowserRouter>
+      <Routes>
+
+        {/* Main Registration */}
+        <Route path="/" element={<TPORegistration />} />
+
+        {/* Module 4 - College HR Connections */}
+        <Route element={<ConnectionsLayout />}>
+          <Route path="/colleges" element={<CollegeDirectory />} />
+          <Route path="/colleges/details" element={<CollegeDetails />} />
+          <Route path="/colleges/send-request" element={<SendConnectionRequest />} />
+          <Route path="/connections/sent" element={<SentRequests />} />
+          <Route path="/connections/received" element={<ReceivedRequests />} />
+          <Route path="/companies" element={<CompanyDirectory />} />
+          <Route path="/companies/details" element={<CompanyDetails />} />
+        </Route>
+
+        {/* Module 5 - Job Management and Discovery */}
+        <Route path="/jobs" element={<JobsLayout />}>
+          <Route index element={<HRJobDashboard />} />
+          <Route path="dashboard" element={<HRJobDashboard />} />
+          <Route path="create" element={<CreateJob />} />
+          <Route path="edit" element={<EditJob />} />
+          <Route path="list" element={<JobList />} />
+          <Route path="details" element={<JobDetails />} />
+          <Route path="publish-confirmation" element={<PublishConfirmation />} />
+          <Route path="discover" element={<StudentJobDiscovery />} />
+          <Route path="student-details" element={<StudentJobDetails />} />
+          <Route path="search" element={<JobSearch />} />
+          <Route path="eligible" element={<EligibleJobs />} />
+          <Route path="applicants" element={<JobApplicants />} />
+
+          {/* TPO Job View */}
+          <Route path="tpo-view" element={<TPOJobView />} />
+        </Route>
+
+      </Routes>
+    </BrowserRouter>
   )
 }
 
