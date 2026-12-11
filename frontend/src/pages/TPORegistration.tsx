@@ -439,6 +439,13 @@ function TPORegistration() {
           </form>
         )}
 
+        <p className="mt-6 text-center text-sm text-slate-500">
+          Already have an account?{' '}
+          <a href="/login.html" className="font-semibold text-blue-700 hover:underline">
+            Sign in
+          </a>
+        </p>
+
       </div>
     </div>
   )

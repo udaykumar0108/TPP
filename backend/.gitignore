@@ -1,18 +1,11 @@
-
-# Python virtual environment
+﻿.env
 .venv/
-
-# Environment variables and secrets
-.env
-
-# Python cache files
+venv/
+env/
 __pycache__/
 *.py[cod]
-
-# Test and coverage files
 .pytest_cache/
 .coverage
 htmlcov/
-
-# Alembic cache
 alembic/__pycache__/
+private_uploads/

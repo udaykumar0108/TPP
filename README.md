@@ -302,3 +302,68 @@ student resume storage, and numeric salary filtering remain incomplete.
 **Current focus:** Implementing backend support for the documented Module 2 and Module 20 gaps without presenting mock persistence.
 
 **Last updated:** 9 December 2026
+﻿# TPP - Training and Placement Portal
+
+## Frontend setup
+Install Node.js, then run from the project root:
+
+```powershell
+npm.cmd ci --prefix .\frontend
+npm.cmd run build --prefix .\frontend
+npm.cmd run dev --prefix .\frontend
+```
+
+Frontend API default: http://localhost:8000
+
+## Backend setup
+Install Python 3.12 and PostgreSQL. Open PowerShell in the backend folder:
+
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Copy .env.example to .env and configure local database credentials and a new JWT secret.
+Create the PostgreSQL database, then run:
+
+```powershell
+python -m app.init_db
+python -m uvicorn app.main:app --reload
+```
+
+API documentation: http://127.0.0.1:8000/docs
+
+Important: init_db uses SQLAlchemy create_all. It does not automatically execute SQL migration files.
+Coordinate shared database changes with the integration owner.
+Never share real .env files, credentials or tokens.
+
+---
+
+## 11. Member 4 HR and TPO Module Setup
+
+### Frontend
+From the project root, run:
+
+    npm.cmd ci --prefix .\frontend
+    npm.cmd run build --prefix .\frontend
+    npm.cmd run dev --prefix .\frontend
+
+### Backend
+Install Python 3.12 and PostgreSQL. From the backend folder, create a virtual environment and install requirements:
+
+    python -m venv venv
+    .\venv\Scripts\Activate.ps1
+    pip install -r requirements.txt
+
+Copy .env.example to .env and configure local credentials.
+
+IMPORTANT: Do not run database initialization or SQL migrations until Main and Member 4 database models and migrations have been reconciled.
+
+Start the API only after database integration is verified:
+
+    python -m uvicorn app.main:app --reload
+
+API documentation: http://127.0.0.1:8000/docs
+
+Never share real .env files, credentials, or tokens.

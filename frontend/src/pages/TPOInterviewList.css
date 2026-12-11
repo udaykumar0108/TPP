@@ -1,0 +1,70 @@
+
+/* Accessibility and UI improvements */
+
+.tpo-interviews-user-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tpo-interview-unavailable {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tpo-interview-logout {
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+}
+
+.tpo-interview-dashboard-link {
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tpo-interview-dashboard-link:hover {
+  text-decoration: underline;
+}
+
+.tpo-interview-logout:hover {
+  background: #f1f5f9;
+}
+
+.tpo-interviews-page button:focus-visible,
+.tpo-interviews-page input:focus-visible,
+.tpo-interviews-page select:focus-visible,
+.tpo-interviews-page a:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 3px;
+}
+
+.tpo-interview-view-btn,
+.tpo-interview-close-btn,
+.tpo-interview-modal-header button {
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.tpo-interview-view-btn:active,
+.tpo-interview-close-btn:active {
+  transform: scale(0.97);
+}
+
+.tpo-interview-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.tpo-interview-details a {
+  overflow-wrap: anywhere;
+}

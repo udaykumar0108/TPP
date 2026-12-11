@@ -13,7 +13,9 @@ from sqlalchemy import (
     Text,
     func,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.ext.hybrid import hybrid_property
+from sqlalchemy.orm import Mapped, mapped_column, relationship, foreign, synonym
+from app.models.company import Company
 
 from app.database import Base
 
@@ -178,4 +180,31 @@ class Job(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False,
+    )
+
+    # Member4 compatibility aliases; Main Job columns remain canonical.
+    job_title = synonym("title")
+
+    @hybrid_property
+    def is_active(self) -> bool:
+        return self.status == JobStatus.OPEN
+
+    @is_active.setter
+    def is_active(self, value: bool) -> None:
+        self.status = JobStatus.OPEN if value else JobStatus.CLOSED
+
+    @is_active.expression
+    def is_active(cls):
+        return cls.status == JobStatus.OPEN
+
+    company = relationship(
+        "Company",
+        primaryjoin=lambda: foreign(Job.company_id) == Company.id,
+        viewonly=True,
+        uselist=False,
+    )
+
+    applications = relationship(
+        "Application",
+        back_populates="job",
     )
