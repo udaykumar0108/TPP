@@ -1,13 +1,19 @@
 
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { apiFetch, apiUpload } from '../services/api'
+import type { AuthToken } from '../auth/types'
 
+// Collects the TPO account and college details across registration steps.
 function TPORegistration() {
+  const navigate = useNavigate()
   const [step, setStep] = useState(1)
 
   // Account information
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [designation, setDesignation] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
 
@@ -21,21 +27,96 @@ function TPORegistration() {
   const [university, setUniversity] = useState('')
   const [collegeCode, setCollegeCode] = useState('')
   const [institutionEmail, setInstitutionEmail] = useState('')
+  const [departments, setDepartments] = useState('')
+  const [graduationYears, setGraduationYears] = useState('')
+  const [placementContact, setPlacementContact] = useState('')
+  const [placementEmail, setPlacementEmail] = useState('')
+  const [placementPhone, setPlacementPhone] = useState('')
+  const [verificationDocument, setVerificationDocument] = useState<File | null>(null)
+  const [registrationKey, setRegistrationKey] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
+  // Validates account passwords and advances to the college details step.
   const handleAccountSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    setError('')
 
     if (password !== confirmPassword) {
-      alert('Passwords do not match')
+      setError('Passwords do not match.')
       return
     }
 
     setStep(2)
   }
 
-  const handleCollegeSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  // Handles submission of the college details step.
+  const handleCollegeSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    alert('College information completed! Next, we will add placement information.')
+    setError('')
+    if (verificationDocument && (
+      verificationDocument.type !== 'application/pdf'
+      || verificationDocument.size > 10 * 1024 * 1024
+    )) {
+      setError('Verification documents must be PDF files no larger than 10 MB.')
+      return
+    }
+    setSaving(true)
+    try {
+      await apiFetch('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          fullName,
+          email,
+          phone,
+          password,
+          role: 'TPO',
+          designation,
+          registrationKey,
+          college: {
+            collegeName,
+            website: website || undefined,
+            collegeType,
+            address,
+            state,
+            city,
+            university: university || undefined,
+            collegeCode,
+            institutionEmail: institutionEmail || undefined,
+            departments,
+            graduationYears,
+            placementContact,
+            placementEmail,
+            placementPhone,
+          },
+        }),
+      })
+      let documentUploadError = ''
+      if (verificationDocument) {
+        try {
+          const session = await apiFetch<AuthToken>('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password }),
+          })
+          await apiUpload(
+            '/api/colleges/me/verification-document',
+            verificationDocument,
+            session.accessToken,
+          )
+        } catch (caught) {
+          documentUploadError = caught instanceof Error
+            ? caught.message
+            : 'Could not upload the verification document'
+        }
+      }
+      navigate('/login', {
+        state: { registered: true, pendingVerification: true, documentUploadError },
+      })
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Registration failed')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -47,23 +128,25 @@ function TPORegistration() {
         </h1>
 
         <p className="text-slate-500 mt-2">
-          Step {step} of 5 — {step === 1 ? 'Account Information' : 'College Information'}
+          Step {step} of 2 — {step === 1 ? 'Account Information' : 'College Information'}
         </p>
 
         <div className="w-full bg-slate-200 rounded-full h-2 mt-5 mb-8">
           <div
-            className={`bg-blue-950 h-2 rounded-full ${step === 1 ? 'w-1/5' : 'w-2/5'}`}
+            className={`bg-blue-950 h-2 rounded-full transition-all ${step === 1 ? 'w-1/2' : 'w-full'}`}
           ></div>
         </div>
 
         {step === 1 && (
           <form onSubmit={handleAccountSubmit} className="space-y-5">
+            {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             <div>
               <label className="block text-sm font-semibold mb-2">Full Name *</label>
               <input
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
+                maxLength={150}
                 placeholder="Enter your full name"
                 className="w-full border rounded-lg px-4 py-3"
               />
@@ -88,7 +171,20 @@ function TPORegistration() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 required
+                maxLength={30}
                 placeholder="Enter your phone number"
+                className="w-full border rounded-lg px-4 py-3"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold mb-2">Designation *</label>
+              <input
+                value={designation}
+                onChange={(e) => setDesignation(e.target.value)}
+                required
+                maxLength={150}
+                placeholder="Training and Placement Officer"
                 className="w-full border rounded-lg px-4 py-3"
               />
             </div>
@@ -100,6 +196,8 @@ function TPORegistration() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                minLength={8}
+                maxLength={128}
                 placeholder="Create a password"
                 className="w-full border rounded-lg px-4 py-3"
               />
@@ -112,6 +210,8 @@ function TPORegistration() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
+                minLength={8}
+                maxLength={128}
                 placeholder="Confirm your password"
                 className="w-full border rounded-lg px-4 py-3"
               />
@@ -128,12 +228,26 @@ function TPORegistration() {
 
         {step === 2 && (
           <form onSubmit={handleCollegeSubmit} className="space-y-5">
+            {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+            <label className="block text-sm font-semibold">
+              TPO Registration Key *
+              <input
+                type="password"
+                value={registrationKey}
+                onChange={(e) => setRegistrationKey(e.target.value)}
+                required
+                autoComplete="off"
+                placeholder="Request the registration key from the portal administrator"
+                className="mt-2 w-full rounded-lg border px-4 py-3"
+              />
+            </label>
             <div>
               <label className="block text-sm font-semibold mb-2">College Name *</label>
               <input
                 value={collegeName}
                 onChange={(e) => setCollegeName(e.target.value)}
                 required
+                maxLength={200}
                 placeholder="Enter college name"
                 className="w-full border rounded-lg px-4 py-3"
               />
@@ -218,6 +332,7 @@ function TPORegistration() {
               <input
                 value={collegeCode}
                 onChange={(e) => setCollegeCode(e.target.value)}
+                maxLength={50}
                 placeholder="Enter college code (optional)"
                 className="w-full border rounded-lg px-4 py-3"
               />
@@ -230,7 +345,77 @@ function TPORegistration() {
                 value={institutionEmail}
                 onChange={(e) => setInstitutionEmail(e.target.value)}
                 placeholder="Enter institution email (optional)"
+                maxLength={254}
                 className="w-full border rounded-lg px-4 py-3"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold mb-2">Departments *</label>
+              <input
+                value={departments}
+                onChange={(e) => setDepartments(e.target.value)}
+                required
+                placeholder="Computer Science, Electronics"
+                className="w-full border rounded-lg px-4 py-3"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold mb-2">Graduation Years *</label>
+              <input
+                value={graduationYears}
+                onChange={(e) => setGraduationYears(e.target.value)}
+                required
+                placeholder="2027, 2028"
+                className="w-full border rounded-lg px-4 py-3"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold mb-2">Placement Office Contact *</label>
+              <input
+                value={placementContact}
+                onChange={(e) => setPlacementContact(e.target.value)}
+                required
+                maxLength={150}
+                placeholder="Placement Officer"
+                className="w-full border rounded-lg px-4 py-3"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold mb-2">Placement Office Email *</label>
+              <input
+                type="email"
+                value={placementEmail}
+                onChange={(e) => setPlacementEmail(e.target.value)}
+                required
+                placeholder="placement@college.edu"
+                className="w-full border rounded-lg px-4 py-3"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold mb-2">Placement Office Phone *</label>
+              <input
+                type="tel"
+                value={placementPhone}
+                onChange={(e) => setPlacementPhone(e.target.value)}
+                required
+                maxLength={20}
+                placeholder="+1 415 555 0100"
+                className="w-full border rounded-lg px-4 py-3"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold mb-2">Verification Document (PDF, max 10 MB)</label>
+              <input
+                type="file"
+                accept="application/pdf,.pdf"
+                onChange={(e) => setVerificationDocument(e.target.files?.[0] ?? null)}
+                className="w-full rounded-lg border px-4 py-3"
               />
             </div>
 
@@ -245,13 +430,21 @@ function TPORegistration() {
 
               <button
                 type="submit"
-                className="w-1/2 bg-blue-950 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg"
+                disabled={saving}
+                className="w-1/2 bg-blue-950 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Continue
+                {saving ? 'Registering...' : 'Create TPO Account'}
               </button>
             </div>
           </form>
         )}
+
+        <p className="mt-6 text-center text-sm text-slate-500">
+          Already have an account?{' '}
+          <a href="/login.html" className="font-semibold text-blue-700 hover:underline">
+            Sign in
+          </a>
+        </p>
 
       </div>
     </div>

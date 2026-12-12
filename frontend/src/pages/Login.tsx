@@ -1,28 +1,53 @@
+﻿
 import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { authenticate, dashboardPathForRole } from '../api/client'
 
 function Login() {
+  const location = useLocation()
+
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [rememberMe, setRememberMe] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
-  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
+  const registrationState = location.state as {
+    registered?: boolean
+    pendingVerification?: boolean
+    documentUploadError?: string
+  } | null
+
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    setError('')
+    setSaving(true)
 
-    if (!email || !password) {
-      alert('Please enter your email and password')
-      return
+    try {
+      // Calls the actual backend endpoint: POST /auth/login.
+      // The API client stores the backend's snake_case session format.
+      const session = await authenticate(email.trim(), password, false)
+
+      const destination = dashboardPathForRole(session.role)
+
+      if (!destination) {
+        throw new Error('This account role is not supported by the HR/TPO portal.')
+      }
+
+      // Full-page navigation loads the standalone HR or TPO portal.
+      window.location.replace(destination)
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : 'Login failed. Please try again.',
+      )
+      setSaving(false)
     }
-
-    alert('Login UI is working! Authentication will be connected later.')
   }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4 py-10">
-
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8">
 
-        {/* Logo and Heading */}
         <div className="text-center mb-8">
           <div className="w-16 h-16 bg-blue-950 text-white rounded-2xl flex items-center justify-center mx-auto text-2xl font-bold">
             T
@@ -37,10 +62,29 @@ function Login() {
           </p>
         </div>
 
-        {/* Login Form */}
         <form onSubmit={handleLogin} className="space-y-5">
 
-          {/* Email */}
+          {registrationState?.registered && (
+            <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+              Registration submitted. Your email and organization verification
+              status is pending.
+
+              {registrationState.documentUploadError && (
+                <p className="mt-2 text-red-700">
+                  The account was created, but the verification document upload
+                  failed: {registrationState.documentUploadError}.
+                  Sign in to retry from College Profile.
+                </p>
+              )}
+            </div>
+          )}
+
+          {error && (
+            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-2">
               Email Address
@@ -52,11 +96,11 @@ function Login() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              autoComplete="username"
               className="w-full border border-slate-300 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
 
-          {/* Password */}
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-2">
               Password
@@ -69,6 +113,7 @@ function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                autoComplete="current-password"
                 className="w-full border border-slate-300 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-600"
               />
 
@@ -82,43 +127,52 @@ function Login() {
             </div>
           </div>
 
-          {/* Remember Me and Forgot Password */}
           <div className="flex items-center justify-between text-sm">
+            <p className="text-slate-500">
+              This session is stored for this browser tab.
+            </p>
 
-            <label className="flex items-center gap-2 text-slate-600">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-              />
-              Remember me
-            </label>
-
-            <button
-              type="button"
-              onClick={() => alert('Password reset will be implemented later.')}
+            <Link
+              to="/forgot-password"
               className="text-blue-700 font-semibold hover:underline"
             >
               Forgot password?
-            </button>
-
+            </Link>
           </div>
 
-          {/* Login Button */}
           <button
             type="submit"
-            className="w-full bg-blue-950 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition"
+            disabled={saving}
+            className="w-full bg-blue-950 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Login
+            {saving ? 'Signing in...' : 'Login'}
           </button>
 
         </form>
 
-        {/* Footer */}
         <div className="mt-8 text-center text-sm text-slate-500">
-          Training & Placement Platform
+          Training &amp; Placement Platform
+
           <p className="mt-2">
             Connecting Colleges, Companies and Students
+          </p>
+
+          <p className="mt-3">
+            <Link
+              to="/register"
+              className="font-semibold text-blue-700 hover:underline"
+            >
+              New User? Create an Account
+            </Link>
+          </p>
+
+          <p className="mt-2">
+            <Link
+              to="/verify-email"
+              className="text-blue-700 hover:underline"
+            >
+              Resend email verification
+            </Link>
           </p>
         </div>
 
