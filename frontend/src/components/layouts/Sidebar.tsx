@@ -13,6 +13,8 @@ const menuItems = [
   { name: 'Notifications', path: '/notifications', icon: '🔔', roles: ['TPO', 'HR', 'Student'] },
   { name: 'Student Job Opportunities', path: '/student/jobs', icon: '💼', roles: ['Student'] },
   { name: 'College Events', path: '/student/events', icon: '📅', roles: ['Student'] },
+  { name: 'My Interviews', path: '/student/interviews', icon: '🎤', roles: ['Student'] },
+  { name: 'Interview Management', path: '/tpo-interview-list.html', icon: '🎤', roles: ['TPO'] },
   { name: 'Student Profile', path: '/student/profile', icon: '👤', roles: ['Student'] },
   { name: 'Placement Team', path: '/tpo/placement-team', icon: '👥', roles: ['TPO'] },
   { name: 'Platform Admin', path: '/admin', icon: '🛡️', roles: ['PlatformAdmin'] },
@@ -40,7 +42,16 @@ function Sidebar() {
       </div>
 
       <nav aria-label="Main navigation" className="flex flex-wrap gap-2 md:flex-col md:gap-1">
-        {menuItems.filter((item) => user && item.roles.includes(user.role)).map((item) => (
+        {menuItems.filter((item) => user && item.roles.includes(user.role)).map((item) => item.path.endsWith('.html') ? (
+          <a
+            key={item.path}
+            href={item.path}
+            className="flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white md:w-full md:gap-3 md:px-3 md:py-3"
+          >
+            <span aria-hidden="true" className="w-5 text-center">{item.icon}</span>
+            <span className="whitespace-nowrap">{item.name}</span>
+          </a>
+        ) : (
           <NavLink
             key={item.path}
             to={item.path}

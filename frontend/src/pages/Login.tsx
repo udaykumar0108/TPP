@@ -1,7 +1,9 @@
 ﻿
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { authenticate, dashboardPathForRole } from '../api/client'
+import { saveSession } from '../auth/session'
+import type { AuthToken } from '../auth/types'
+import { apiFetch } from '../services/api'
 
 function Login() {
   const location = useLocation()
@@ -24,18 +26,19 @@ function Login() {
     setSaving(true)
 
     try {
-      // Calls the actual backend endpoint: POST /auth/login.
-      // The API client stores the backend's snake_case session format.
-      const session = await authenticate(email.trim(), password, false)
+      const session = await apiFetch<AuthToken>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim(), password }),
+      })
+      saveSession(session)
 
-      const destination = dashboardPathForRole(session.role)
-
-      if (!destination) {
-        throw new Error('This account role is not supported by the HR/TPO portal.')
+      if (session.user.role === 'PlatformAdmin') {
+        window.location.replace('/admin')
+      } else if (session.user.role === 'HR') {
+        window.location.replace('/dashboard')
+      } else {
+        window.location.replace('/dashboard')
       }
-
-      // Full-page navigation loads the standalone HR or TPO portal.
-      window.location.replace(destination)
     } catch (caught) {
       setError(
         caught instanceof Error ? caught.message : 'Login failed. Please try again.',

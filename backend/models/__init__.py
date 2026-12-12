@@ -19,6 +19,8 @@ from backend.models.platform import (
 from backend.models.placement_team_member import PlacementTeamMember
 from backend.models.student import Student
 from backend.models.user import User
+from backend.models.modules import EventRegistration, Notification, Participation
+from backend.models.interview import Interview
 
 __all__ = [
     "College",
@@ -36,4 +38,8 @@ __all__ = [
     "RefreshToken",
     "Student",
     "User",
+    "Notification",
+    "EventRegistration",
+    "Participation",
+    "Interview",
 ]

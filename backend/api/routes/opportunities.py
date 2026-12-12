@@ -14,9 +14,11 @@ from backend.api.routes.jobs import (
     _student_for_user,
 )
 from backend.models import (
+    Company,
     Job,
     JobApplication,
     JobApplicationStatusHistory,
+    Interview,
     SavedOpportunity,
     Student,
     User,
@@ -121,7 +123,12 @@ def _application_rows(
 
 def _can_manage_application(user: User, student: Student, job: Job) -> bool:
     if user.role == "HR":
-        return job.college_id is None
+        company = user.company
+        return (
+            company is not None
+            and job.college_id is None
+            and job.company == company.company_name
+        )
     return user.role == "TPO" and user.college_id is not None and (
         job.college_id == user.college_id or student.college_id == user.college_id
     )
@@ -631,3 +638,205 @@ def update_application_status(
     db.commit()
     db.refresh(application)
     return _application_response(application, student, job)
+
+
+def _hr_company(user: User, db: Session) -> Company:
+    if user.company_id is None:
+        raise HTTPException(status_code=404, detail="No company is linked to this HR account")
+    company = db.query(Company).filter(Company.id == user.company_id).first()
+    if company is None:
+        raise HTTPException(status_code=404, detail="Company not found")
+    return company
+
+
+def _hr_application_row(db: Session, application_id: int, company: Company):
+    row = (
+        db.query(JobApplication, Student, Job)
+        .join(Student, JobApplication.student_id == Student.id)
+        .join(Job, JobApplication.job_id == Job.id)
+        .filter(
+            JobApplication.id == application_id,
+            Job.company == company.company_name,
+            Job.college_id.is_(None),
+        )
+        .first()
+    )
+    if row is None:
+        raise HTTPException(status_code=404, detail="Application not found")
+    return row
+
+
+def _hr_latest_interview(db: Session, application_id: int) -> Interview | None:
+    active_interview = (
+        db.query(Interview)
+        .filter(
+            Interview.application_id == application_id,
+            Interview.status.in_(("SCHEDULED", "RESCHEDULED")),
+        )
+        .order_by(Interview.starts_at.desc(), Interview.id.desc())
+        .first()
+    )
+    if active_interview is not None:
+        return active_interview
+    return (
+        db.query(Interview)
+        .filter(Interview.application_id == application_id)
+        .order_by(Interview.id.desc())
+        .first()
+    )
+
+
+def _hr_application_response(
+    application: JobApplication,
+    student: Student,
+    job: Job,
+    interview: Interview | None,
+) -> dict[str, object]:
+    status_map = {
+        "Under Review": "UNDER_REVIEW",
+        "Shortlisted": "SHORTLISTED",
+        "Interview": "INTERVIEW",
+        "Offered": "OFFERED",
+        "Accepted": "ACCEPTED",
+        "Rejected": "REJECTED",
+        "Withdrawn": "WITHDRAWN",
+        "Declined": "DECLINED",
+        "Applied": "APPLIED",
+    }
+    college = student.college if hasattr(student, "college") else None
+    interview_summary = None
+    if interview is not None:
+        interview_summary = {
+            "id": interview.id,
+            "roundName": interview.round_name,
+            "startsAt": interview.starts_at,
+            "endsAt": interview.ends_at,
+            "mode": interview.mode,
+            "meetingDetails": interview.meeting_details,
+            "interviewer": interview.interviewer,
+            "notes": interview.notes,
+            "status": interview.status,
+        }
+    return {
+        "id": application.id,
+        "name": student.full_name,
+        "email": student.email,
+        "phone": student.phone,
+        "branch": student.department,
+        "graduation_year": student.graduation_year,
+        "college": college.college_name if college is not None else "Not provided",
+        "skills": [skill.strip() for skill in (student.skills or "").split(",") if skill.strip()],
+        "job_title": job.title,
+        "company": job.company,
+        "location": job.location,
+        "applied_date": application.applied_at,
+        "status": status_map.get(application.status, application.status.upper().replace(" ", "_")),
+        "interview": interview_summary,
+        "resume_name": student.resume_file_name,
+        "resume_available": bool(student.resume_storage_key),
+    }
+
+
+@router.get("/api/hr/applications/")
+@router.get("/api/hr/applications")
+def list_hr_applications(
+    limit: int = Query(default=100, ge=1, le=500),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("HR")),
+) -> list[dict[str, object]]:
+    company = _hr_company(user, db)
+    rows = (
+        db.query(JobApplication, Student, Job)
+        .join(Student, JobApplication.student_id == Student.id)
+        .join(Job, JobApplication.job_id == Job.id)
+        .filter(
+            Job.company == company.company_name,
+            Job.college_id.is_(None),
+        )
+        .order_by(JobApplication.applied_at.desc(), JobApplication.id.desc())
+        .limit(limit)
+        .all()
+    )
+    application_ids = [application.id for application, _, _ in rows]
+    interviews = (
+        db.query(Interview)
+        .filter(Interview.application_id.in_(application_ids))
+        .order_by(Interview.starts_at.desc(), Interview.id.desc())
+        .all()
+        if application_ids
+        else []
+    )
+    interviews_by_application: dict[int, Interview] = {}
+    for interview in interviews:
+        current = interviews_by_application.get(interview.application_id)
+        if current is None or (
+            current.status not in {"SCHEDULED", "RESCHEDULED"}
+            and interview.status in {"SCHEDULED", "RESCHEDULED"}
+        ):
+            interviews_by_application[interview.application_id] = interview
+    return [
+        _hr_application_response(
+            application,
+            student,
+            job,
+            interviews_by_application.get(application.id),
+        )
+        for application, student, job in rows
+    ]
+
+
+@router.get("/api/hr/applications/{application_id}")
+def get_hr_application(
+    application_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("HR")),
+) -> dict[str, object]:
+    company = _hr_company(user, db)
+    application, student, job = _hr_application_row(db, application_id, company)
+    return _hr_application_response(
+        application,
+        student,
+        job,
+        _hr_latest_interview(db, application.id),
+    )
+
+
+@router.patch("/api/hr/applications/{application_id}/status")
+def update_hr_application_status(
+    application_id: int,
+    body: dict,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("HR")),
+) -> dict[str, object]:
+    company = _hr_company(user, db)
+    application, student, job = _hr_application_row(db, application_id, company)
+    status_value = str(body.get("status", "")).strip()
+    reverse_map = {
+        "APPLIED": "Applied",
+        "UNDER_REVIEW": "Under Review",
+        "SHORTLISTED": "Shortlisted",
+        "INTERVIEW": "Interview",
+        "OFFERED": "Offered",
+        "ACCEPTED": "Accepted",
+        "REJECTED": "Rejected",
+        "WITHDRAWN": "Withdrawn",
+        "DECLINED": "Declined",
+    }
+    normalized = reverse_map.get(status_value, status_value)
+    try:
+        _change_application_status(
+            application=application,
+            status_value=normalized,
+            user=user,
+            db=db,
+        )
+    except HTTPException:
+        raise
+    db.commit()
+    db.refresh(application)
+    return _hr_application_response(
+        application,
+        student,
+        job,
+        _hr_latest_interview(db, application.id),
+    )

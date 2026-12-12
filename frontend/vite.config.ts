@@ -16,6 +16,7 @@ export default defineConfig({
         'company-profile': htmlPage('./company-profile.html'),
         'recruiter-management': htmlPage('./recruiter-management.html'),
         'job-application-management': htmlPage('./job-application-management.html'),
+        'recruitment-activity': htmlPage('./recruitment-activity.html'),
         'hr-dashboard': htmlPage('./hr-dashboard.html'),
         'tpo-dashboard': htmlPage('./tpo-dashboard.html'),
         'tpo-interview-list': htmlPage('./tpo-interview-list.html'),

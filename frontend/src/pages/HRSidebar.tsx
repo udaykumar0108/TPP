@@ -10,6 +10,7 @@ type HRSidebarProps = {
     | 'recruiters'
     | 'colleges'
     | 'applications'
+    | 'activity'
   className?: string
 }
 
@@ -52,6 +53,7 @@ const menuItems = [
   {
     label: 'Recruitment Activity',
     icon: 'RA',
+    href: '/recruitment-activity.html',
     key: 'activity',
   },
 ]

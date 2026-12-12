@@ -1,8 +1,9 @@
 """Student roster and profile routes used by TPO and student screens."""
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy import func, or_
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from typing import Literal
 
@@ -12,6 +13,12 @@ from backend.api.dependencies import (
     require_roles,
 )
 from backend.models import College, Student, User
+from backend.private_storage import (
+    MAX_RESUME_SIZE,
+    delete_private_file,
+    private_file_path,
+    store_private_upload,
+)
 from backend.schemas import (
     StudentCreate,
     StudentProfileRead,
@@ -71,6 +78,9 @@ def _profile_values(
         "internship": student.internship,
         "backlog_count": student.backlog_count,
         "experience_years": student.experience_years,
+        "resume_file_name": student.resume_file_name,
+        "resume_content_type": student.resume_content_type,
+        "resume_size_bytes": student.resume_size_bytes,
     }
 
 
@@ -329,3 +339,98 @@ def update_my_student_profile(
     if student is None:
         raise HTTPException(status_code=404, detail="Student profile not found")
     return update_student_profile(student.id, profile_data, db, user)
+
+
+@router.put("/me/resume")
+def upload_my_resume(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("Student")),
+) -> dict[str, object]:
+    student = db.query(Student).filter(func.lower(Student.email) == user.email.lower()).first()
+    if student is None:
+        raise HTTPException(status_code=404, detail="Student profile not found")
+    content = file.file.read(MAX_RESUME_SIZE + 1)
+    if len(content) > MAX_RESUME_SIZE:
+        raise HTTPException(status_code=413, detail="Resume exceeds the 5 MB size limit")
+    try:
+        stored = store_private_upload(
+            content=content,
+            file_name=file.filename,
+            content_type=file.content_type,
+            kind="resume",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    old_key = student.resume_storage_key
+    student.resume_storage_key = stored.storage_key
+    student.resume_file_name = stored.file_name
+    student.resume_content_type = stored.content_type
+    student.resume_size_bytes = stored.size_bytes
+    try:
+        db.commit()
+        db.refresh(student)
+    except SQLAlchemyError:
+        db.rollback()
+        delete_private_file(stored.storage_key)
+        raise
+    delete_private_file(old_key)
+    return {
+        "resumeFileName": stored.file_name,
+        "resumeContentType": stored.content_type,
+        "resumeSizeBytes": stored.size_bytes,
+    }
+
+
+@router.get("/me/resume")
+def get_my_resume(
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("Student")),
+) -> FileResponse:
+    student = db.query(Student).filter(func.lower(Student.email) == user.email.lower()).first()
+    if student is None or not student.resume_storage_key:
+        raise HTTPException(status_code=404, detail="Resume not found")
+    try:
+        path = private_file_path(student.resume_storage_key)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Resume not found") from None
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Resume not found")
+    response = FileResponse(
+        path,
+        media_type=student.resume_content_type or "application/pdf",
+        filename=student.resume_file_name or "resume.pdf",
+        content_disposition_type="inline",
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@router.get("/{student_id:int}/resume")
+def get_authorized_student_resume(
+    student_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("TPO", "Student")),
+) -> FileResponse:
+    student = db.query(Student).filter(Student.id == student_id).first()
+    if student is None:
+        raise HTTPException(status_code=404, detail="Student not found")
+    _authorize_student(user, student)
+    if not student.resume_storage_key:
+        raise HTTPException(status_code=404, detail="Resume not found")
+    try:
+        path = private_file_path(student.resume_storage_key)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Resume not found") from None
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Resume not found")
+    response = FileResponse(
+        path,
+        media_type=student.resume_content_type or "application/pdf",
+        filename=student.resume_file_name or "resume.pdf",
+        content_disposition_type="inline",
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response

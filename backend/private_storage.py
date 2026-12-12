@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 
 MAX_LOGO_SIZE = 2 * 1024 * 1024
 MAX_VERIFICATION_DOCUMENT_SIZE = 10 * 1024 * 1024
+MAX_RESUME_SIZE = 5 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,11 @@ def store_private_upload(
             "application/pdf": (".pdf", lambda data: data.startswith(b"%PDF-")),
         }
         max_size = MAX_VERIFICATION_DOCUMENT_SIZE
+    elif kind == "resume":
+        limits = {
+            "application/pdf": (".pdf", lambda data: data.startswith(b"%PDF-")),
+        }
+        max_size = MAX_RESUME_SIZE
     else:
         raise ValueError("Unsupported private upload category.")
 
