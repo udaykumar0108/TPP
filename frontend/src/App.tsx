@@ -49,7 +49,6 @@ import { useAuth } from './auth/useAuth'
 import Register from './pages/Register'
 import StudentEvents from './pages/student/StudentEvents'
 
-// Displays a temporary page for modules that have not been implemented yet.
 function ModulePlaceholder({
   title,
   description = 'This module will be developed in the next steps.',
@@ -65,7 +64,6 @@ function ModulePlaceholder({
   )
 }
 
-// Redirect HR users to the standalone HR portal.
 function HRPortalRedirect() {
   useEffect(() => {
     window.location.replace('/hr-dashboard.html')
@@ -74,12 +72,23 @@ function HRPortalRedirect() {
   return null
 }
 
-// Redirect users according to their role.
+function TPODashboardRedirect() {
+  useEffect(() => {
+    window.location.replace('/tpo-dashboard.html')
+  }, [])
+
+  return null
+}
+
 function HomeRedirect() {
   const { user } = useAuth()
 
   if (user?.role === 'HR') {
     return <HRPortalRedirect />
+  }
+
+  if (user?.role === 'TPO') {
+    return <TPODashboardRedirect />
   }
 
   return (
@@ -90,7 +99,6 @@ function HomeRedirect() {
   )
 }
 
-// Prevent HR users from seeing the generic dashboard.
 function RoleDashboard() {
   const { user } = useAuth()
 
@@ -98,10 +106,13 @@ function RoleDashboard() {
     return <HRPortalRedirect />
   }
 
+  if (user?.role === 'TPO') {
+    return <TPODashboardRedirect />
+  }
+
   return <Dashboard />
 }
 
-// Defines the application's routes and wraps dashboard pages in the shared layout.
 function App() {
   const [activePage, setActivePage] = useState('student')
   const [registered, setRegistered] = useState<number[]>([])
@@ -223,7 +234,6 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/tpo/register" element={<TPORegistration />} />
@@ -264,7 +274,6 @@ function App() {
           />
 
           <Route element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
-
             <Route path="/" element={<HomeRedirect />} />
 
             <Route
@@ -409,11 +418,9 @@ function App() {
               path="/notifications"
               element={<ModulePlaceholder title="Notifications" />}
             />
-
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
-
         </Routes>
       </BrowserRouter>
     </AuthProvider>
