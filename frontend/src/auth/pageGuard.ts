@@ -1,5 +1,5 @@
-
 import {
+  clearAuthSession,
   dashboardPathForRole,
   getAuthSession,
 } from '../api/client'
@@ -10,17 +10,20 @@ export function guardPageForRole(requiredRole: ProtectedRole): boolean {
   const session = getAuthSession()
 
   if (!session) {
-    window.location.replace('/login')
+    if (window.location.pathname !== '/login.html') {
+      window.location.replace('/login.html')
+    }
     return false
   }
 
   if (session.role.toUpperCase() !== requiredRole) {
     const dashboard = dashboardPathForRole(session.role)
 
-    if (dashboard) {
+    if (!dashboard) {
+      clearAuthSession()
+      window.location.replace('/login.html')
+    } else if (window.location.pathname !== dashboard) {
       window.location.replace(dashboard)
-    } else {
-      window.location.replace('/unauthorized')
     }
 
     return false

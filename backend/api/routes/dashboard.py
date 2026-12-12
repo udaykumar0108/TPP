@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
@@ -12,11 +12,45 @@ from backend.api.routes.jobs import (
     _student_can_view_job,
     _student_for_user,
 )
-from backend.models import Event, Job, JobApplication, Student
+from backend.models import Company, Event, Job, JobApplication, Student
 from backend.models.user import User
 from backend.schemas import DashboardStats
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
+hr_dashboard_router = APIRouter(prefix="/api/hr/dashboard", tags=["HR dashboard"])
+
+
+@router.get("/hr", tags=["HR"])
+@router.get("/hr/", tags=["HR"])
+@hr_dashboard_router.get("")
+@hr_dashboard_router.get("/")
+def get_hr_dashboard(
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("HR")),
+) -> dict[str, object]:
+    if user.company_id is None:
+        raise HTTPException(status_code=404, detail="No company is linked to this HR account")
+    company = db.query(Company).filter(Company.id == user.company_id).first()
+    if company is None:
+        raise HTTPException(status_code=404, detail="Company not found")
+    jobs = db.query(Job).filter(Job.company == company.company_name)
+    applications = (
+        db.query(JobApplication)
+        .join(Job, JobApplication.job_id == Job.id)
+        .filter(Job.company == company.company_name)
+    )
+    recruiters = db.query(User).filter(User.company_id == company.id, User.role == "HR")
+    return {
+        "company_name": company.company_name,
+        "verification_status": company.status,
+        "total_recruiters": recruiters.count(),
+        "active_recruiters": recruiters.filter(User.is_active.is_(True)).count(),
+        "inactive_recruiters": recruiters.filter(User.is_active.is_(False)).count(),
+        "recent_recruiters": [],
+        "totalJobs": jobs.count(),
+        "activeJobs": jobs.filter(Job.status == "Active").count(),
+        "totalApplications": applications.count(),
+    }
 
 
 @router.get("/stats", response_model=DashboardStats)

@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react'
-import { apiFetch } from '../../services/api'
+import { apiFetch, apiUpload } from '../../services/api'
 
 type StudentProfileData = {
   id: number
@@ -84,9 +84,10 @@ function StudentProfile() {
         method: 'PUT',
         body: JSON.stringify(profile),
       })
-      setMessage(resume
-        ? 'Profile saved successfully. Resume storage is not available yet.'
-        : 'Profile saved successfully.')
+      if (resume) {
+        await apiUpload('/api/students/me/resume', resume)
+      }
+      setMessage(resume ? 'Profile and resume saved successfully.' : 'Profile saved successfully.')
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Unable to save profile')
     }
@@ -311,7 +312,7 @@ function StudentProfile() {
 
           <input
             type="file"
-            accept=".pdf,.doc,.docx"
+            accept=".pdf"
             onChange={(event) =>
               setResume(event.target.files?.[0] ?? null)
             }

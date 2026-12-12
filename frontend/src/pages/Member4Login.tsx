@@ -1,9 +1,8 @@
 ﻿import { useState } from 'react'
-import {
-  ApiError,
-  authenticate,
-  dashboardPathForRole,
-} from '../api/client'
+import { ApiError } from '../api/client'
+import { saveSession } from '../auth/session'
+import type { AuthToken } from '../auth/types'
+import { apiFetch } from '../services/api'
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -25,15 +24,32 @@ function Login() {
     setIsSubmitting(true)
 
     try {
-      const session = await authenticate(email.trim(), password, rememberMe)
-      const dashboard = dashboardPathForRole(session.role)
+      const session = await apiFetch<AuthToken>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim(), password }),
+      })
+      saveSession(session)
 
-      if (!dashboard) {
-        setErrorMessage('This account role does not have a supported dashboard.')
-        return
+      const legacySession = {
+        access_token: session.accessToken,
+        token_type: session.tokenType,
+        role: session.user.role,
+        full_name: session.user.fullName,
       }
+      const legacyStorage = rememberMe ? window.localStorage : window.sessionStorage
+      const otherLegacyStorage = rememberMe ? window.sessionStorage : window.localStorage
+      otherLegacyStorage.removeItem('tpp.auth.session')
+      legacyStorage.setItem('tpp.auth.session', JSON.stringify(legacySession))
 
-      window.location.replace(dashboard)
+      if (session.user.role === 'PlatformAdmin') {
+        window.location.replace('/admin')
+      } else if (session.user.role === 'HR') {
+        window.location.replace('/dashboard')
+      } else if (session.user.role === 'TPO' || session.user.role === 'Student') {
+        window.location.replace('/dashboard')
+      } else {
+        setErrorMessage('This account role does not have a supported dashboard.')
+      }
     } catch (error) {
       setErrorMessage(
         error instanceof ApiError

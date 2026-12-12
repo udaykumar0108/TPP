@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
-import type { ChangeEvent, KeyboardEvent } from 'react'
+import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { ApiError, requestJson } from '../api/client'
 import HRSidebar from './HRSidebar'
 import './JobApplicationManagement.css'
@@ -16,6 +16,28 @@ type ApplicationStatus =
   | 'WITHDRAWN'
   | 'DECLINED'
 
+type InterviewSummary = {
+  id: number
+  roundName: string
+  startsAt: string
+  endsAt: string | null
+  mode: 'Online' | 'Offline' | 'Phone'
+  meetingDetails: string | null
+  interviewer: string | null
+  notes: string | null
+  status: 'SCHEDULED' | 'RESCHEDULED' | 'COMPLETED' | 'CANCELLED'
+}
+
+type InterviewForm = {
+  roundName: string
+  startsAt: string
+  endsAt: string
+  mode: InterviewSummary['mode']
+  meetingDetails: string
+  interviewer: string
+  notes: string
+}
+
 type Applicant = {
   id: number
   name: string
@@ -30,7 +52,7 @@ type Applicant = {
   location: string | null
   appliedDate: string
   status: string
-  interview: string | null
+  interview: InterviewSummary | null
   resumeName: string | null
   resumeAvailable: boolean
 }
@@ -49,7 +71,7 @@ type ApplicationApiResponse = {
   location: string | null
   applied_date: string
   status: ApplicationStatus
-  interview: string | null
+  interview: InterviewSummary | null
   resume_name: string | null
   resume_available: boolean
 }
@@ -119,6 +141,35 @@ function formatDate(date: string) {
   })
 }
 
+function formatDateTime(date: string) {
+  return new Date(date).toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function toLocalDateTimeInput(date: string | null) {
+  if (!date) return ''
+  const parsed = new Date(date)
+  if (Number.isNaN(parsed.getTime())) return ''
+  return new Date(parsed.getTime() - parsed.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16)
+}
+
+const emptyInterviewForm: InterviewForm = {
+  roundName: 'Technical Round',
+  startsAt: '',
+  endsAt: '',
+  mode: 'Online',
+  meetingDetails: '',
+  interviewer: '',
+  notes: '',
+}
+
 function JobApplicationManagement() {
   const [applicants, setApplicants] = useState<Applicant[]>(initialApplicants)
   const [isLoading, setIsLoading] = useState(true)
@@ -136,6 +187,9 @@ function JobApplicationManagement() {
   const [updatingId, setUpdatingId] = useState<number | null>(null)
   const [notice, setNotice] = useState('')
   const [loadAttempt, setLoadAttempt] = useState(0)
+  const [interviewFormMode, setInterviewFormMode] = useState<'schedule' | 'reschedule' | null>(null)
+  const [interviewForm, setInterviewForm] = useState<InterviewForm>(emptyInterviewForm)
+  const [interviewFormError, setInterviewFormError] = useState('')
 
   useEffect(() => {
     let isCurrent = true
@@ -236,6 +290,89 @@ function JobApplicationManagement() {
     }
   }
 
+  function openInterviewForm(mode: 'schedule' | 'reschedule') {
+    const interview = selectedApplicant?.interview
+    setInterviewForm(mode === 'reschedule' && interview ? {
+      roundName: interview.roundName,
+      startsAt: toLocalDateTimeInput(interview.startsAt),
+      endsAt: toLocalDateTimeInput(interview.endsAt),
+      mode: interview.mode,
+      meetingDetails: interview.meetingDetails || '',
+      interviewer: interview.interviewer || '',
+      notes: interview.notes || '',
+    } : emptyInterviewForm)
+    setInterviewFormError('')
+    setInterviewFormMode(mode)
+  }
+
+  async function saveInterview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!selectedApplicant || interviewFormMode === null) return
+
+    setUpdatingId(selectedApplicant.id)
+    setInterviewFormError('')
+    try {
+      const payload = {
+        roundName: interviewForm.roundName.trim(),
+        startsAt: new Date(interviewForm.startsAt).toISOString(),
+        endsAt: interviewForm.endsAt ? new Date(interviewForm.endsAt).toISOString() : null,
+        mode: interviewForm.mode,
+        meetingDetails: interviewForm.meetingDetails.trim() || null,
+        interviewer: interviewForm.interviewer.trim() || null,
+        notes: interviewForm.notes.trim() || null,
+      }
+      const interview = interviewFormMode === 'reschedule' && selectedApplicant.interview
+        ? await requestJson<InterviewSummary>(`/api/interviews/${selectedApplicant.interview.id}`, {
+            method: 'PATCH',
+            body: payload,
+          })
+        : await requestJson<InterviewSummary>('/api/interviews', {
+            method: 'POST',
+            body: { applicationId: selectedApplicant.id, ...payload },
+          })
+      const updatedStatus = interviewFormMode === 'schedule' ? 'INTERVIEW' : selectedApplicant.status
+      setSelectedApplicant((current) => current?.id === selectedApplicant.id
+        ? { ...current, interview, status: updatedStatus }
+        : current)
+      setApplicants((current) => current.map((item) => item.id === selectedApplicant.id
+        ? { ...item, interview, status: updatedStatus }
+        : item))
+      setInterviewFormMode(null)
+      setNotice(interviewFormMode === 'reschedule'
+        ? `Interview updated for ${selectedApplicant.name}.`
+        : `Interview scheduled for ${selectedApplicant.name}.`)
+    } catch (error) {
+      setInterviewFormError(error instanceof Error ? error.message : 'Unable to save interview details.')
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
+  async function updateInterviewStatus(action: 'cancel' | 'complete') {
+    if (!selectedApplicant?.interview || updatingId !== null) return
+    if (action === 'cancel' && !window.confirm('Cancel this interview?')) return
+    const interview = selectedApplicant.interview
+    setUpdatingId(selectedApplicant.id)
+    setInterviewFormError('')
+    try {
+      const updated = await requestJson<InterviewSummary>(
+        `/api/interviews/${interview.id}/${action}`,
+        { method: 'POST' },
+      )
+      setSelectedApplicant((current) => current?.id === selectedApplicant.id
+        ? { ...current, interview: updated }
+        : current)
+      setApplicants((current) => current.map((item) => item.id === selectedApplicant.id
+        ? { ...item, interview: updated }
+        : item))
+      setNotice(`Interview ${action === 'cancel' ? 'cancelled' : 'marked complete'}.`)
+    } catch (error) {
+      setInterviewFormError(error instanceof Error ? error.message : 'Unable to update interview.')
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
   function handleStatusChange(event: ChangeEvent<HTMLSelectElement>, id: number) {
     void updateStatus(id, event.target.value as ApplicationStatus)
   }
@@ -270,6 +407,11 @@ function JobApplicationManagement() {
     }
   }
 
+  const canScheduleInterview = selectedApplicant !== null
+    && ['UNDER_REVIEW', 'SHORTLISTED', 'INTERVIEW'].includes(selectedApplicant.status)
+  const hasActiveInterview = selectedApplicant?.interview?.status === 'SCHEDULED'
+    || selectedApplicant?.interview?.status === 'RESCHEDULED'
+
   return (
     <div className="application-page">
       <HRSidebar
@@ -282,7 +424,7 @@ function JobApplicationManagement() {
           <div>
             <p className="application-eyebrow">HR PORTAL / RECRUITMENT</p>
             <h1>Job Application Management</h1>
-            <p>Review company applications when the canonical application API is available.</p>
+            <p>Review applicants, manage application status, and coordinate interviews for your company.</p>
           </div>
 
           <div className="application-user">
@@ -525,7 +667,7 @@ function JobApplicationManagement() {
         </section>
 
         <p className="application-demo-note">
-          Integration is pending confirmation of the canonical models, company-scoped endpoints, allowed status transitions and authorized resume access.
+          Schedule and manage interviews from applicant details or the Recruitment Activity page.
         </p>
       </main>
 
@@ -606,9 +748,112 @@ function JobApplicationManagement() {
 
             <div className="application-detail-section">
               <h3>Interview</h3>
-              <p className="application-interview-info">
-                {selectedApplicant.interview || 'No interview information is available.'}
-              </p>
+              {selectedApplicant.interview ? (
+                <div className="application-interview-card">
+                  <div className="application-interview-heading">
+                    <strong>{selectedApplicant.interview.roundName}</strong>
+                    <span className={`application-interview-status status-${selectedApplicant.interview.status.toLowerCase()}`}>
+                      {selectedApplicant.interview.status}
+                    </span>
+                  </div>
+                  <dl className="application-interview-grid">
+                    <div><dt>Starts</dt><dd>{formatDateTime(selectedApplicant.interview.startsAt)}</dd></div>
+                    <div><dt>Ends</dt><dd>{selectedApplicant.interview.endsAt ? formatDateTime(selectedApplicant.interview.endsAt) : 'Not specified'}</dd></div>
+                    <div><dt>Mode</dt><dd>{selectedApplicant.interview.mode}</dd></div>
+                    <div><dt>Interviewer</dt><dd>{selectedApplicant.interview.interviewer || 'Not specified'}</dd></div>
+                    {selectedApplicant.interview.meetingDetails && (
+                      <div className="application-interview-wide"><dt>Meeting details</dt><dd>{selectedApplicant.interview.meetingDetails}</dd></div>
+                    )}
+                    {selectedApplicant.interview.notes && (
+                      <div className="application-interview-wide"><dt>Notes</dt><dd>{selectedApplicant.interview.notes}</dd></div>
+                    )}
+                  </dl>
+                </div>
+              ) : (
+                <p className="application-interview-info">No interview has been scheduled for this application.</p>
+              )}
+              {interviewFormMode && (
+                <form className="application-interview-form" onSubmit={(event) => void saveInterview(event)}>
+                  <h4>{interviewFormMode === 'reschedule' ? 'Reschedule interview' : 'Schedule interview'}</h4>
+                  <label>
+                    <span>Interview round</span>
+                    <input
+                      required
+                      maxLength={150}
+                      value={interviewForm.roundName}
+                      onChange={(event) => setInterviewForm((current) => ({ ...current, roundName: event.target.value }))}
+                    />
+                  </label>
+                  <div className="application-interview-form-grid">
+                    <label>
+                      <span>Start date and time</span>
+                      <input
+                        type="datetime-local"
+                        required
+                        value={interviewForm.startsAt}
+                        onChange={(event) => setInterviewForm((current) => ({ ...current, startsAt: event.target.value }))}
+                      />
+                    </label>
+                    <label>
+                      <span>End date and time</span>
+                      <input
+                        type="datetime-local"
+                        min={interviewForm.startsAt || undefined}
+                        value={interviewForm.endsAt}
+                        onChange={(event) => setInterviewForm((current) => ({ ...current, endsAt: event.target.value }))}
+                      />
+                    </label>
+                  </div>
+                  <div className="application-interview-form-grid">
+                    <label>
+                      <span>Mode</span>
+                      <select
+                        value={interviewForm.mode}
+                        onChange={(event) => setInterviewForm((current) => ({ ...current, mode: event.target.value as InterviewSummary['mode'] }))}
+                      >
+                        <option value="Online">Online</option>
+                        <option value="Offline">Offline</option>
+                        <option value="Phone">Phone</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Interviewer</span>
+                      <input
+                        maxLength={200}
+                        value={interviewForm.interviewer}
+                        onChange={(event) => setInterviewForm((current) => ({ ...current, interviewer: event.target.value }))}
+                      />
+                    </label>
+                  </div>
+                  <label>
+                    <span>Meeting link or location</span>
+                    <input
+                      maxLength={2048}
+                      value={interviewForm.meetingDetails}
+                      onChange={(event) => setInterviewForm((current) => ({ ...current, meetingDetails: event.target.value }))}
+                    />
+                  </label>
+                  <label>
+                    <span>Notes</span>
+                    <textarea
+                      maxLength={5000}
+                      rows={3}
+                      value={interviewForm.notes}
+                      onChange={(event) => setInterviewForm((current) => ({ ...current, notes: event.target.value }))}
+                    />
+                  </label>
+                  {interviewFormError && <p className="application-interview-error" role="alert">{interviewFormError}</p>}
+                  <div className="application-interview-form-actions">
+                    <button type="button" disabled={updatingId !== null} onClick={() => setInterviewFormMode(null)}>Cancel</button>
+                    <button type="submit" disabled={updatingId !== null}>
+                      {updatingId !== null ? 'Saving…' : interviewFormMode === 'reschedule' ? 'Save changes' : 'Schedule interview'}
+                    </button>
+                  </div>
+                </form>
+              )}
+              {!selectedApplicant.interview && !canScheduleInterview && (
+                <p className="application-interview-info">Move the application to Under Review or Shortlisted before scheduling.</p>
+              )}
             </div>
 
             <div className="application-modal-status">
@@ -627,6 +872,24 @@ function JobApplicationManagement() {
             </div>
 
             <div className="application-modal-actions">
+              {canScheduleInterview && !interviewFormMode && !hasActiveInterview && (
+                <button type="button" className="application-shortlist-button" disabled={updatingId !== null} onClick={() => openInterviewForm('schedule')}>
+                  {selectedApplicant.interview ? 'Schedule another interview' : 'Schedule Interview'}
+                </button>
+              )}
+              {hasActiveInterview && selectedApplicant.interview && !interviewFormMode && (
+                <>
+                  <button type="button" className="application-shortlist-button" disabled={updatingId !== null} onClick={() => openInterviewForm('reschedule')}>
+                    Reschedule
+                  </button>
+                  <button type="button" className="application-reject-button" disabled={updatingId !== null} onClick={() => void updateInterviewStatus('cancel')}>
+                    Cancel Interview
+                  </button>
+                  <button type="button" className="application-done-button" disabled={updatingId !== null} onClick={() => void updateInterviewStatus('complete')}>
+                    Mark Complete
+                  </button>
+                </>
+              )}
               <button type="button" className="application-shortlist-button" disabled={updatingId !== null} onClick={() => void updateStatus(selectedApplicant.id, 'SHORTLISTED')}>
                 Shortlist
               </button>

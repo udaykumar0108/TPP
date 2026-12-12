@@ -77,6 +77,20 @@ export default function StudentEvents() {
               {new Date(`${event.date}T00:00:00`).toLocaleDateString()} at {event.time.slice(0, 5)}
             </p>
             <p className="mt-1 text-sm text-slate-500">{event.venue}</p>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await apiFetch(`/api/events/${event.id}/register`, { method: 'POST' })
+                  await loadEvents()
+                } catch (caught) {
+                  setError(caught instanceof Error ? caught.message : 'Unable to register')
+                }
+              }}
+              className="mt-4 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"
+            >
+              Register
+            </button>
           </article>
         ))}
       </div>
