@@ -1,173 +1,131 @@
-
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-
-interface College {
-  id: number
-  name: string
-  location: string
-  courses: string[]
-  status: string
-}
-
-const colleges: College[] = [
-  {
-    id: 1,
-    name: 'ABC Engineering College',
-    location: 'Hyderabad, Telangana',
-    courses: ['CSE', 'ECE', 'Mechanical'],
-    status: 'Verified',
-  },
-  {
-    id: 2,
-    name: 'XYZ Institute of Technology',
-    location: 'Warangal, Telangana',
-    courses: ['CSE', 'IT', 'AI & ML'],
-    status: 'Verified',
-  },
-  {
-    id: 3,
-    name: 'Sri Venkateswara College',
-    location: 'Vijayawada, Andhra Pradesh',
-    courses: ['CSE', 'EEE', 'Civil'],
-    status: 'Verified',
-  },
-]
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { apiFetch } from '../../../services/api'
+import type { ConnectionCollege } from '../types'
 
 function CollegeDirectory() {
+  const [colleges, setColleges] = useState<ConnectionCollege[]>([])
   const [search, setSearch] = useState('')
-  const [location, setLocation] = useState('All')
-  const navigate = useNavigate()
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  const filteredColleges = colleges.filter((college) => {
-  const searchText = search.toLowerCase().trim()
+  const load = async (signal?: AbortSignal) => {
+    try {
+      const data = await apiFetch<ConnectionCollege[]>('/api/connections/colleges', { signal })
+      if (signal?.aborted) return
+      setColleges(data)
+      setError('')
+    } catch (loadError) {
+      if (signal?.aborted) return
+      setError(loadError instanceof Error ? loadError.message : 'Unable to load colleges.')
+    } finally {
+      if (!signal?.aborted) setLoading(false)
+    }
+  }
 
-  const matchesSearch =
-    college.name.toLowerCase().includes(searchText) ||
-    college.location.toLowerCase().includes(searchText) ||
-    college.courses.some((course) =>
-      course.toLowerCase().includes(searchText)
+  useEffect(() => {
+    const controller = new AbortController()
+    apiFetch<ConnectionCollege[]>('/api/connections/colleges', { signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return
+        setColleges(data)
+        setError('')
+        setLoading(false)
+      })
+      .catch((loadError: unknown) => {
+        if (controller.signal.aborted) return
+        setError(loadError instanceof Error ? loadError.message : 'Unable to load colleges.')
+        setLoading(false)
+      })
+    return () => controller.abort()
+  }, [])
+
+  const filteredColleges = useMemo(() => {
+    const term = search.trim().toLowerCase()
+    if (!term) return colleges
+    return colleges.filter((college) =>
+      [
+        college.collegeName,
+        college.university ?? '',
+        college.city ?? '',
+        college.state ?? '',
+        college.departments ?? '',
+      ].some((value) => value.toLowerCase().includes(term)),
     )
-
-  const matchesLocation =
-    location === 'All' || college.location.includes(location)
-
-  return matchesSearch && matchesLocation
-})
+  }, [colleges, search])
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-10">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-8">
-          <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-blue-600">
-            College–HR Connection
-          </p>
-
-          <h1 className="text-3xl font-bold text-slate-900">
-            College Directory
-          </h1>
-
-          <p className="mt-2 text-slate-500">
-            Discover verified colleges and build industry connections.
-          </p>
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="font-semibold tracking-wide text-blue-600">COLLEGE–HR CONNECTION</p>
+          <h1 className="mt-2 text-3xl font-bold text-slate-900">College Directory</h1>
+          <p className="mt-2 text-slate-500">Browse verified colleges and review your connection requests.</p>
         </div>
+        <Link
+          to="/hr/connections/received"
+          className="rounded-lg border border-blue-600 px-4 py-2 font-semibold text-blue-700 hover:bg-blue-50"
+        >
+          Received requests
+        </Link>
+      </header>
 
-        <div className="mb-6 flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:flex-row">
-          <div className="relative w-full">
-  <input
-    type="text"
-    placeholder="Search colleges, locations, courses..."
-    value={search}
-    onChange={(event) => setSearch(event.target.value)}
-    className="w-full rounded-lg border border-slate-300 px-4 py-3 pr-16 outline-none focus:border-blue-500"
-  />
+      {error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
 
-  {search && (
-    <button
-      type="button"
-      onClick={() => setSearch('')}
-      className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-blue-600 hover:text-blue-800"
-    >
-      Clear
-    </button>
-  )}
-</div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <label className="block min-w-64 flex-1">
+          <span className="sr-only">Search colleges</span>
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search college, university, department, or location"
+            className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none focus:border-blue-500"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => {
+            setLoading(true)
+            void load()
+          }}
+          disabled={loading}
+          className="rounded-lg border border-slate-300 px-4 py-3 font-semibold text-slate-700 hover:bg-white disabled:opacity-50"
+        >
+          Refresh
+        </button>
+      </div>
 
-          <select
-            value={location}
-            onChange={(event) => setLocation(event.target.value)}
-            className="rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
-          >
-            <option value="All">All Locations</option>
-            <option value="Telangana">Telangana</option>
-            <option value="Andhra Pradesh">Andhra Pradesh</option>
-          </select>
-        </div>
-
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-800">
-            Available Colleges
-          </h2>
-
-          <span className="text-sm text-slate-500">
-            {filteredColleges.length} colleges found
-          </span>
-        </div>
-
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {loading ? (
+        <p className="py-10 text-center text-slate-500">Loading verified colleges…</p>
+      ) : filteredColleges.length === 0 ? (
+        <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500">
+          No verified colleges match your search.
+        </p>
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {filteredColleges.map((college) => (
-            <div
-              key={college.id}
-              className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-            >
-              <div className="mb-4 flex items-start justify-between">
-                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-100 text-xl font-bold text-blue-700">
-                  {college.name.charAt(0)}
-                </div>
-
+            <article key={college.id} className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="text-lg font-bold text-slate-900">{college.collegeName}</h2>
                 <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
-                  {college.status}
+                  {college.organizationVerificationStatus}
                 </span>
               </div>
-
-              <h3 className="mb-2 text-lg font-bold text-slate-900">
-                {college.name}
-              </h3>
-
-              <p className="mb-4 text-sm text-slate-500">
-                📍 {college.location}
+              {college.university && <p className="mt-2 text-sm text-slate-600">{college.university}</p>}
+              <p className="mt-3 text-sm text-slate-500">
+                {[college.city, college.state].filter(Boolean).join(', ') || 'Location not provided'}
               </p>
-
-              <div className="mb-5 flex flex-wrap gap-2">
-                {college.courses.map((course) => (
-                  <span
-                    key={course}
-                    className="rounded-md bg-slate-100 px-3 py-1 text-xs text-slate-600"
-                  >
-                    {course}
-                  </span>
-                ))}
-              </div>
-
-              <button
-  type="button"
-  onClick={() =>
-    navigate('/colleges/details', { state: college })
-  }
-  className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700"
->
-  View Details
-</button>
-            </div>
+              {college.departments && <p className="mt-3 line-clamp-2 text-sm text-slate-600">{college.departments}</p>}
+              <Link
+                to={`/hr/connections/colleges/${college.id}`}
+                className="mt-5 inline-flex rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700"
+              >
+                View details
+              </Link>
+            </article>
           ))}
         </div>
-
-        {filteredColleges.length === 0 && (
-          <div className="rounded-xl bg-white p-10 text-center text-slate-500">
-            No colleges found. Try another search.
-          </div>
-        )}
-      </div>
+      )}
     </div>
   )
 }

@@ -1,115 +1,74 @@
-
-import { useLocation, useNavigate } from 'react-router-dom'
-
-interface College {
-  id: number
-  name: string
-  location: string
-  courses: string[]
-  status: string
-}
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { apiFetch } from '../../../services/api'
+import type { ConnectionCollege } from '../types'
 
 function CollegeDetails() {
-  const navigate = useNavigate()
-  const location = useLocation()
+  const { collegeId } = useParams()
+  const [college, setCollege] = useState<ConnectionCollege | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  const college = location.state as College | null
+  useEffect(() => {
+    const controller = new AbortController()
+    const id = Number(collegeId)
+    if (!Number.isSafeInteger(id) || id < 1) return () => controller.abort()
 
-  if (!college) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6">
-        <h2 className="mb-3 text-2xl font-bold text-slate-800">
-          College details not found
-        </h2>
+    apiFetch<ConnectionCollege>(`/api/connections/colleges/${id}`, { signal: controller.signal })
+      .then(setCollege)
+      .catch((loadError: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(loadError instanceof Error ? loadError.message : 'Unable to load college details.')
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
 
-        <button
-          onClick={() => navigate('/colleges')}
-          className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700"
-        >
-          Back to College Directory
-        </button>
-      </div>
-    )
-  }
+    return () => controller.abort()
+  }, [collegeId])
+
+  const validCollegeId = Number.isSafeInteger(Number(collegeId)) && Number(collegeId) > 0
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-10">
-      <div className="mx-auto max-w-5xl">
-
-        <button
-          onClick={() => navigate('/colleges')}
-          className="mb-6 font-semibold text-blue-600 hover:text-blue-800"
-        >
-          ← Back to Colleges
-        </button>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-
-          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mx-auto max-w-4xl">
+      <Link to="/hr/connections" className="font-semibold text-blue-700 hover:text-blue-900">
+        ← Back to colleges
+      </Link>
+      {!validCollegeId && <p role="alert" className="mt-5 rounded-lg bg-red-50 p-4 text-red-700">Invalid college identifier.</p>}
+      {error && <p role="alert" className="mt-5 rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
+      {validCollegeId && loading ? (
+        <p className="py-10 text-center text-slate-500">Loading college details…</p>
+      ) : validCollegeId && college ? (
+        <article className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-xl bg-blue-100 text-3xl font-bold text-blue-700">
-                {college.name.charAt(0)}
-              </div>
-
-              <h1 className="text-3xl font-bold text-slate-900">
-                {college.name}
-              </h1>
-
-              <p className="mt-2 text-slate-500">
-                📍 {college.location}
-              </p>
+              <p className="font-semibold tracking-wide text-blue-600">VERIFIED COLLEGE</p>
+              <h1 className="mt-2 text-3xl font-bold text-slate-900">{college.collegeName}</h1>
+              {college.university && <p className="mt-2 text-lg text-slate-600">{college.university}</p>}
             </div>
-
-            <span className="h-fit rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-700">
-              {college.status}
+            <span className="rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-700">
+              {college.organizationVerificationStatus}
             </span>
           </div>
-
-          <hr className="my-6 border-slate-200" />
-
-          <section className="mb-8">
-            <h2 className="mb-3 text-xl font-bold text-slate-800">
-              About College
-            </h2>
-
-            <p className="leading-7 text-slate-600">
-              {college.name} is an educational institution located in{' '}
-              {college.location}. Explore its available courses and
-              opportunities to build industry connections.
-            </p>
-          </section>
-
-          <section className="mb-8">
-            <h2 className="mb-4 text-xl font-bold text-slate-800">
-              Available Courses
-            </h2>
-
-            <div className="flex flex-wrap gap-3">
-              {college.courses.map((course) => (
-                <span
-                  key={course}
-                  className="rounded-lg bg-blue-50 px-4 py-2 font-medium text-blue-700"
-                >
-                  {course}
-                </span>
-              ))}
-            </div>
-          </section>
-
-          <hr className="my-6 border-slate-200" />
-
-          <button
-  type="button"
-  onClick={() =>
-    navigate('/colleges/send-request', { state: college })
-  }
-  className="w-full rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700 sm:w-auto"
->
-  Send Connection Request
-</button>
-
-        </div>
-      </div>
+          <dl className="mt-8 grid gap-5 border-t border-slate-100 pt-6 sm:grid-cols-2">
+            <div><dt className="text-sm text-slate-500">Location</dt><dd className="mt-1 font-medium text-slate-800">{[college.address, college.city, college.state].filter(Boolean).join(', ') || 'Not provided'}</dd></div>
+            <div><dt className="text-sm text-slate-500">College type</dt><dd className="mt-1 font-medium text-slate-800">{college.collegeType || 'Not provided'}</dd></div>
+            <div><dt className="text-sm text-slate-500">Departments</dt><dd className="mt-1 font-medium text-slate-800">{college.departments || 'Not provided'}</dd></div>
+            <div><dt className="text-sm text-slate-500">Graduation years</dt><dd className="mt-1 font-medium text-slate-800">{college.graduationYears || 'Not provided'}</dd></div>
+            <div><dt className="text-sm text-slate-500">Placement contact</dt><dd className="mt-1 font-medium text-slate-800">{college.placementContact || 'Not provided'}</dd></div>
+            <div><dt className="text-sm text-slate-500">Placement email</dt><dd className="mt-1">{college.placementEmail ? <a href={`mailto:${college.placementEmail}`} className="break-all font-medium text-blue-700 hover:underline">{college.placementEmail}</a> : <span className="font-medium text-slate-800">Not provided</span>}</dd></div>
+            {college.placementPhone && <div><dt className="text-sm text-slate-500">Placement phone</dt><dd className="mt-1 font-medium text-slate-800">{college.placementPhone}</dd></div>}
+            {college.website && <div><dt className="text-sm text-slate-500">Website</dt><dd className="mt-1"><a href={college.website} target="_blank" rel="noreferrer" className="break-all font-medium text-blue-700 hover:underline">{college.website}</a></dd></div>}
+          </dl>
+          <Link
+            to="/hr/connections/received"
+            className="mt-8 inline-flex rounded-lg border border-blue-600 px-5 py-3 font-semibold text-blue-700 hover:bg-blue-50"
+          >
+            Review received requests
+          </Link>
+        </article>
+      ) : null}
     </div>
   )
 }

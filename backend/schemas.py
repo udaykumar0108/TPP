@@ -271,6 +271,60 @@ class CollegeRead(CollegeFields):
     verification_document_size_bytes: int | None = None
 
 
+ConnectionStatusValue = Literal["PENDING", "ACCEPTED", "REJECTED", "CANCELLED"]
+
+
+class ConnectionCreate(APIModel):
+    company_id: int = Field(gt=0)
+    message: str | None = Field(default=None, max_length=2000)
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ConnectionCompanyRead(APIModel):
+    id: int
+    company_name: str
+    website: str
+    industry: str
+    recruitment_email: str
+    company_size: str | None
+    headquarters: str
+    country: str
+    status: VerificationStatus
+
+
+class ConnectionCollegeRead(APIModel):
+    id: int
+    college_name: str
+    college_type: str | None
+    university: str | None
+    website: str | None
+    address: str | None
+    city: str | None
+    state: str | None
+    departments: str | None
+    graduation_years: str | None
+    placement_contact: str | None
+    placement_email: str | None
+    placement_phone: str | None
+    organization_verification_status: VerificationStatus
+
+
+class ConnectionRead(APIModel):
+    id: int
+    company_id: int
+    college_id: int
+    initiated_by_user_id: int
+    message: str | None
+    status: ConnectionStatusValue
+    requested_at: datetime
+    decision_by_user_id: int | None
+    decided_at: datetime | None
+    cancelled_at: datetime | None
+    company: ConnectionCompanyRead
+    college: ConnectionCollegeRead
+
+
 class PlacementContactUpdate(APIModel):
     """Partial update payload; omitted values remain unchanged, null clears a value."""
 

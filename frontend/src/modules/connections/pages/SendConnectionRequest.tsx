@@ -1,222 +1,102 @@
-
-import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
-
-interface College {
-  id: number
-  name: string
-  location: string
-  courses: string[]
-  status: string
-}
-
-interface ConnectionResponse {
-  id: number
-  company_id: number
-  college_id: number
-  initiated_by_user_id: number
-  message: string | null
-  status: string
-  requested_at: string
-}
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { apiFetch } from '../../../services/api'
+import type { ConnectionCompany, ConnectionRequest } from '../types'
 
 function SendConnectionRequest() {
+  const { companyId } = useParams()
   const navigate = useNavigate()
-  const location = useLocation()
-
-  const college = location.state as College | null
-
+  const [company, setCompany] = useState<ConnectionCompany | null>(null)
   const [message, setMessage] = useState('')
-  const [submitted, setSubmitted] = useState(false)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
-  const [connection, setConnection] =
-    useState<ConnectionResponse | null>(null)
 
-  // Temporary testing IDs.
-  // Replace these after master module integration.
-  const COMPANY_ID = 3
-  const USER_ID = 3
+  useEffect(() => {
+    const controller = new AbortController()
+    const id = Number(companyId)
+    if (!Number.isSafeInteger(id) || id < 1) return () => controller.abort()
 
-  if (!college) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50">
-        <h2 className="mb-4 text-xl font-bold text-slate-800">
-          College information not found
-        </h2>
+    apiFetch<ConnectionCompany>(`/api/connections/companies/${id}`, { signal: controller.signal })
+      .then(setCompany)
+      .catch((loadError: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(loadError instanceof Error ? loadError.message : 'Unable to load company details.')
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
 
-        <button
-          onClick={() => navigate('/colleges')}
-          className="rounded-lg bg-blue-600 px-5 py-3 text-white hover:bg-blue-700"
-        >
-          Back to Colleges
-        </button>
-      </div>
-    )
-  }
+    return () => controller.abort()
+  }, [companyId])
 
-  const handleSubmit = async (
-    event: React.FormEvent<HTMLFormElement>,
-  ) => {
+  const validCompanyId = Number.isSafeInteger(Number(companyId)) && Number(companyId) > 0
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-
-    setLoading(true)
-    setError('')
+    const id = Number(companyId)
+    if (!company || !Number.isSafeInteger(id) || id < 1) return
 
     try {
-      const response = await fetch(
-        'http://127.0.0.1:8000/api/connections',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            company_id: COMPANY_ID,
-            college_id: college.id,
-            initiated_by_user_id: USER_ID,
-            message: message.trim() || null,
-          }),
-        },
-      )
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(
-          data.detail || 'Unable to send connection request.',
-        )
-      }
-
-      setConnection(data as ConnectionResponse)
-      setSubmitted(true)
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Something went wrong. Please try again.',
-      )
+      setSubmitting(true)
+      setError('')
+      await apiFetch<ConnectionRequest>('/api/connections', {
+        method: 'POST',
+        body: JSON.stringify({ companyId: id, message: message.trim() || null }),
+      })
+      navigate('/tpo/hr-connections/sent')
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'Unable to send connection request.')
     } finally {
-      setLoading(false)
+      setSubmitting(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-10">
-      <div className="mx-auto max-w-2xl">
-
-        <button
-          onClick={() => navigate(-1)}
-          className="mb-6 font-semibold text-blue-600 hover:text-blue-800"
-        >
-          ← Back
-        </button>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-
-          {!submitted ? (
-            <>
-              <h1 className="mb-2 text-2xl font-bold text-slate-900">
-                Send Connection Request
-              </h1>
-
-              <p className="mb-6 text-slate-500">
-                Send a connection request to the selected college.
-              </p>
-
-              <div className="mb-6 rounded-lg bg-blue-50 p-5">
-                <p className="text-sm text-blue-600">
-                  Selected College
-                </p>
-
-                <h2 className="mt-1 text-lg font-bold text-slate-900">
-                  {college.name}
-                </h2>
-
-                <p className="mt-1 text-sm text-slate-600">
-                  📍 {college.location}
-                </p>
-              </div>
-
-              <form onSubmit={handleSubmit}>
-                <label className="mb-2 block font-semibold text-slate-800">
-                  Message{' '}
-                  <span className="font-normal text-slate-400">
-                    (Optional)
-                  </span>
-                </label>
-
-                <textarea
-                  value={message}
-                  onChange={(event) => setMessage(event.target.value)}
-                  placeholder="Introduce your organization and explain why you want to connect..."
-                  rows={5}
-                  maxLength={500}
-                  className="w-full rounded-lg border border-slate-300 p-4 outline-none focus:border-blue-500"
-                />
-
-                <p className="mb-6 mt-1 text-right text-xs text-slate-400">
-                  {message.length}/500 characters
-                </p>
-
-                {error && (
-                  <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-                    {error}
-                  </div>
-                )}
-
-                <div className="flex flex-col gap-3 sm:flex-row">
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="flex-1 rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {loading ? 'Sending...' : 'Send Request'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate(-1)}
-                    className="rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-700 hover:bg-slate-50"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </>
-          ) : (
-            <div className="py-8 text-center">
-              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-700">
-                ✓
-              </div>
-
-              <h1 className="mb-2 text-2xl font-bold text-slate-900">
-                Request Submitted!
-              </h1>
-
-              <p className="mb-4 text-slate-600">
-                Your connection request to {college.name} was saved successfully.
-              </p>
-
-              <span className="inline-block rounded-full bg-yellow-100 px-4 py-2 text-sm font-semibold text-yellow-700">
-                {connection?.status}
-              </span>
-
-              <p className="mt-3 text-sm text-slate-500">
-                Connection ID: {connection?.id}
-              </p>
-
-              <button
-                onClick={() => navigate('/colleges')}
-                className="mt-7 block w-full rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700"
-              >
-                Back to College Directory
-              </button>
+    <div className="mx-auto max-w-2xl">
+      <Link
+        to={company ? `/tpo/hr-connections/companies/${company.id}` : '/tpo/hr-connections'}
+        className="font-semibold text-blue-700 hover:text-blue-900"
+      >
+        ← Back to company
+      </Link>
+      <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <p className="font-semibold tracking-wide text-blue-600">COLLEGE–HR CONNECTION</p>
+        <h1 className="mt-2 text-2xl font-bold text-slate-900">Send connection request</h1>
+        {!validCompanyId && <p role="alert" className="mt-5 rounded-lg bg-red-50 p-4 text-red-700">Invalid company identifier.</p>}
+        {error && <p role="alert" className="mt-5 rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
+        {validCompanyId && loading ? (
+          <p className="py-8 text-slate-500">Loading company…</p>
+        ) : validCompanyId && company ? (
+          <form onSubmit={submit} className="mt-6 space-y-5">
+            <div className="rounded-lg bg-slate-50 p-4">
+              <p className="font-semibold text-slate-900">{company.companyName}</p>
+              <p className="mt-1 text-sm text-slate-600">{company.industry} · {company.headquarters}, {company.country}</p>
             </div>
-          )}
-
-        </div>
-      </div>
+            <label className="block">
+              <span className="font-medium text-slate-700">Message (optional)</span>
+              <textarea
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+                maxLength={2000}
+                rows={5}
+                placeholder="Introduce your college and the partnership you would like to discuss."
+                className="mt-2 w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
+              />
+              <span className="mt-1 block text-right text-xs text-slate-500">{message.length}/2000</span>
+            </label>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {submitting ? 'Sending…' : 'Send request'}
+            </button>
+          </form>
+        ) : null}
+      </section>
     </div>
   )
 }

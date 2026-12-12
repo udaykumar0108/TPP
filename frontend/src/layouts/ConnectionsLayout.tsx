@@ -1,13 +1,18 @@
 
 import { NavLink, Outlet } from 'react-router-dom'
+import { useAuth } from '../auth/useAuth'
 
 function ConnectionsLayout() {
-  const navItems = [
-    { name: 'College Directory', path: '/colleges' },
-    { name: 'Company Directory', path: '/companies' },
-    { name: 'Sent Requests', path: '/connections/sent' },
-    { name: 'Received Requests', path: '/connections/received' },
-  ]
+  const { user } = useAuth()
+  const navItems = user?.role === 'HR'
+    ? [
+        { name: 'College Directory', path: '/hr/connections' },
+        { name: 'Received Requests', path: '/hr/connections/received' },
+      ]
+    : [
+        { name: 'Company Directory', path: '/tpo/hr-connections' },
+        { name: 'Sent Requests', path: '/tpo/hr-connections/sent' },
+      ]
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -23,12 +28,12 @@ function ConnectionsLayout() {
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) =>
-  `rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-    isActive
-      ? 'bg-blue-600 text-white shadow-sm'
-      : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'
-  }`
-}
+                  `rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                    isActive
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'
+                  }`
+                }
               >
                 {item.name}
               </NavLink>

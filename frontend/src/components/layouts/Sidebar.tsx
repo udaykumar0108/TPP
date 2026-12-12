@@ -8,6 +8,7 @@ const menuItems = [
   { name: 'Student Management', path: '/tpo/students', icon: '🎓', roles: ['TPO'] },
   { name: 'College Jobs & Placements', path: '/tpo/college-jobs', icon: '📊', roles: ['TPO'] },
   { name: 'HR Connections', path: '/tpo/hr-connections', icon: '🤝', roles: ['TPO'] },
+  { name: 'College Connections', path: '/hr/connections', icon: '🤝', roles: ['HR'] },
   { name: 'Events & Workshops', path: '/events', icon: '📅', roles: ['TPO'] },
   { name: 'Career Opportunities', path: '/careers', icon: '💼', roles: ['TPO', 'HR'] },
   { name: 'Notifications', path: '/notifications', icon: '🔔', roles: ['TPO', 'HR', 'Student'] },

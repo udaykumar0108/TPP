@@ -10,6 +10,7 @@ from backend.api.routes import (
     auth,
     colleges,
     companies,
+    connections,
     dashboard,
     events,
     jobs,
@@ -54,6 +55,7 @@ app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(colleges.router)
 app.include_router(companies.router)
+app.include_router(connections.router)
 app.include_router(dashboard.router)
 app.include_router(events.router)
 app.include_router(jobs.router)

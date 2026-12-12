@@ -207,8 +207,24 @@ filesystem permissions and backups; never place uploads under a public static
 directory. College and company verification statuses are reviewed by a
 Platform Admin, with decisions recorded in verification history. Platform
 maintenance mode is currently a stored setting only; it is not yet enforced
-across API requests. CSV import and HR/company connection workflows are not
-implemented.
+across API requests.
+
+College–HR connections use the active `backend.main:app`, the shared SQLAlchemy
+session, and the authenticated user’s verified organization. TPO users browse
+verified companies, send/list/cancel requests, and HR users browse verified
+colleges, view received requests, and accept or reject pending requests.
+Initiator and decision-maker IDs are derived from the access token.
+
+Connection API routes:
+
+- `GET /api/connections/companies` and `GET /api/connections/companies/{company_id}` (TPO)
+- `POST /api/connections`, `GET /api/connections/sent`, and `POST /api/connections/{connection_id}/cancel` (TPO)
+- `GET /api/connections/colleges` and `GET /api/connections/colleges/{college_id}` (HR)
+- `GET /api/connections/received`, `POST /api/connections/{connection_id}/accept`, and `POST /api/connections/{connection_id}/reject` (HR)
+
+The additive `d38a4e91c2f7` migration creates the connection table and its
+organization-scoped indexes. Apply it through the root `alembic.ini` migration
+chain before using these endpoints.
 
 Integration tests require a **dedicated PostgreSQL test database**. Create a
 separate database (for example, `CREATE DATABASE tpp_test OWNER tpp_user;`);

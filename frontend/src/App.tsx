@@ -30,6 +30,13 @@ import { AuthProvider } from './auth/AuthContext'
 import { useAuth } from './auth/useAuth'
 import Register from './pages/Register'
 import StudentEvents from './pages/student/StudentEvents'
+import CollegeDirectory from './modules/connections/pages/CollegeDirectory'
+import CompanyDirectory from './modules/connections/pages/CompanyDirectory'
+import CollegeDetails from './modules/connections/pages/CollegeDetails'
+import CompanyDetails from './modules/connections/pages/CompanyDetails'
+import SendConnectionRequest from './modules/connections/pages/SendConnectionRequest'
+import SentRequests from './modules/connections/pages/SentRequests'
+import ReceivedRequests from './modules/connections/pages/ReceivedRequests'
 
 // Displays a temporary page for modules that have not been implemented yet.
 function ModulePlaceholder({ title, description = 'This module will be developed in the next steps.' }: { title: string; description?: string }) {
@@ -72,10 +79,13 @@ function App() {
           <Route path="/admin/settings" element={<ProtectedRoute roles={['PlatformAdmin']}><AdminSettings /></ProtectedRoute>} />
           <Route path="/tpo/placement-team" element={<ProtectedRoute roles={['TPO']}><PlacementTeam /></ProtectedRoute>} />
           <Route path="/tpo/college-jobs" element={<ProtectedRoute roles={['TPO']}><CollegeJobsAndPlacements /></ProtectedRoute>} />
-          <Route
-            path="/tpo/hr-connections"
-            element={<ProtectedRoute roles={['TPO']}><ModulePlaceholder title="HR Connections" description="This workflow needs HR/company registration, verified company profiles, and a connection-request API. Those backend modules are not present, so no fake connection actions are offered." /></ProtectedRoute>}
-          />
+          <Route path="/tpo/hr-connections" element={<ProtectedRoute roles={['TPO']}><CompanyDirectory /></ProtectedRoute>} />
+          <Route path="/tpo/hr-connections/companies/:companyId" element={<ProtectedRoute roles={['TPO']}><CompanyDetails /></ProtectedRoute>} />
+          <Route path="/tpo/hr-connections/companies/:companyId/request" element={<ProtectedRoute roles={['TPO']}><SendConnectionRequest /></ProtectedRoute>} />
+          <Route path="/tpo/hr-connections/sent" element={<ProtectedRoute roles={['TPO']}><SentRequests /></ProtectedRoute>} />
+          <Route path="/hr/connections" element={<ProtectedRoute roles={['HR']}><CollegeDirectory /></ProtectedRoute>} />
+          <Route path="/hr/connections/colleges/:collegeId" element={<ProtectedRoute roles={['HR']}><CollegeDetails /></ProtectedRoute>} />
+          <Route path="/hr/connections/received" element={<ProtectedRoute roles={['HR']}><ReceivedRequests /></ProtectedRoute>} />
 
           <Route
             path="/tpo/college"

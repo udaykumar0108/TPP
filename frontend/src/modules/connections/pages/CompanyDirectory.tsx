@@ -1,310 +1,166 @@
-
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-
-interface Company {
-  id: number
-  name: string
-  industry: string
-  location: string
-  description: string
-  status: string
-}
-
-interface ConnectionRequest {
-  id: number
-  organizationName: string
-  organizationType: string
-  location: string
-  collegeName: string
-  status: 'Pending' | 'Accepted' | 'Rejected' | 'Cancelled'
-  requestDate: string
-}
-
-const companies: Company[] = [
-  {
-    id: 1,
-    name: 'ABC Technologies',
-    industry: 'Information Technology',
-    location: 'Hyderabad, Telangana',
-    description: 'Software development and IT services company.',
-    status: 'Verified',
-  },
-  {
-    id: 2,
-    name: 'Tech Solutions India',
-    industry: 'Software Development',
-    location: 'Bangalore, Karnataka',
-    description: 'Provides software engineering and digital solutions.',
-    status: 'Verified',
-  },
-  {
-    id: 3,
-    name: 'Innovate Systems',
-    industry: 'Artificial Intelligence',
-    location: 'Warangal, Telangana',
-    description: 'Works on AI, machine learning and technology solutions.',
-    status: 'Verified',
-  },
-  {
-    id: 4,
-    name: 'Global Digital Services',
-    industry: 'Digital Services',
-    location: 'Chennai, Tamil Nadu',
-    description: 'Offers digital transformation and consulting services.',
-    status: 'Verified',
-  },
-]
+import { Link } from 'react-router-dom'
+import { apiFetch } from '../../../services/api'
+import type { ConnectionCompany, ConnectionRequest } from '../types'
 
 function CompanyDirectory() {
-  const navigate = useNavigate()
-
+  const [companies, setCompanies] = useState<ConnectionCompany[]>([])
+  const [requests, setRequests] = useState<ConnectionRequest[]>([])
   const [search, setSearch] = useState('')
-  const [locationFilter, setLocationFilter] = useState('All')
-  const [connectedCompanies, setConnectedCompanies] = useState<
-    ConnectionRequest[]
-  >([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  // Load accepted connection requests
+  const load = async (signal?: AbortSignal) => {
+    try {
+      const [companyData, requestData] = await Promise.all([
+        apiFetch<ConnectionCompany[]>('/api/connections/companies', { signal }),
+        apiFetch<ConnectionRequest[]>('/api/connections/sent', { signal }),
+      ])
+      if (signal?.aborted) return
+      setCompanies(companyData)
+      setRequests(requestData)
+      setError('')
+    } catch (loadError) {
+      if (signal?.aborted) return
+      setError(loadError instanceof Error ? loadError.message : 'Unable to load companies.')
+    } finally {
+      if (!signal?.aborted) setLoading(false)
+    }
+  }
+
   useEffect(() => {
-    const loadConnectedCompanies = () => {
-      try {
-        const savedRequests = localStorage.getItem('connectionRequests')
-
-        if (savedRequests) {
-          const parsedRequests: ConnectionRequest[] =
-            JSON.parse(savedRequests)
-
-          const acceptedRequests = parsedRequests.filter(
-            (request) =>
-              request.status === 'Accepted' &&
-              request.organizationName,
-          )
-
-          setConnectedCompanies(acceptedRequests)
-        } else {
-          setConnectedCompanies([])
-        }
-      } catch {
-        setConnectedCompanies([])
-      }
-    }
-
-    loadConnectedCompanies()
-
-    window.addEventListener('storage', loadConnectedCompanies)
-
-    return () => {
-      window.removeEventListener('storage', loadConnectedCompanies)
-    }
+    const controller = new AbortController()
+    Promise.all([
+      apiFetch<ConnectionCompany[]>('/api/connections/companies', { signal: controller.signal }),
+      apiFetch<ConnectionRequest[]>('/api/connections/sent', { signal: controller.signal }),
+    ]).then(([companyData, requestData]) => {
+      if (controller.signal.aborted) return
+      setCompanies(companyData)
+      setRequests(requestData)
+      setError('')
+      setLoading(false)
+    }).catch((loadError: unknown) => {
+      if (controller.signal.aborted) return
+      setError(loadError instanceof Error ? loadError.message : 'Unable to load companies.')
+      setLoading(false)
+    })
+    return () => controller.abort()
   }, [])
 
-  const locations = [
-    'All',
-    ...new Set(companies.map((company) => company.location)),
-  ]
-
   const filteredCompanies = useMemo(() => {
-    return companies.filter((company) => {
-      const matchesSearch =
-        company.name.toLowerCase().includes(search.toLowerCase()) ||
-        company.industry.toLowerCase().includes(search.toLowerCase())
+    const term = search.trim().toLowerCase()
+    if (!term) return companies
+    return companies.filter((company) =>
+      [
+        company.companyName,
+        company.industry,
+        company.headquarters,
+        company.country,
+      ].some((value) => value.toLowerCase().includes(term)),
+    )
+  }, [companies, search])
 
-      const matchesLocation =
-        locationFilter === 'All' ||
-        company.location === locationFilter
-
-      return matchesSearch && matchesLocation
-    })
-  }, [search, locationFilter])
+  const connectedCompanies = requests.filter((request) => request.status === 'ACCEPTED')
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-8">
-      <div className="mx-auto max-w-7xl">
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="font-semibold tracking-wide text-blue-600">COLLEGE–HR CONNECTION</p>
+          <h1 className="mt-2 text-3xl font-bold text-slate-900">Company Directory</h1>
+          <p className="mt-2 text-slate-500">Browse verified companies and start a connection.</p>
+        </div>
+        <Link
+          to="/tpo/hr-connections/sent"
+          className="rounded-lg border border-blue-600 px-4 py-2 font-semibold text-blue-700 hover:bg-blue-50"
+        >
+          View sent requests
+        </Link>
+      </header>
 
-        <p className="font-semibold tracking-wide text-blue-600">
-          COLLEGE–HR CONNECTION
-        </p>
+      {error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
 
-        <h1 className="mt-2 text-3xl font-bold text-slate-900">
-          Company Directory
-        </h1>
-
-        <p className="mt-2 text-slate-500">
-          Discover companies and explore industry connections.
-        </p>
-
-        {/* Connected Companies */}
-        <section className="mt-8">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900">
-                Connected Companies
-              </h2>
-
-              <p className="mt-1 text-sm text-slate-500">
-                Organizations whose connection requests have been accepted.
-              </p>
-            </div>
-
-            <span className="w-fit rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-700">
-              {connectedCompanies.length} Connected
-            </span>
+      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">Connected companies</h2>
+            <p className="mt-1 text-sm text-slate-500">Requests accepted by HR.</p>
           </div>
+          <span className="rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-700">
+            {connectedCompanies.length} connected
+          </span>
+        </div>
+        {connectedCompanies.length > 0 ? (
+          <ul className="mt-4 flex flex-wrap gap-3">
+            {connectedCompanies.map((request) => (
+              <li key={request.id} className="rounded-lg border border-green-200 px-4 py-3">
+                <p className="font-semibold text-slate-800">{request.company.companyName}</p>
+                <p className="text-sm text-slate-500">{request.company.industry}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-sm text-slate-500">Accepted company connections will appear here.</p>
+        )}
+      </section>
 
-          {connectedCompanies.length === 0 ? (
-            <div className="mt-5 rounded-xl border border-slate-200 bg-white p-8 text-center">
-              <h3 className="font-semibold text-slate-800">
-                No connected companies yet
-              </h3>
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900">Explore companies</h2>
+            <p className="mt-1 text-slate-500">Only verified company profiles are listed.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true)
+              void load()
+            }}
+            disabled={loading}
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-white disabled:opacity-50"
+          >
+            Refresh
+          </button>
+        </div>
+        <label className="mt-5 block">
+          <span className="sr-only">Search companies</span>
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search company, industry, or location"
+            className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none focus:border-blue-500"
+          />
+        </label>
 
-              <p className="mt-2 text-sm text-slate-500">
-                Companies will appear here after you accept their connection requests.
-              </p>
-            </div>
-          ) : (
-            <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {connectedCompanies.map((request) => (
-                <div
-                  key={request.id}
-                  className="rounded-xl border border-green-200 bg-white p-6 shadow-sm"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="text-lg font-bold text-slate-900">
-                      {request.organizationName}
-                    </h3>
-
-                    <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
-                      Connected
-                    </span>
-                  </div>
-
-                  <p className="mt-3 text-sm text-slate-600">
-                    {request.organizationType || 'Organization'}
-                  </p>
-
-                  <p className="mt-2 text-sm text-slate-500">
-                    📍 {request.location || 'Location not available'}
-                  </p>
-
-                  <div className="mt-4 border-t border-slate-100 pt-4">
-                    <p className="text-xs text-slate-400">
-                      Connected College
-                    </p>
-
-                    <p className="mt-1 font-medium text-slate-800">
-                      {request.collegeName}
-                    </p>
-
-                    <p className="mt-3 text-xs text-slate-400">
-                      Request Date: {request.requestDate}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Company Directory */}
-        <section className="mt-12">
-          <h2 className="text-2xl font-bold text-slate-900">
-            Explore Companies
-          </h2>
-
-          <p className="mt-2 text-slate-500">
-            Browse available verified companies.
+        {loading ? (
+          <p className="mt-8 text-center text-slate-500">Loading verified companies…</p>
+        ) : filteredCompanies.length === 0 ? (
+          <p className="mt-6 rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500">
+            No verified companies match your search.
           </p>
-
-          {/* Search and Location Filter */}
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
-            <input
-              type="text"
-              placeholder="Search company or industry..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none focus:border-blue-500"
-            />
-
-            <select
-              value={locationFilter}
-              onChange={(event) =>
-                setLocationFilter(event.target.value)
-              }
-              className="rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none focus:border-blue-500"
-            >
-              {locations.map((location) => (
-                <option key={location} value={location}>
-                  {location === 'All' ? 'All Locations' : location}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="mt-6">
-            <p className="text-sm font-medium text-slate-600">
-              {filteredCompanies.length} companies found
-            </p>
-          </div>
-
-          {filteredCompanies.length === 0 ? (
-            <div className="mt-6 rounded-xl border bg-white p-10 text-center">
-              <h3 className="text-lg font-semibold text-slate-800">
-                No companies found
-              </h3>
-
-              <p className="mt-2 text-slate-500">
-                Try another search term or location.
-              </p>
-            </div>
-          ) : (
-            <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredCompanies.map((company) => (
-                <div
-                  key={company.id}
-                  className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="text-xl font-bold text-slate-900">
-                        {company.name}
-                      </h3>
-
-                      <p className="mt-2 text-sm text-blue-600">
-                        {company.industry}
-                      </p>
-                    </div>
-
-                    <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
-                      {company.status}
-                    </span>
-                  </div>
-
-                  <p className="mt-4 text-sm text-slate-500">
-                    📍 {company.location}
-                  </p>
-
-                  <p className="mt-3 min-h-12 text-sm leading-6 text-slate-600">
-                    {company.description}
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate('/companies/details', {
-                        state: company,
-                      })
-                    }
-                    className="mt-5 w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700"
-                  >
-                    View Details
-                  </button>
+        ) : (
+          <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {filteredCompanies.map((company) => (
+              <article key={company.id} className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="text-lg font-bold text-slate-900">{company.companyName}</h3>
+                  <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                    {company.status}
+                  </span>
                 </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
+                <p className="mt-2 text-sm font-medium text-blue-700">{company.industry}</p>
+                <p className="mt-3 text-sm text-slate-600">{company.headquarters}, {company.country}</p>
+                <Link
+                  to={`/tpo/hr-connections/companies/${company.id}`}
+                  className="mt-5 inline-flex rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700"
+                >
+                  View details
+                </Link>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   )
 }
