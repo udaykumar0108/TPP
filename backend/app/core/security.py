@@ -1,57 +1,58 @@
 
-import os
 from datetime import datetime, timedelta, timezone
 
-from dotenv import load_dotenv
-from jose import jwt
-from passlib.context import CryptContext
+import jwt
 
-load_dotenv()
+from pwdlib import PasswordHash
 
-# JWT configuration
-SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+from app.core.config import settings
 
-if not SECRET_KEY:
-    raise RuntimeError("JWT_SECRET_KEY is missing from .env")
 
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
-
-# Password hashing
-pwd_context = CryptContext(
-    schemes=["bcrypt"],
-    deprecated="auto"
-)
+password_hash = PasswordHash.recommended()
 
 
 def hash_password(password: str) -> str:
-    return pwd_context.hash(password)
+    return password_hash.hash(password)
 
 
 def verify_password(
     plain_password: str,
     hashed_password: str
 ) -> bool:
-    return pwd_context.verify(
+    return password_hash.verify(
         plain_password,
         hashed_password
     )
 
 
-# JWT token generation
-def create_access_token(data: dict) -> str:
-    to_encode = data.copy()
+def create_access_token(
+    user_id: int,
+    role: str,
+    token_version: int = 0
+) -> str:
 
     expire = datetime.now(timezone.utc) + timedelta(
-        minutes=ACCESS_TOKEN_EXPIRE_MINUTES
+        minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
     )
 
-    to_encode.update({"exp": expire})
+    payload = {
+        "sub": str(user_id),
+        "role": role,
+        "token_version": token_version,
+        "exp": expire
+    }
 
-    encoded_jwt = jwt.encode(
-        to_encode,
-        SECRET_KEY,
-        algorithm=ALGORITHM
+    return jwt.encode(
+        payload,
+        settings.SECRET_KEY,
+        algorithm=settings.ALGORITHM
     )
 
-    return encoded_jwt
+
+def decode_access_token(token: str):
+
+    return jwt.decode(
+        token,
+        settings.SECRET_KEY,
+        algorithms=[settings.ALGORITHM]
+    )
