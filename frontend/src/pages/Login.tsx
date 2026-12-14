@@ -34,8 +34,11 @@ function Login() {
 
       if (session.user.role === 'PlatformAdmin') {
         window.location.replace('/admin')
-      } else if (session.user.role === 'HR') {
-        window.location.replace('/dashboard')
+      } else if (
+        session.user.role === 'HR' &&
+        session.user.accountStatus === 'PendingVerification'
+      ) {
+        window.location.replace('/hr/company-verification')
       } else {
         window.location.replace('/dashboard')
       }

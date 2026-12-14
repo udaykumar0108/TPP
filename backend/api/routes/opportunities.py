@@ -565,6 +565,15 @@ def list_tpo_placements(
         404: {"description": "Job does not exist."},
     },
 )
+@router.get(
+    "/api/jobs/{job_id}/applicants",
+    response_model=list[JobApplicationRead],
+    summary="List applicants for a job managed by this TPO or HR account",
+    responses={
+        403: {"description": "The job is outside the caller's management scope."},
+        404: {"description": "Job does not exist."},
+    },
+)
 def list_job_applications(
     job_id: int,
     response: Response,

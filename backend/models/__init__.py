@@ -3,6 +3,7 @@
 from backend.models.event import Event
 from backend.models.job import Job
 from backend.models.college import College
+from backend.models.connection import Connection
 from backend.models.opportunity import (
     JobApplication,
     JobApplicationStatusHistory,
@@ -21,19 +22,34 @@ from backend.models.student import Student
 from backend.models.user import User
 from backend.models.modules import EventRegistration, Notification, Participation
 from backend.models.interview import Interview
+from backend.models.live_project import (
+    LiveProject,
+    ProjectApplication,
+    ProjectDeliverable,
+    ProjectProgressUpdate,
+    ProjectTask,
+    ProjectTeamMember,
+)
 
 __all__ = [
     "College",
     "Company",
+    "Connection",
     "EmailVerificationToken",
     "Event",
     "Job",
     "JobApplication",
     "JobApplicationStatusHistory",
+    "LiveProject",
     "OrganizationVerificationHistory",
     "PasswordResetToken",
     "PlatformSetting",
     "PlacementTeamMember",
+    "ProjectApplication",
+    "ProjectDeliverable",
+    "ProjectProgressUpdate",
+    "ProjectTask",
+    "ProjectTeamMember",
     "SavedOpportunity",
     "RefreshToken",
     "Student",

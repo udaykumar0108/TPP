@@ -79,6 +79,9 @@ class JobFields(APIModel):
     recruitment_type: Literal["Campus", "Off-campus", "Both"] = "Both"
     is_walk_in: bool = False
     application_url: str | None = None
+    degree: str | None = None
+    recruitment_stages: list[str] = Field(default_factory=list)
+    contact_information: str | None = None
 
 
 class JobCreate(APIModel):
@@ -107,6 +110,9 @@ class JobCreate(APIModel):
     recruitment_type: Literal["Campus", "Off-campus", "Both"] = "Both"
     is_walk_in: bool = False
     application_url: str | None = Field(default=None, max_length=2048)
+    degree: str | None = Field(default=None, max_length=150)
+    recruitment_stages: list[str] = Field(default_factory=list, max_length=25)
+    contact_information: str | None = Field(default=None, max_length=255)
     target_college_ids: list[int] = Field(default_factory=list, max_length=200)
 
     @field_validator("salary_currency")
@@ -119,7 +125,7 @@ class JobCreate(APIModel):
             raise ValueError("Salary currency must be a three-letter currency code.")
         return currency
 
-    @field_validator("required_skills", "required_branches", "graduation_years")
+    @field_validator("required_skills", "required_branches", "graduation_years", "recruitment_stages")
     @classmethod
     def normalize_string_lists(cls, values: list[str]) -> list[str]:
         return list(dict.fromkeys(value.strip() for value in values if value.strip()))
@@ -183,12 +189,16 @@ class JobPatch(APIModel):
     recruitment_type: Literal["Campus", "Off-campus", "Both"] | None = None
     is_walk_in: bool | None = None
     application_url: str | None = Field(default=None, max_length=2048)
+    degree: str | None = Field(default=None, max_length=150)
+    recruitment_stages: list[str] | None = Field(default=None, max_length=25)
+    contact_information: str | None = Field(default=None, max_length=255)
     target_college_ids: list[int] | None = Field(default=None, max_length=200)
 
 
 class JobRead(JobFields):
     id: int
     college_id: int | None
+    recruiter_id: int | None = None
     created_at: datetime
     target_college_ids: list[int] = Field(default_factory=list)
 
@@ -668,3 +678,315 @@ class InterviewRead(APIModel):
     interviewer: str | None
     notes: str | None
     status: Literal["SCHEDULED", "RESCHEDULED", "COMPLETED", "CANCELLED"]
+
+
+ConnectionStatus = Literal["PENDING", "ACCEPTED", "REJECTED", "CANCELLED", "INACTIVE"]
+
+
+class ConnectionCreate(APIModel):
+    college_id: int = Field(gt=0)
+    message: str | None = Field(default=None, max_length=2000)
+
+
+class ConnectionDecision(APIModel):
+    message: str | None = Field(default=None, max_length=2000)
+
+
+class OrganizationCollegeRead(APIModel):
+    id: int
+    college_name: str
+    college_code: str | None = None
+    institution_email: str | None = None
+    website: str | None = None
+    college_type: str | None = None
+    university: str | None = None
+    address: str | None = None
+    city: str | None = None
+    state: str | None = None
+    departments: str | None = None
+    graduation_years: str | None = None
+    placement_contact: str | None = None
+    placement_email: str | None = None
+    placement_phone: str | None = None
+    organization_verification_status: str
+    connection_id: int | None = None
+    connection_status: ConnectionStatus | None = None
+
+
+class OrganizationCompanyRead(APIModel):
+    id: int
+    company_name: str
+    website: str
+    industry: str
+    recruitment_email: EmailStr
+    company_size: str | None = None
+    headquarters: str
+    country: str
+    status: str
+    connection_id: int | None = None
+    connection_status: ConnectionStatus | None = None
+
+
+class ConnectionRead(APIModel):
+    id: int
+    company_id: int
+    college_id: int
+    initiated_by_user_id: int
+    initiated_by_name: str | None = None
+    decision_by_user_id: int | None = None
+    decision_by_name: str | None = None
+    message: str | None = None
+    decision_notes: str | None = None
+    status: ConnectionStatus
+    requested_at: datetime
+    decided_at: datetime | None = None
+    cancelled_at: datetime | None = None
+    created_at: datetime
+    updated_at: datetime
+    company_name: str
+    company_industry: str
+    company_headquarters: str
+    company_country: str
+    company_website: str
+    company_recruitment_email: str
+    company_size: str | None = None
+    company_status: str
+    college_name: str
+    college_city: str | None = None
+    college_state: str | None = None
+    college_type: str | None = None
+    college_university: str | None = None
+    college_website: str | None = None
+    college_departments: str | None = None
+    college_graduation_years: str | None = None
+    college_placement_contact: str | None = None
+    college_placement_email: str | None = None
+    college_placement_phone: str | None = None
+    college_verification_status: str
+
+
+LiveProjectStatus = Literal["Draft", "Published", "In Progress", "Completed", "Archived"]
+ProjectApplicationStatus = Literal["Pending", "Selected", "Rejected", "Withdrawn"]
+ProjectTaskStatus = Literal["To Do", "In Progress", "In Review", "Done"]
+ProjectTaskPriority = Literal["Low", "Medium", "High"]
+ProjectDeliverableStatus = Literal["Submitted", "Approved", "Changes Requested", "Rejected"]
+
+
+class LiveProjectCreate(APIModel):
+    title: str = Field(min_length=2, max_length=200)
+    client_name: str = Field(min_length=2, max_length=150)
+    domain: str = Field(min_length=2, max_length=120)
+    business_description: str = Field(min_length=1)
+    scope: str = Field(min_length=1)
+    deliverables_summary: str = Field(min_length=1)
+    technologies: list[str] = Field(default_factory=list, max_length=50)
+    duration: str = Field(min_length=1, max_length=80)
+    team_size: int = Field(default=4, ge=1, le=50)
+    required_roles: list[str] = Field(default_factory=list, max_length=30)
+    mentor_name: str | None = Field(default=None, max_length=150)
+    mentor_email: EmailStr | None = None
+    deadline: date | None = None
+    status: LiveProjectStatus = "Draft"
+
+    @field_validator("mentor_email", mode="before")
+    @classmethod
+    def empty_mentor_email(cls, value: object) -> object:
+        return None if value == "" else value
+
+    @field_validator("technologies", "required_roles")
+    @classmethod
+    def clean_string_lists(cls, values: list[str]) -> list[str]:
+        return list(dict.fromkeys(v.strip() for v in values if v.strip()))
+
+
+class LiveProjectUpdate(APIModel):
+    title: str | None = Field(default=None, min_length=2, max_length=200)
+    client_name: str | None = Field(default=None, min_length=2, max_length=150)
+    domain: str | None = Field(default=None, min_length=2, max_length=120)
+    business_description: str | None = Field(default=None, min_length=1)
+    scope: str | None = Field(default=None, min_length=1)
+    deliverables_summary: str | None = Field(default=None, min_length=1)
+    technologies: list[str] | None = Field(default=None, max_length=50)
+    duration: str | None = Field(default=None, min_length=1, max_length=80)
+    team_size: int | None = Field(default=None, ge=1, le=50)
+    required_roles: list[str] | None = Field(default=None, max_length=30)
+    mentor_name: str | None = Field(default=None, max_length=150)
+    mentor_email: EmailStr | None = None
+    deadline: date | None = None
+    status: LiveProjectStatus | None = None
+    completion_percentage: int | None = Field(default=None, ge=0, le=100)
+
+    @field_validator("mentor_email", mode="before")
+    @classmethod
+    def empty_mentor_email(cls, value: object) -> object:
+        return None if value == "" else value
+
+
+class LiveProjectRead(APIModel):
+    id: int
+    title: str
+    client_name: str
+    domain: str
+    business_description: str
+    scope: str
+    deliverables_summary: str
+    technologies: list[str] = Field(default_factory=list)
+    duration: str
+    team_size: int
+    required_roles: list[str] = Field(default_factory=list)
+    mentor_name: str | None = None
+    mentor_email: str | None = None
+    company_id: int | None = None
+    college_id: int | None = None
+    owner_user_id: int
+    owner_name: str | None = None
+    status: LiveProjectStatus
+    completion_percentage: int
+    deadline: date | None = None
+    created_at: datetime
+    updated_at: datetime
+    application_count: int = 0
+    team_count: int = 0
+    my_application_status: ProjectApplicationStatus | None = None
+    is_team_member: bool = False
+    can_manage: bool = False
+
+
+class ProjectApplicationCreate(APIModel):
+    preferred_role: str | None = Field(default=None, max_length=100)
+    statement: str | None = Field(default=None, max_length=2000)
+
+
+class ProjectApplicationRead(APIModel):
+    id: int
+    project_id: int
+    student_id: int
+    student_user_id: int
+    student_name: str
+    student_email: str
+    department: str
+    graduation_year: str
+    cgpa: str | None = None
+    skills: str | None = None
+    preferred_role: str | None = None
+    statement: str | None = None
+    status: ProjectApplicationStatus
+    applied_at: datetime
+    reviewed_at: datetime | None = None
+
+
+class ProjectTeamSelectionItem(APIModel):
+    student_id: int = Field(gt=0)
+    role_title: str = Field(min_length=1, max_length=100)
+
+
+class ProjectTeamSelectionRequest(APIModel):
+    members: list[ProjectTeamSelectionItem] = Field(min_length=1, max_length=50)
+
+
+class ProjectTeamMemberRead(APIModel):
+    id: int
+    project_id: int
+    student_id: int
+    student_user_id: int
+    student_name: str
+    student_email: str
+    department: str
+    graduation_year: str
+    role_title: str
+    joined_at: datetime
+
+
+class ProjectTaskCreate(APIModel):
+    project_id: int = Field(gt=0)
+    title: str = Field(min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=4000)
+    assigned_to_student_id: int | None = Field(default=None, gt=0)
+    priority: ProjectTaskPriority = "Medium"
+    due_date: date | None = None
+
+
+class ProjectTaskUpdate(APIModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=4000)
+    assigned_to_student_id: int | None = Field(default=None, gt=0)
+    status: ProjectTaskStatus | None = None
+    priority: ProjectTaskPriority | None = None
+    due_date: date | None = None
+
+
+class ProjectTaskRead(APIModel):
+    id: int
+    project_id: int
+    title: str
+    description: str | None = None
+    assigned_to_student_id: int | None = None
+    assignee_name: str | None = None
+    status: ProjectTaskStatus
+    priority: ProjectTaskPriority
+    due_date: date | None = None
+    created_by_user_id: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class ProjectProgressCreate(APIModel):
+    project_id: int = Field(gt=0)
+    summary: str = Field(min_length=1, max_length=4000)
+    completion_percentage: int = Field(ge=0, le=100)
+    blockers: str | None = Field(default=None, max_length=2000)
+
+
+class ProjectProgressRead(APIModel):
+    id: int
+    project_id: int
+    author_user_id: int
+    author_name: str
+    summary: str
+    completion_percentage: int
+    blockers: str | None = None
+    created_at: datetime
+
+
+class ProjectDeliverableCreate(APIModel):
+    project_id: int = Field(gt=0)
+    title: str = Field(min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=4000)
+    submission_url: str = Field(min_length=1, max_length=2048)
+
+    @field_validator("submission_url")
+    @classmethod
+    def validate_submission_url(cls, value: str) -> str:
+        parsed = urlsplit(value)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("Submission URL must be an absolute HTTP or HTTPS URL.")
+        return value
+
+
+class ProjectDeliverableReview(APIModel):
+    status: Literal["Approved", "Changes Requested", "Rejected"]
+    feedback: str | None = Field(default=None, max_length=4000)
+
+
+class ProjectDeliverableRead(APIModel):
+    id: int
+    project_id: int
+    submitted_by_user_id: int
+    submitted_by_name: str
+    title: str
+    description: str | None = None
+    submission_url: str
+    status: ProjectDeliverableStatus
+    feedback: str | None = None
+    reviewed_by_user_id: int | None = None
+    reviewed_by_name: str | None = None
+    submitted_at: datetime
+    reviewed_at: datetime | None = None
+
+
+class ProjectWorkspaceRead(APIModel):
+    project: LiveProjectRead
+    team: list[ProjectTeamMemberRead]
+    tasks: list[ProjectTaskRead]
+    progress_updates: list[ProjectProgressRead]
+    deliverables: list[ProjectDeliverableRead]

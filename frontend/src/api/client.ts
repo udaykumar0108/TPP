@@ -96,6 +96,7 @@ export function clearAuthSession(): void {
   try {
     window.localStorage.removeItem(SESSION_KEY)
     window.sessionStorage.removeItem(SESSION_KEY)
+    window.sessionStorage.removeItem('tpp-auth-session')
   } catch {
     // Storage may be unavailable in restricted browser contexts.
   }
