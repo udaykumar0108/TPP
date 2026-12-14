@@ -1,8 +1,9 @@
 from datetime import date
 from decimal import Decimal, InvalidOperation
+import re
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response, status
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Query as SQLQuery
@@ -13,7 +14,8 @@ from backend.api.dependencies import (
     require_college_access,
     require_roles,
 )
-from backend.models import College, Job, Student, User
+from backend.api.routes.notifications import create_notification
+from backend.models import College, Job, Notification, Student, User
 from backend.schemas import JobCreate, JobPatch, JobRead, JobStatus
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
@@ -405,12 +407,28 @@ def create_job(
     job = Job(
         **values,
         college_id=user.college_id if user.role == "TPO" else None,
+        recruiter_id=user.id,
         target_colleges=targets,
     )
     db.add(job)
     db.commit()
     db.refresh(job)
     return _job_response(job)
+
+
+def _disclosed_salary_matches(salary_text: str | None, min_salary: float | None) -> bool:
+    if min_salary is None:
+        return True
+    if not salary_text:
+        return False
+    match = re.search(r"\d+(?:,\d+)*(?:\.\d+)?", salary_text)
+    if not match:
+        return False
+    try:
+        numeric = float(match.group(0).replace(",", ""))
+    except ValueError:
+        return False
+    return numeric >= min_salary
 
 
 @router.get(
@@ -439,6 +457,7 @@ def list_active_jobs(
     experience_level: Literal["Any", "Fresher", "Experienced"] | None = Query(default=None, alias="experienceLevel"),
     recruitment_type: Literal["Campus", "Off-campus", "Both"] | None = Query(default=None, alias="recruitmentType"),
     walk_in: bool | None = Query(default=None, alias="walkIn"),
+    min_salary: float | None = Query(default=None, alias="minSalary", ge=0),
     page: int | None = Query(default=None, ge=1),
     page_size: int | None = Query(default=None, alias="pageSize", ge=1, le=100),
     sort_by: JobSort = Query(default="createdAt", alias="sortBy"),
@@ -473,6 +492,17 @@ def list_active_jobs(
             job
             for job in _sort_job_query(jobs, sort_by, sort_order).all()
             if _student_can_view_job(job, user, student)
+            and _disclosed_salary_matches(job.salary, min_salary)
+        ]
+        total = len(records)
+        if paginated:
+            start = (effective_page - 1) * effective_page_size
+            records = records[start : start + effective_page_size]
+    elif min_salary is not None:
+        records = [
+            job
+            for job in _sort_job_query(jobs, sort_by, sort_order).all()
+            if _disclosed_salary_matches(job.salary, min_salary)
         ]
         total = len(records)
         if paginated:
@@ -756,3 +786,66 @@ def delete_job(
             status_code=409,
             detail="Job cannot be deleted while applications reference it",
         ) from None
+
+
+@router.post(
+    "/{job_id}/announce",
+    summary="Announce a visible active job to students in the TPO's college",
+)
+def announce_job_to_students(
+    job_id: int,
+    payload: dict | None = Body(default=None),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("TPO")),
+) -> dict[str, object]:
+    if user.college_id is None:
+        raise HTTPException(status_code=403, detail="TPO account has no assigned college")
+    job = _visible_job_query(db, user).filter(Job.id == job_id).first()
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if _effective_status(job) != "Active":
+        raise HTTPException(status_code=422, detail="Only active jobs can be announced to students")
+
+    students = (
+        db.query(User)
+        .filter(
+            User.college_id == user.college_id,
+            User.role == "Student",
+            User.is_active.is_(True),
+        )
+        .all()
+    )
+    existing_recipients = {
+        row[0]
+        for row in db.query(Notification.recipient_user_id)
+        .filter(
+            Notification.linked_type == "job",
+            Notification.linked_id == job.id,
+        )
+        .all()
+    }
+    custom_message = str(payload.get("message", "")).strip() if isinstance(payload, dict) else ""
+    body_text = (
+        custom_message
+        or f"New opportunity: {job.title} at {job.company}. Apply before {job.deadline or 'the deadline'}."
+    )
+    notified = 0
+    for student_user in students:
+        if student_user.id in existing_recipients:
+            continue
+        create_notification(
+            db,
+            recipient_user_id=student_user.id,
+            title=f"Job opportunity: {job.title}",
+            message=body_text,
+            notification_type="job",
+            linked_type="job",
+            linked_id=job.id,
+        )
+        notified += 1
+    db.commit()
+    return {
+        "jobId": job.id,
+        "notifiedCount": notified,
+        "alreadyAnnounced": len(students) > 0 and notified == 0,
+    }

@@ -10,6 +10,7 @@ const menuItems = [
   { name: 'HR Connections', path: '/tpo/hr-connections', icon: '🤝', roles: ['TPO'] },
   { name: 'Events & Workshops', path: '/events', icon: '📅', roles: ['TPO'] },
   { name: 'Career Opportunities', path: '/careers', icon: '💼', roles: ['TPO', 'HR'] },
+  { name: 'Live Industry Projects', path: '/live-projects', icon: '🚀', roles: ['TPO', 'HR', 'Student'] },
   { name: 'Notifications', path: '/notifications', icon: '🔔', roles: ['TPO', 'HR', 'Student'] },
   { name: 'Student Job Opportunities', path: '/student/jobs', icon: '💼', roles: ['Student'] },
   { name: 'College Events', path: '/student/events', icon: '📅', roles: ['Student'] },

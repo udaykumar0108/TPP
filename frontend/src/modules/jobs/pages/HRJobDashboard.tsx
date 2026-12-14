@@ -1,345 +1,219 @@
-
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../../auth/useAuth'
+import {
+  formatJobDate,
+  formatJobStatusLabel,
+  jobStatusBadgeClass,
+  listJobs,
+  type JobRecord,
+  type JobStatus,
+} from '../../../services/jobsApi'
 
-type JobStatus = 'Published' | 'Draft' | 'Closed' | 'Expired' | 'Archived'
 type FilterStatus = 'All' | JobStatus
 
-type ApiJob = {
-  id: number
-  title: string
-  description: string
-  category: string
-  employment_type: string
-  work_mode: string
-  location: string
-  required_skills: string[]
-  salary_min: string
-  salary_max: string
-  currency: string
-  application_deadline: string
-  company_id: number
-company_name: string | null
-recruiter_id: number
-  status: string
-  created_at: string
-  updated_at: string
-}
-
-type Job = {
-  id: number
-  title: string
-  companyName: string
-  location: string
-  status: JobStatus
-  createdDate: string
-}
-
-function getDisplayStatus(status?: string): JobStatus {
-  const normalized = String(status || '').toUpperCase()
-
-  if (normalized === 'OPEN' || normalized === 'PUBLISHED') {
-    return 'Published'
-  }
-
-  if (normalized === 'DRAFT') return 'Draft'
-  if (normalized === 'CLOSED') return 'Closed'
-  if (normalized === 'EXPIRED') return 'Expired'
-
-  return 'Archived'
-}
-
-const HRJobDashboard = () => {
+export default function HRJobDashboard() {
+  const { user } = useAuth()
   const navigate = useNavigate()
-
   const [selectedFilter, setSelectedFilter] = useState<FilterStatus>('All')
-  const [jobs, setJobs] = useState<Job[]>([])
+  const [jobs, setJobs] = useState<JobRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const fetchJobs = useCallback(async () => {
-    try {
-      setLoading(true)
-      setError('')
-
-      const response = await fetch(
-        'http://localhost:8000/api/jobs/dashboard'
-      )
-
-      if (!response.ok) {
-        throw new Error('Unable to fetch dashboard jobs')
-      }
-
-      const data: ApiJob[] = await response.json()
-
-      const formattedJobs: Job[] = data.map((job) => ({
-         id: job.id,
-         title: job.title,
-         companyName: job.company_name?.trim() || 'Company not specified',
-         location: job.location,
-         status: getDisplayStatus(job.status),
-         createdDate: job.created_at,
-      }))
-
-      setJobs(formattedJobs)
-    } catch (err) {
-      console.error('Dashboard fetch error:', err)
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Something went wrong while loading jobs'
-      )
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    let active = true
+    listJobs({ pageSize: 100 })
+      .then((items) => {
+        if (active) setJobs(items)
+      })
+      .catch((caught: unknown) => {
+        if (active) {
+          setError(caught instanceof Error ? caught.message : 'Unable to load job dashboard.')
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
     }
   }, [])
 
-  useEffect(() => {
-    fetchJobs()
-  }, [fetchJobs])
-
-  const jobStats: {
-    title: string
-    count: number
-    filter: FilterStatus
-    color: string
-  }[] = [
-    {
-      title: 'Total Jobs',
-      count: jobs.length,
-      filter: 'All',
-      color: 'bg-purple-100 text-purple-700',
-    },
-    {
-      title: 'Published Jobs',
-      count: jobs.filter((job) => job.status === 'Published').length,
-      filter: 'Published',
-      color: 'bg-green-100 text-green-700',
-    },
-    {
-      title: 'Draft Jobs',
-      count: jobs.filter((job) => job.status === 'Draft').length,
-      filter: 'Draft',
-      color: 'bg-yellow-100 text-yellow-700',
-    },
-    {
-      title: 'Closed Jobs',
-      count: jobs.filter((job) => job.status === 'Closed').length,
-      filter: 'Closed',
-      color: 'bg-red-100 text-red-700',
-    },
-  ]
+  const stats = useMemo(() => {
+    const published = jobs.filter((job) => job.status === 'Active').length
+    const draft = jobs.filter((job) => job.status === 'Draft').length
+    const closed = jobs.filter((job) => job.status === 'Closed' || job.status === 'Expired').length
+    return [
+      { title: 'Total Jobs', count: jobs.length, filter: 'All' as FilterStatus },
+      { title: 'Published Jobs', count: published, filter: 'Active' as FilterStatus },
+      { title: 'Draft Jobs', count: draft, filter: 'Draft' as FilterStatus },
+      { title: 'Closed / Expired', count: closed, filter: 'Closed' as FilterStatus },
+    ]
+  }, [jobs])
 
   const filteredJobs = useMemo(() => {
-    return jobs.filter((job) =>
-      selectedFilter === 'All'
-        ? true
-        : job.status === selectedFilter
-    )
+    if (selectedFilter === 'All') return jobs
+    if (selectedFilter === 'Closed') {
+      return jobs.filter((job) => job.status === 'Closed' || job.status === 'Expired')
+    }
+    return jobs.filter((job) => job.status === selectedFilter)
   }, [jobs, selectedFilter])
 
   return (
-    <div className="w-full bg-[#FAF9FF] p-4 sm:p-6">
-      <div className="mx-auto max-w-7xl">
+    <section className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {user?.role === 'TPO' ? 'College Job Management' : 'HR Job Dashboard'}
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Create drafts, publish openings, manage eligibility rules, and track applicants.
+          </p>
+        </div>
 
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-[#2E1065]">
-              HR Job Dashboard
-            </h1>
-            <p className="mt-2 text-slate-500">
-              Manage your job postings and track recruitment activity.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-3">
+          {user?.role === 'TPO' && (
             <button
+              type="button"
               onClick={() => navigate('/jobs/tpo-view')}
-              className="rounded-xl border border-purple-200 bg-white px-5 py-3 font-semibold text-[#6D28D9] shadow-sm transition hover:bg-purple-50 hover:shadow-md"
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
               TPO Job View
             </button>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate('/jobs/list')}
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            All Jobs
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/jobs/create')}
+            className="rounded-xl bg-blue-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+          >
+            + Create New Job
+          </button>
+        </div>
+      </header>
 
-            <button
-              onClick={() => navigate('/jobs/create')}
-              className="rounded-xl bg-[#6D28D9] px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-[#5B21B6] hover:shadow-md"
-            >
-              + Create New Job
-            </button>
+      {error && (
+        <p
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+        >
+          {error}
+        </p>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map((stat) => (
+          <button
+            key={stat.title}
+            type="button"
+            onClick={() => setSelectedFilter(stat.filter)}
+            className={`rounded-2xl border bg-white p-5 text-left shadow-sm transition ${
+              selectedFilter === stat.filter
+                ? 'border-blue-600 ring-2 ring-blue-200'
+                : 'border-slate-200 hover:border-slate-300'
+            }`}
+          >
+            <p className="text-sm font-medium text-slate-500">{stat.title}</p>
+            <p className="mt-2 text-3xl font-bold text-slate-900">
+              {loading ? '...' : stat.count}
+            </p>
+          </button>
+        ))}
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-5">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">
+              {selectedFilter === 'All'
+                ? 'Recent Job Postings'
+                : `${formatJobStatusLabel(selectedFilter)} Jobs`}
+            </h2>
+            <p className="text-sm text-slate-500">
+              {loading ? 'Loading jobs...' : `${filteredJobs.length} job(s)`}
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={() => navigate('/jobs/list')}
+            className="text-sm font-semibold text-blue-700 hover:underline"
+          >
+            Manage Job List →
+          </button>
         </div>
 
-        <div className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {jobStats.map((stat) => (
-            <button
-              key={stat.title}
-              type="button"
-              onClick={() => setSelectedFilter(stat.filter)}
-              aria-pressed={selectedFilter === stat.filter}
-              className={`rounded-xl border bg-white p-6 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg ${
-                selectedFilter === stat.filter
-                  ? 'border-[#7C3AED] ring-2 ring-[#C4B5FD] shadow-md'
-                  : 'border-purple-100 hover:border-purple-300'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-slate-500">
-                  {stat.title}
-                </p>
-
-                <span className="text-xl text-[#8B5CF6]">
-                  {stat.filter === 'All' && '▦'}
-                  {stat.filter === 'Published' && '✓'}
-                  {stat.filter === 'Draft' && '✎'}
-                  {stat.filter === 'Closed' && '■'}
-                </span>
-              </div>
-
-              <h2 className="mt-3 text-3xl font-bold text-[#2E1065]">
-                {loading ? '...' : stat.count}
-              </h2>
-
-              <span className={`mt-3 inline-block rounded-full px-3 py-1 text-xs font-semibold ${stat.color}`}>
-                {selectedFilter === stat.filter ? 'Selected' : 'View Jobs'}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <div className="overflow-hidden rounded-xl border border-purple-100 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-purple-100 p-6">
-            <div>
-              <h2 className="text-xl font-bold text-[#2E1065]">
-                {selectedFilter === 'All'
-                  ? 'Recent Job Postings'
-                  : `${selectedFilter} Jobs`}
-              </h2>
-
-              <p className="mt-1 text-sm text-slate-500">
-                {loading
-                  ? 'Loading jobs...'
-                  : `${filteredJobs.length} job records displayed`}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3">
-              {selectedFilter !== 'All' && (
-                <button
-                  onClick={() => setSelectedFilter('All')}
-                  className="rounded-lg bg-purple-50 px-3 py-2 text-sm font-semibold text-purple-700 transition hover:bg-purple-100"
-                >
-                  Clear Filter
-                </button>
-              )}
-
-              <button
-                onClick={() => navigate('/jobs/list')}
-                className="text-sm font-semibold text-[#6D28D9] hover:text-[#4C1D95]"
-              >
-                View All →
-              </button>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="bg-[#F5F3FF] text-sm text-[#6B5B85]">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
+              <tr>
+                <th className="px-5 py-3">Job Title</th>
+                <th className="px-5 py-3">Company</th>
+                <th className="px-5 py-3">Location</th>
+                <th className="px-5 py-3">Deadline</th>
+                <th className="px-5 py-3">Status</th>
+                <th className="px-5 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {!loading && filteredJobs.length === 0 ? (
                 <tr>
-                  <th className="px-6 py-4">Job Title</th>
-                  <th className="px-6 py-4">Company</th>
-                  <th className="px-6 py-4">Location</th>
-                  <th className="px-6 py-4">Status</th>
+                  <td colSpan={6} className="px-5 py-10 text-center text-slate-500">
+                    No job postings found. Click &ldquo;+ Create New Job&rdquo; to post an opening.
+                  </td>
                 </tr>
-              </thead>
-
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-12 text-center text-slate-500">
-                      Loading job postings...
-                    </td>
-                  </tr>
-                ) : error ? (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-12 text-center">
-                      <p className="font-semibold text-red-600">{error}</p>
+              ) : (
+                filteredJobs.slice(0, 12).map((job) => (
+                  <tr key={job.id} className="hover:bg-slate-50">
+                    <td className="px-5 py-3.5 font-semibold text-slate-900">
                       <button
-                        onClick={fetchJobs}
-                        className="mt-4 rounded-lg bg-purple-600 px-4 py-2 font-semibold text-white hover:bg-purple-700"
+                        type="button"
+                        onClick={() => navigate(`/jobs/${job.id}`)}
+                        className="text-left text-blue-800 hover:underline"
                       >
-                        Retry
+                        {job.title}
+                      </button>
+                    </td>
+                    <td className="px-5 py-3.5 text-slate-700">{job.company}</td>
+                    <td className="px-5 py-3.5 text-slate-600">{job.location || '—'}</td>
+                    <td className="px-5 py-3.5 text-slate-600">
+                      {formatJobDate(job.deadline)}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${jobStatusBadgeClass(job.status)}`}
+                      >
+                        {formatJobStatusLabel(job.status)}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 text-right space-x-2 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/jobs/${job.id}`)}
+                        className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                      >
+                        Details
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/jobs/${job.id}/applicants`)}
+                        className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                      >
+                        Applicants
                       </button>
                     </td>
                   </tr>
-                ) : filteredJobs.length > 0 ? (
-                  filteredJobs.map((job) => (
-                    <tr
-                      key={job.id}
-                      className="border-t border-purple-50 transition hover:bg-[#FAF9FF]"
-                    >
-                      <td className="px-6 py-4 font-semibold text-slate-800">
-                        {job.title}
-                      </td>
-
-                      <td className="px-6 py-4 text-slate-600">
-                        {job.companyName}
-                      </td>
-
-                      <td className="px-6 py-4 text-slate-600">
-                        {job.location || '—'}
-                      </td>
-
-                      <td className="px-6 py-4">
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                            job.status === 'Published'
-                              ? 'bg-green-100 text-green-700'
-                              : job.status === 'Draft'
-                                ? 'bg-yellow-100 text-yellow-700'
-                                : job.status === 'Closed'
-                                  ? 'bg-red-100 text-red-700'
-                                  : 'bg-slate-100 text-slate-700'
-                          }`}
-                        >
-                          {job.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-12 text-center">
-                      <div className="text-4xl text-purple-300">▤</div>
-                      <p className="mt-3 font-semibold text-[#4C1D95]">
-                        No jobs found
-                      </p>
-                      <p className="mt-1 text-sm text-slate-500">
-                        Create or publish jobs to see them here.
-                      </p>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="mt-4 flex items-center justify-between">
-          <p className="text-xs text-slate-400">
-            Dashboard data is loaded from the FastAPI backend.
-          </p>
-
-          <button
-            onClick={fetchJobs}
-            disabled={loading}
-            className="text-sm font-semibold text-[#6D28D9] hover:text-[#4C1D95] disabled:opacity-50"
-          >
-            {loading ? 'Refreshing...' : 'Refresh Data'}
-          </button>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
-    </div>
+    </section>
   )
 }
-
-export default HRJobDashboard
