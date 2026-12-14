@@ -1,11 +1,5 @@
-﻿.env
-.venv/
-venv/
-env/
+.env
+*.db
 __pycache__/
-*.py[cod]
 .pytest_cache/
-.coverage
-htmlcov/
-alembic/__pycache__/
-private_uploads/
+.venv/

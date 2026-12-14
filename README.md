@@ -1,369 +1,82 @@
-# TPP
-# Training & Placement Portal (TPP)
+# TPP Modules 23–25
 
-## Project Overview
+Separate React/Vite frontend and FastAPI backend for opportunity participation, expanded notifications/discovery, and role-based navigation. The backend persists users, opportunities, participations, notification preferences, and notifications in PostgreSQL (SQLite is available for a quick local check).
 
-The Training & Placement Portal (TPP) is a web application designed to help colleges manage placement activities, student profiles, job opportunities, events, workshops, and notifications.
+See [TESTING.md](./TESTING.md) for tester setup, demo roles, automated checks, and end-to-end scenarios.
 
-**Current development stage:** Role-scoped Module 2 and Module 20 frontend integration
-**Frontend technologies:** React, TypeScript, Vite, Tailwind CSS, React Router DOM  
-**Backend technologies:** FastAPI, SQLAlchemy, PostgreSQL
+## Start the database
 
----
+From the project root, run `docker compose up -d postgres`. PostgreSQL listens on `localhost:5432`.
 
-## 1. Project Structure
+## Start the backend
 
-The frontend is organized into the following folders:
-
-```text
-backend/
-├── api/
-│   └── routes/
-├── migrations/
-├── models/
-├── tests/
-├── database.py
-├── main.py
-└── schemas.py
-
-frontend/
-└── src/
-    ├── assets/
-    ├── components/
-    │   ├── common/
-    │   └── layouts/
-    │       ├── Sidebar.tsx
-    │       └── DashboardLayout.tsx
-    ├── pages/
-    │   ├── auth/
-    │   ├── tpo/
-    │   │   ├── CollegeProfile.tsx
-    │   │   ├── PlacementTeam.tsx
-    │   │   └── StudentManagement.tsx
-    │   ├── student/
-    │   │   ├── StudentProfile.tsx
-    │   │   ├── JobOpportunities.tsx
-    │   │   └── StudentEvents.tsx
-    │   ├── events/
-    │   │   └── EventsManagement.tsx
-    │   ├── careers/
-    │   │   └── CareersManagement.tsx
-    │   ├── notifications/
-    │   └── Dashboard.tsx
-    ├── services/
-    ├── hooks/
-    ├── types/
-    ├── utils/
-    ├── App.tsx
-    ├── App.css
-    ├── index.css
-    └── main.tsx
-```
-
----
-
-## 2. Module 2 – TPO Registration & College Management
-
-### Completed frontend features
-
-- Authenticated college profile view and edit using the college API, including identity, address, university, departments, graduation years, and placement-office details.
-- Private college logo and verification-document upload and retrieval, with file type/size checks and college ownership enforcement.
-- Placement team list, add, edit, search, and remove using the college-scoped API.
-- Student roster create, edit, view, activate/deactivate, and confirmed removal, with server-side search, filters, and pagination.
-- Student Details view includes profile information and application/placement progress from the backend.
-- TPO dashboard displays database-backed student, event, active-job, application, shortlist/interview, and accepted-placement counts.
-- College Jobs & Placements view shows authorized active jobs and accepted offers.
-- Responsive shared navigation for mobile and desktop.
-
-### Pending frontend features
-
-- HR Connections remain unavailable: HR/company registration, verified company profiles, and a connection-request workflow are not implemented. The page explains this dependency instead of offering fake actions.
-- Recent-activity feed is not available; the dashboard uses application and accepted-placement aggregate data instead.
-- Administrator-driven email/organization verification is not implemented, so new registrations remain Pending until that workflow exists.
-
-### Backend API completed
-
-- Register, list, search, retrieve, update, and delete college profiles, scoped to the authenticated TPO's college.
-- Filter colleges by city, state, and college type.
-- Retrieve and partially update placement contact details for a college.
-- Validate required college fields, placement email addresses, and phone numbers.
-- Reject duplicate normalized organization identity matches and return identity-review status when sensitive identity fields change.
-- Store college logo and verification documents outside public static assets; authenticated TPOs can access only their own college's files.
-- Return appropriate validation, not-found, and conflict errors.
-
-College endpoints are documented in [backend setup and routes](./backend/README.md).
-
----
-
-## 3. Module 6 – Student Registration & Profile Management
-
-### Completed frontend features
-
-- Student profile page.
-- Personal information form.
-- Educational details.
-- Skills information.
-- Projects information.
-- Certifications information.
-- Internship information.
-- Resume upload interface.
-- Profile completion percentage.
-- Save profile through the backend API.
-
-**Note:** Student profile data is saved through the backend API. Resume selection remains local and is not uploaded or persisted.
-The profile email is read-only because the college roster controls the account identity.
-
----
-
-## 4. Module 14 – Events & Workshops Management
-
-### Completed frontend features
-
-- Events management page.
-- Display college-scoped events from the backend API.
-- Display total event count.
-- Display published event count.
-- Display draft event count.
-- Student event browser for published upcoming events at the student's college and shared events.
-- Create new events.
-- Edit existing events.
-- Delete events.
-- Event form with title, description, date, time, venue, type, and status.
-
-### Pending frontend features
-
-- Student event registration.
-- Participant management.
-- Attendance tracking.
-
----
-
-## 5. Module 20 – Job Openings & Career Opportunities
-
-### TPO Careers Management
-
-**Completed frontend features:**
-
-- Role-scoped careers management for TPO and HR users.
-- TPO job ownership filter and clear global-versus-college labels; global jobs are view-only to TPO users.
-- Draft-first job creation and editing with publish, close, and reopen status transitions.
-- Manage supported job attributes including category, employment type, work mode, salary/currency, skills, branch/year eligibility, CGPA, backlog and experience rules, recruitment type, walk-in flag, and application URL.
-- View applicants and update their application status when authorized for the job.
-- Display authorized job openings.
-- Search jobs by title, company, and location.
-- Display total job count.
-- Display active and closed job counts.
-- Add new job openings.
-- Edit existing job openings.
-- Delete job openings.
-- Delete jobs only when no applications reference them.
-
-Job details include:
-
-- Job title.
-- Company name.
-- Location.
-- Job type.
-- Salary.
-- Eligibility.
-- Job description.
-- Application deadline.
-- Job status.
-
-### Student Job Opportunities
-
-**Completed frontend features:**
-
-- Separate student opportunities page backed by the eligibility-filtered active-job API.
-- Search and filter by location, job type, category, work mode, experience, recruitment type, walk-in status, skill, eligibility, branch, and graduation year.
-- Save/unsave opportunities and submit internal applications; view saved jobs and application status.
-- Open external application links when provided. External submissions are not tracked as internal applications.
-- Display salary details.
-- Display eligibility requirements.
-- Display application deadlines.
-- Display job descriptions.
-- Responsive opportunity detail view with qualifications, skills, location, work mode, experience, recruitment, salary, and deadline where provided.
-
-**Current route:**
-
-`/student/jobs`
-
-### Backend API completed
-
-- Create, list, retrieve, update, and delete role-scoped job openings, including draft and publication transitions.
-- Enforce TPO college-job ownership and HR global-job-only access.
-- Filter student opportunities by visibility, target college, and recorded eligibility.
-- Persist saved opportunities, internal applications, and application status history.
-- Validate job details, status transitions, deadlines, eligibility data, and application ownership.
-
-Job endpoints and query parameters are documented in [backend setup and routes](./backend/README.md).
-
-### Remaining limitations
-
-- Numeric salary range filters are unavailable because salary is stored as display text rather than normalized bounds.
-- Internal application tracking does not record whether a student completed an external application-link workflow.
-- Student resume selection remains local and is not securely uploaded or persisted.
-
----
-
-## 6. Dashboard and Navigation
-
-### Completed frontend features
-
-- Dashboard page.
-- Sidebar navigation.
-- Dashboard layout.
-- React Router configuration.
-- Navigation between implemented pages.
-
-### Navigation links
-
-- Dashboard.
-- College Management.
-- Placement Team.
-- Student Management.
-- College Jobs & Placements.
-- HR Connections (dependency notice; no fake connection workflow).
-- Student Profile.
-- Events & Workshops.
-- College Events.
-- Career Opportunities.
-- Notifications.
-
----
-
-## 7. Frontend Development Notes
-
-The Module 2 and Module 20 screens described above use the authenticated backend
-APIs for supported data. Authentication tokens are kept in `sessionStorage` for
-the current browser tab. Resume selection remains local to the student profile
-form and is not uploaded or persisted.
-
-The FastAPI backend uses SQLAlchemy with the configured PostgreSQL database.
-The Module 2 and Module 20 endpoints reuse the existing `colleges` and `jobs`
-tables where possible and add tables/columns for saved opportunities, internal
-applications, verification metadata, private uploads, and application history.
-Apply the additive Alembic revisions to a configured local database before
-running the application. See
-[backend setup and routes](./backend/README.md) for setup, API details, and tests.
-
----
-
-## 8. Git Development
-
-**Repository:** https://github.com/udaykumar0108/TPP.git
-
-**Working branch:** `feature/assigned-modules-rebuild`
-
-Development changes have been committed and pushed to this feature branch previously.
-
-Do not commit or push changes without developer approval.
-
----
-
-## 9. Next Frontend Development Tasks
-
-### Module 2 and Module 20 backend-dependent work
-
-- HR Connections require HR/company registration, company verification, and connection-management APIs.
-- Email and organization verification require email delivery and an administrator review workflow.
-- Recent activity feed, student resume storage, and external-application completion tracking are not implemented.
-
-### Module 14
-
-- [ ] Implement student event browsing.
-- [ ] Implement event registration.
-- [ ] Implement participant management.
-- [ ] Implement attendance tracking.
-
-### Module 9 – Notifications
-
-- [ ] Implement notifications page.
-- [ ] Display notifications.
-- [ ] Add notification read/unread functionality.
-- [ ] Add notification management features.
-
-### General frontend improvements
-
-- [ ] Improve responsive design.
-- [ ] Add form validation.
-- [ ] Add loading and error states where needed.
-- [ ] Improve UI consistency across modules.
-- [ ] Test all implemented pages and buttons.
-
----
-
-## 10. Current Project Status
-
-The Module 2 and Module 20 frontend pages use role-scoped backend APIs for the
-implemented workflows. HR Connections, verification review, recent activity,
-student resume storage, and numeric salary filtering remain incomplete.
-
-**Current focus:** Implementing backend support for the documented Module 2 and Module 20 gaps without presenting mock persistence.
-
-**Last updated:** 9 December 2026
-﻿# TPP - Training and Placement Portal
-
-## Frontend setup
-Install Node.js, then run from the project root:
+In PowerShell:
 
 ```powershell
-npm.cmd ci --prefix .\frontend
-npm.cmd run build --prefix .\frontend
-npm.cmd run dev --prefix .\frontend
-```
-
-Frontend API default: http://localhost:8000
-
-## Backend setup
-Install Python 3.12 and PostgreSQL. Open PowerShell in the backend folder:
-
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-Copy .env.example to .env and configure local database credentials and a new JWT secret.
-Create the PostgreSQL database, then run:
+The local PostgreSQL configuration uses a dedicated cluster at `%LOCALAPPDATA%\TPP\postgres-data`, database `tpp`, and port `5433`. It has its own generated `tpp_app` login and JWT secret in the ignored `backend\.env` file. The existing PostgreSQL service on port `5432` is left untouched. In pgAdmin, connect to host `127.0.0.1`, port `5433`, database `tpp`, username `tpp_app`; retrieve the generated password from your local ignored `.env` file.
+
+Start or restart the API with:
 
 ```powershell
-python -m app.init_db
-python -m uvicorn app.main:app --reload
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-local.ps1
 ```
 
-API documentation: http://127.0.0.1:8000/docs
+Open `http://localhost:8000/docs` for the interactive API documentation. The script starts the PostgreSQL cluster on `127.0.0.1:5433` if needed, applies Alembic migrations, seeds local demo accounts and opportunities, and starts the API. Stop the API with `Ctrl+C`; stop the isolated database when desired with:
 
-Important: init_db uses SQLAlchemy create_all. It does not automatically execute SQL migration files.
-Coordinate shared database changes with the integration owner.
-Never share real .env files, credentials or tokens.
+```powershell
+& "C:\Program Files\PostgreSQL\17\bin\pg_ctl.exe" -D "$env:LOCALAPPDATA\TPP\postgres-data" stop
+```
 
----
+For Docker instead, start `docker compose up -d postgres`, copy `backend\.env.example` to `backend\.env` only if you do not already have a local config, then set its `DATABASE_URL` to `postgresql+psycopg://tpp:tpp@localhost:5432/tpp` and set a private `JWT_SECRET_KEY` of at least 32 characters. SQLite is only needed for isolated automated tests.
 
-## 11. Member 4 HR and TPO Module Setup
+For a local-only UI smoke test, initialize demo identities and copy the printed token into the frontend sign-in form:
 
-### Frontend
-From the project root, run:
+```powershell
+python -m app.seed_demo
+```
 
-    npm.cmd ci --prefix .\frontend
-    npm.cmd run build --prefix .\frontend
-    npm.cmd run dev --prefix .\frontend
+This creates `student@example.test`, `provider@example.test`, and `admin@example.test`, plus a sample event and internship, in the configured database. The sample provider is marked approved so provider screens can be exercised. Demo identities are not a production authentication mechanism.
 
-### Backend
-Install Python 3.12 and PostgreSQL. From the backend folder, create a virtual environment and install requirements:
+## Start the frontend
 
-    python -m venv venv
-    .\venv\Scripts\Activate.ps1
-    pip install -r requirements.txt
+In a second PowerShell terminal:
 
-Copy .env.example to .env and configure local credentials.
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
 
-IMPORTANT: Do not run database initialization or SQL migrations until Main and Member 4 database models and migrations have been reconciled.
+Open `http://localhost:5173`. The token entry screen accepts a bearer token from the shared platform authentication service (or a local demo token). Tokens are kept in `sessionStorage` and cleared on sign-out.
 
-Start the API only after database integration is verified:
+## Implemented modules
 
-    python -m uvicorn app.main:app --reload
+- **Module 23:** opportunity registration, participant list/review, cancellation, attendance, progress, completion, and certificate reference support.
+- **Module 24:** typed category/search discovery, in-app notifications, unread counts, preferences, publish/status/attendance/completion alerts, and hourly registration deadline reminders.
+- **Module 25:** API-provided role navigation with server-side role, provider approval, and ownership checks on protected actions.
 
-API documentation: http://127.0.0.1:8000/docs
+All protected API requests require a signed JWT whose `sub` claim is the database user ID. Roles and provider approval are read from the database, not trusted from token claims or hidden frontend links. Existing account/organization verification and opportunity CRUD workflows are assumed to remain in their corresponding platform modules.
 
-Never share real .env files, credentials, or tokens.
+## API overview
+
+- `GET /api/opportunities`, `GET /api/opportunities/{id}`
+- `POST /api/opportunities`, `POST /api/opportunities/{id}/publish`
+- `POST /api/opportunities/{id}/register`
+- `GET /api/students/me/participations`
+- `GET /api/providers/me/participants`
+- `PATCH /api/participations/{id}/status`
+- `POST /api/participations/{id}/cancel`
+- `POST /api/participations/{id}/attendance`
+- `PATCH /api/participations/{id}/progress`
+- `POST /api/participations/{id}/complete`
+- `GET /api/notifications`, `/unread-count`, `/preferences`
+- `PATCH /api/notifications/{id}/read`, `/read-all`, `/preferences`
+- `GET /api/navigation`
