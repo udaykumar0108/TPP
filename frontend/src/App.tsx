@@ -25,6 +25,52 @@ function ErrorMessage({ message }: { message: string }) {
 function Loading() {
   return <div className="loading" role="status">Loading…</div>;
 }
+  Navigate,
+} from 'react-router-dom'
+
+import DashboardLayout from './components/layouts/DashboardLayout'
+import Dashboard from './pages/Dashboard'
+import Login from './pages/Login'
+import TPORegistration from './pages/TPORegistration'
+import CollegeProfile from './pages/tpo/CollegeProfile'
+import PlacementTeam from './pages/tpo/PlacementTeam'
+import StudentManagement from './pages/tpo/StudentManagement'
+import CollegeJobsAndPlacements from './pages/tpo/CollegeJobsAndPlacements'
+import HRConnections from './pages/tpo/HRConnections'
+import StudentProfile from './pages/student/StudentProfile'
+import EventsManagement from './pages/events/EventsManagement'
+import CreateJob from './modules/jobs/pages/CreateJob'
+import EditJob from './modules/jobs/pages/EditJob'
+import EligibleJobs from './modules/jobs/pages/EligibleJobs'
+import HRJobDashboard from './modules/jobs/pages/HRJobDashboard'
+import JobApplicants from './modules/jobs/pages/JobApplicants'
+import JobDetails from './modules/jobs/pages/JobDetails'
+import JobList from './modules/jobs/pages/JobList'
+import JobSearch from './modules/jobs/pages/JobSearch'
+import PublishConfirmation from './modules/jobs/pages/PublishConfirmation'
+import StudentJobDetails from './modules/jobs/pages/StudentJobDetails'
+import StudentJobDiscovery from './modules/jobs/pages/StudentJobDiscovery'
+import TPOJobView from './modules/jobs/pages/TPOJobView'
+import StudentRegistration from './pages/student/StudentRegistration'
+import HRRegistration from './pages/HRRegistration'
+import CompanyVerification from './pages/CompanyVerification'
+import AccountRecovery from './pages/AccountRecovery'
+import AdminDashboard from './pages/admin/AdminDashboard'
+import AdminSettings from './pages/admin/AdminSettings'
+import AdminVerificationQueue from './pages/admin/AdminVerificationQueue'
+import ProtectedRoute from './auth/ProtectedRoute'
+import { AuthProvider } from './auth/AuthContext'
+import { useAuth } from './auth/useAuth'
+import Register from './pages/Register'
+import StudentEvents from './pages/student/StudentEvents'
+import Notifications from './pages/Notifications'
+import Participations from './pages/student/Participations'
+import StudentInterviews from './pages/student/StudentInterviews'
+import LiveProjectList from './pages/liveProjects/LiveProjectList'
+import LiveProjectForm from './pages/liveProjects/LiveProjectForm'
+import LiveProjectDetails from './pages/liveProjects/LiveProjectDetails'
+import LiveProjectApplications from './pages/liveProjects/LiveProjectApplications'
+import LiveProjectWorkspace from './pages/liveProjects/LiveProjectWorkspace'
 
 function AccessDenied() {
   return <div className="empty" role="alert">This page is not available for your account.</div>;
@@ -68,6 +114,11 @@ function OpportunityDiscovery() {
     } finally {
       setBusy(false);
     }
+  if (user?.role === 'HR') {
+    if (user.accountStatus === 'PendingVerification') {
+      return <Navigate to="/hr/company-verification" replace />
+    }
+    return <HRPortalRedirect />
   }
 
   return (
@@ -129,6 +180,15 @@ function OpportunityDetails() {
     try { await api.register(item.id); window.alert("Your registration has been submitted."); }
     catch (e) { setError(e instanceof Error ? e.message : "Registration failed"); }
     finally { setBusy(false); }
+// Prevent HR users from seeing the generic dashboard.
+function RoleDashboard() {
+  const { user } = useAuth()
+
+  if (user?.role === 'HR') {
+    if (user.accountStatus === 'PendingVerification') {
+      return <Navigate to="/hr/company-verification" replace />
+    }
+    return <HRPortalRedirect />
   }
   return <section><div className="page-heading"><div>
     <Link to="/opportunities" className="back-link">← All opportunities</Link></div></div>
@@ -173,6 +233,208 @@ function MyParticipations() {
             <button className="button button-light" onClick={() => void cancel(item.id)}>Cancel</button>}</td></tr>)}</tbody></table></div>}
   </section>;
 }
+// Defines the application's routes and wraps dashboard pages in the shared layout.
+function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/tpo/register" element={<TPORegistration />} />
+          <Route path="/student/register" element={<StudentRegistration />} />
+          <Route path="/hr/register" element={<HRRegistration />} />
+
+          <Route
+            path="/verify-email"
+            element={<AccountRecovery mode="verify" />}
+          />
+
+          <Route
+            path="/forgot-password"
+            element={<AccountRecovery mode="forgot" />}
+          />
+
+          <Route
+            path="/reset-password"
+            element={<AccountRecovery mode="reset" />}
+          />
+
+          <Route
+            path="/hr/company-verification"
+            element={
+              <ProtectedRoute roles={['HR']}>
+                <CompanyVerification />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/unauthorized"
+            element={
+              <div className="p-8 text-center text-slate-700">
+                You do not have permission to access this page.
+              </div>
+            }
+          />
+
+          <Route element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+
+            <Route path="/" element={<HomeRedirect />} />
+
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR', 'Student']}>
+                  <RoleDashboard />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute roles={['PlatformAdmin']}>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/colleges"
+              element={
+                <ProtectedRoute roles={['PlatformAdmin']}>
+                  <AdminVerificationQueue kind="colleges" />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/companies"
+              element={
+                <ProtectedRoute roles={['PlatformAdmin']}>
+                  <AdminVerificationQueue kind="companies" />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/settings"
+              element={
+                <ProtectedRoute roles={['PlatformAdmin']}>
+                  <AdminSettings />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/tpo/placement-team"
+              element={
+                <ProtectedRoute roles={['TPO']}>
+                  <PlacementTeam />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/tpo/college-jobs"
+              element={
+                <ProtectedRoute roles={['TPO']}>
+                  <CollegeJobsAndPlacements />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/tpo/hr-connections"
+              element={
+                <ProtectedRoute roles={['TPO']}>
+                  <HRConnections />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/tpo/college"
+              element={
+                <ProtectedRoute roles={['TPO']}>
+                  <CollegeProfile />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/tpo/students"
+              element={
+                <ProtectedRoute roles={['TPO']}>
+                  <StudentManagement />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/student/jobs"
+              element={
+                <ProtectedRoute roles={['Student']}>
+                  <StudentJobDiscovery />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/student/jobs/search"
+              element={
+                <ProtectedRoute roles={['Student']}>
+                  <JobSearch />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/student/jobs/eligible"
+              element={
+                <ProtectedRoute roles={['Student']}>
+                  <EligibleJobs />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/student/jobs/:jobId"
+              element={
+                <ProtectedRoute roles={['Student']}>
+                  <StudentJobDetails />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/student/events"
+              element={
+                <ProtectedRoute roles={['Student']}>
+                  <StudentEvents />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/student/participations"
+              element={
+                <ProtectedRoute roles={['Student']}>
+                  <Participations />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/student/interviews"
+              element={
+                <ProtectedRoute roles={['Student']}>
+                  <StudentInterviews />
+                </ProtectedRoute>
+              }
+            />
 
 function ProviderParticipants() {
   const [items, setItems] = useState<ParticipantSummary[]>([]);
@@ -297,6 +559,131 @@ function NotificationPreferences() {
         <button className="button button-primary" onClick={() => void save()}>Save preferences</button></div>
     </div>}</section>;
 }
+            <Route
+              path="/careers"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR']}>
+                  <HRJobDashboard />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/jobs"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR']}>
+                  <JobList />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/jobs/dashboard"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR']}>
+                  <HRJobDashboard />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/jobs/list"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR']}>
+                  <JobList />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/jobs/create"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR']}>
+                  <CreateJob />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/jobs/tpo-view"
+              element={
+                <ProtectedRoute roles={['TPO']}>
+                  <TPOJobView />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/jobs/edit"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR']}>
+                  <EditJob />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/jobs/:jobId/edit"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR']}>
+                  <EditJob />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/jobs/published"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR']}>
+                  <PublishConfirmation />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/jobs/:jobId/published"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR']}>
+                  <PublishConfirmation />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/jobs/applicants"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR']}>
+                  <JobApplicants />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/jobs/:jobId/applicants"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR']}>
+                  <JobApplicants />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/jobs/details"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR']}>
+                  <JobDetails />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/jobs/:jobId"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR']}>
+                  <JobDetails />
+                </ProtectedRoute>
+              }
+            />
 
 function App() {
   const [navigation, setNavigation] = useState<NavigationResponse | null>(null);
@@ -351,6 +738,106 @@ function App() {
     setNavigation(null);
     navigate("/");
   }
+            <Route
+              path="/live-projects"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR', 'Student', 'PlatformAdmin']}>
+                  <LiveProjectList />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/live-projects/create"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR', 'PlatformAdmin']}>
+                  <LiveProjectForm />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/live-projects/:projectId/edit"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR', 'PlatformAdmin']}>
+                  <LiveProjectForm />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/live-projects/:projectId/applications"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR', 'PlatformAdmin']}>
+                  <LiveProjectApplications />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/live-projects/:projectId/team"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR', 'PlatformAdmin']}>
+                  <LiveProjectApplications />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/live-projects/:projectId/workspace"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR', 'Student', 'PlatformAdmin']}>
+                  <LiveProjectWorkspace />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/live-projects/:projectId/tasks"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR', 'Student', 'PlatformAdmin']}>
+                  <LiveProjectWorkspace />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/live-projects/:projectId/progress"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR', 'Student', 'PlatformAdmin']}>
+                  <LiveProjectWorkspace />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/live-projects/:projectId/deliverables"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR', 'Student', 'PlatformAdmin']}>
+                  <LiveProjectWorkspace />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/live-projects/:projectId/review"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR', 'Student', 'PlatformAdmin']}>
+                  <LiveProjectWorkspace />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/live-projects/:projectId"
+              element={
+                <ProtectedRoute roles={['TPO', 'HR', 'Student', 'PlatformAdmin']}>
+                  <LiveProjectDetails />
+                </ProtectedRoute>
+              }
+            />
+
+          </Route>
 
   if (!navigation) {
     return <main className="sign-in-page"><form className="sign-in-card" onSubmit={(event) => void connectAccount(event)}>

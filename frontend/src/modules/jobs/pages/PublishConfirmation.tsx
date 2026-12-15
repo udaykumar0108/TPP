@@ -1,174 +1,108 @@
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import {
+  formatJobDate,
+  formatJobSalary,
+  getJob,
+  type JobRecord,
+} from '../../../services/jobsApi'
 
-import { Link, useLocation } from 'react-router-dom'
-
-type Job = {
-  id: string
-  companyName?: string
-  company?: string
-  title: string
-  description: string
-  category: string
-  employmentType: string
-  workMode: string
-  location: string
-  salary: string
-  currency: string
-  skills: string
-  degree: string
-  branches: string
-  graduationYears: string
-  cgpa: string
-  backlogs: string
-  experience: string
-  deadline: string
-  targetColleges: string
-  visibility: string
-  recruitmentStages: string
-  contactInformation: string
-  status: 'DRAFT' | 'OPEN'
-  publishedDate?: string
-}
-
-function PublishConfirmation() {
+export default function PublishConfirmation() {
+  const { jobId: routeJobId } = useParams<{ jobId: string }>()
   const location = useLocation()
+  const state = location.state as { job?: JobRecord } | null
+  const [job, setJob] = useState<JobRecord | null>(state?.job ?? null)
+  const [loading, setLoading] = useState(!state?.job && Boolean(routeJobId))
 
-  const navigationState = location.state as { job?: Job } | null
-  let savedJob: Job | null = navigationState?.job ?? null
-
-  if (!savedJob) {
-    try {
-      const jobs: Job[] = JSON.parse(
-        localStorage.getItem('tpp_jobs') || '[]'
-      )
-
-      savedJob = jobs.length > 0 ? jobs[jobs.length - 1] : null
-    } catch {
-      savedJob = null
+  useEffect(() => {
+    if (state?.job || !routeJobId) return
+    let active = true
+    getJob(routeJobId)
+      .then((record) => {
+        if (active) setJob(record)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
     }
+  }, [routeJobId, state?.job])
+
+  if (loading) {
+    return <p className="rounded-xl bg-white p-6 text-sm text-slate-600">Loading confirmation...</p>
   }
 
-  if (!savedJob) {
+  if (!job) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-        <div className="w-full max-w-xl rounded-2xl bg-white p-8 text-center shadow-sm">
-          <h1 className="text-2xl font-bold text-slate-800">
-            No Published Job Found
-          </h1>
-
-          <p className="mt-3 text-slate-500">
-            Please create and publish a job first.
-          </p>
-
-          <Link
-            to="/jobs/create"
-            className="mt-6 inline-block rounded-lg bg-purple-700 px-6 py-3 font-semibold text-white hover:bg-purple-800"
-          >
-            Create Job
-          </Link>
-        </div>
+      <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+        <h1 className="text-2xl font-bold text-slate-900">No Published Job Found</h1>
+        <p className="mt-2 text-sm text-slate-600">Please create and publish a job first.</p>
+        <Link
+          to="/jobs/create"
+          className="mt-6 inline-block rounded-xl bg-blue-950 px-5 py-2.5 text-sm font-semibold text-white"
+        >
+          Create Job
+        </Link>
       </div>
     )
   }
 
-  const publishedDate = savedJob.publishedDate
-    ? new Date(savedJob.publishedDate).toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-      })
-    : 'Not available'
-
-  const companyName =
-    savedJob.companyName || savedJob.company || 'Not specified'
-
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-      <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+    <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+      <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl font-bold text-emerald-700">
+        ✓
+      </div>
+      <h1 className="text-2xl font-bold text-slate-900">Job Published Successfully!</h1>
+      <p className="mt-2 text-sm text-slate-600">
+        Eligible students can now discover and apply to this opening.
+      </p>
 
-        <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
-          <span className="text-4xl font-bold text-green-600">✓</span>
+      <dl className="mt-6 space-y-3 rounded-xl bg-slate-50 p-5 text-left text-sm">
+        <div className="flex justify-between gap-4">
+          <dt className="text-slate-500">Company</dt>
+          <dd className="font-semibold text-slate-900">{job.company}</dd>
         </div>
-
-        <h1 className="text-3xl font-bold text-slate-800">
-          Job Published Successfully!
-        </h1>
-
-        <p className="mt-3 leading-7 text-slate-500">
-          Your job posting has been published. Eligible students can discover
-          this opportunity through the platform.
-        </p>
-
-        <div className="mt-8 rounded-xl bg-slate-50 p-5 text-left">
-          <h2 className="mb-4 font-bold text-slate-800">
-            Published Job Details
-          </h2>
-
-          <div className="space-y-3">
-
-            <div>
-              <p className="text-sm text-slate-500">Company Name</p>
-              <p className="font-semibold text-slate-800">
-                {companyName}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">Job Title</p>
-              <p className="font-semibold text-slate-800">
-                {savedJob.title}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">Location</p>
-              <p className="font-semibold text-slate-800">
-                {savedJob.location}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">Employment Type</p>
-              <p className="font-semibold text-slate-800">
-                {savedJob.employmentType}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">Published Date</p>
-              <p className="font-semibold text-slate-800">
-                {publishedDate}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">Status</p>
-              <span className="inline-block rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-700">
-                {savedJob.status}
-              </span>
-            </div>
-
-          </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-slate-500">Job Title</dt>
+          <dd className="font-semibold text-slate-900">{job.title}</dd>
         </div>
-
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Link
-            to="/jobs/list"
-            className="flex-1 rounded-lg bg-purple-700 px-5 py-3 font-semibold text-white hover:bg-purple-800"
-          >
-            View Job List
-          </Link>
-
-          <Link
-            to="/jobs/create"
-            className="flex-1 rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Create Another Job
-          </Link>
+        <div className="flex justify-between gap-4">
+          <dt className="text-slate-500">Location</dt>
+          <dd className="font-semibold text-slate-900">{job.location || '—'}</dd>
         </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-slate-500">Salary</dt>
+          <dd className="font-semibold text-slate-900">
+            {formatJobSalary(job.salary, job.salaryCurrency)}
+          </dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-slate-500">Deadline</dt>
+          <dd className="font-semibold text-slate-900">{formatJobDate(job.deadline)}</dd>
+        </div>
+      </dl>
 
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <Link
+          to={`/jobs/${job.id}`}
+          className="rounded-xl bg-blue-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+        >
+          View Job Details
+        </Link>
+        <Link
+          to="/jobs/list"
+          className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          Back to Job List
+        </Link>
+        <Link
+          to="/jobs/create"
+          className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          Create Another
+        </Link>
       </div>
     </div>
   )
 }
-
-export default PublishConfirmation

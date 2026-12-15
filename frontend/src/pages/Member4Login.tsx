@@ -1,5 +1,4 @@
 ﻿import { useState } from 'react'
-import { ApiError } from '../api/client'
 import { saveSession } from '../auth/session'
 import type { AuthToken } from '../auth/types'
 import { apiFetch } from '../services/api'
@@ -43,16 +42,19 @@ function Login() {
 
       if (session.user.role === 'PlatformAdmin') {
         window.location.replace('/admin')
-      } else if (session.user.role === 'HR') {
-        window.location.replace('/dashboard')
-      } else if (session.user.role === 'TPO' || session.user.role === 'Student') {
+      } else if (
+        session.user.role === 'HR' &&
+        session.user.accountStatus === 'PendingVerification'
+      ) {
+        window.location.replace('/hr/company-verification')
+      } else if (session.user.role === 'HR' || session.user.role === 'TPO' || session.user.role === 'Student') {
         window.location.replace('/dashboard')
       } else {
         setErrorMessage('This account role does not have a supported dashboard.')
       }
     } catch (error) {
       setErrorMessage(
-        error instanceof ApiError
+        error instanceof Error
           ? error.message
           : 'Sign in failed. Please try again.',
       )
