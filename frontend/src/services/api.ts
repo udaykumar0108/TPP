@@ -11,6 +11,7 @@ const PUBLIC_AUTH_PATHS = new Set([
   '/api/auth/resend-verification',
   '/api/auth/forgot-password',
   '/api/auth/reset-password',
+  '/api/providers/register',
 ])
 let refreshRequest: Promise<AuthToken | null> | null = null
 

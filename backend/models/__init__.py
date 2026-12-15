@@ -18,6 +18,11 @@ from backend.models.platform import (
     RefreshToken,
 )
 from backend.models.placement_team_member import PlacementTeamMember
+from backend.models.provider import (
+    Provider,
+    ProviderOpportunity,
+    ProviderVerificationHistory,
+)
 from backend.models.student import Student
 from backend.models.user import User
 from backend.models.modules import EventRegistration, Notification, Participation
@@ -50,6 +55,9 @@ __all__ = [
     "ProjectProgressUpdate",
     "ProjectTask",
     "ProjectTeamMember",
+    "Provider",
+    "ProviderOpportunity",
+    "ProviderVerificationHistory",
     "SavedOpportunity",
     "RefreshToken",
     "Student",

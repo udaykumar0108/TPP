@@ -50,6 +50,10 @@ def get_current_user(
         or user.token_version != claims.get("token_version", 0)
     ):
         raise unauthorized
+    if user.role == "Provider" and (
+        user.provider is None or user.provider.status == "DISABLED"
+    ):
+        raise unauthorized
     if user.role == "Student":
         student = (
             db.query(Student)

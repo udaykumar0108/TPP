@@ -17,7 +17,13 @@ const registrationOptions = [
     title: 'HR / Company',
     description: 'Register your company and manage campus recruitment.',
     path: '/hr/register',
-    icon: '≡ƒÅó',
+    icon: '🏢',
+  },
+  {
+    title: 'Opportunity Provider',
+    description: 'Register as a training partner or workshop and certification provider.',
+    path: '/provider/register',
+    icon: '🤝',
   },
 ]
 
@@ -37,7 +43,7 @@ export default function Register() {
           </p>
         </header>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {registrationOptions.map((option) => (
             <Link
               key={option.path}

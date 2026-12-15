@@ -82,6 +82,7 @@ export default function AdminDashboard() {
           {[
             { title: 'Review colleges', detail: 'Verify college registrations', icon: '🏫', to: '/admin/colleges' },
             { title: 'Review companies', detail: 'Verify company accounts', icon: '🏢', to: '/admin/companies' },
+            { title: 'Review providers', detail: 'Verify opportunity providers & training partners', icon: '🤝', to: '/admin/providers' },
             { title: 'Platform settings', detail: 'Configure platform preferences', icon: '⚙️', to: '/admin/settings' },
           ].map((action) => (
             <Link
