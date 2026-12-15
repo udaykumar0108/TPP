@@ -1,5 +1,4 @@
 
-
 from sqlalchemy import (
     Column,
     Integer,
@@ -7,7 +6,6 @@ from sqlalchemy import (
     Boolean,
     Date,
     DateTime,
-    Time,
     Text,
     Float,
     UniqueConstraint,
@@ -18,7 +16,7 @@ from database import Base
 
 
 # =====================================================
-# MODULE 23 - STUDENT PROFILE
+# SHARED - STUDENT PROFILE
 # =====================================================
 
 class StudentProfile(Base):
@@ -30,24 +28,6 @@ class StudentProfile(Base):
     branch = Column(String(100), nullable=False)
     year_of_study = Column(Integer, nullable=False)
     cgpa = Column(Float, nullable=False)
-
-
-# =====================================================
-# MODULE 23 - OPPORTUNITY
-# =====================================================
-
-
-
-# =====================================================
-# MODULE 23 - PARTICIPATION
-# =====================================================
-
-
-
-# =====================================================
-# MODULE 8 - HR INTERVIEW
-# =====================================================
-
 
 
 # =====================================================
@@ -282,9 +262,7 @@ class AcademicProjectApplication(Base):
         index=True
     )
     student_id = Column(Integer, nullable=False, index=True)
-    student_name = Column(String(150), nullable=False)
-    student_email = Column(String(255), nullable=True)
-    status = Column(String(30), default="Applied", nullable=False)
+    status = Column(String(30), default="Pending", nullable=False)
     applied_at = Column(DateTime(timezone=True), server_default=func.now())
     reviewed_at = Column(DateTime(timezone=True), nullable=True)
     notes = Column(Text, nullable=True)
@@ -351,40 +329,30 @@ class GlobalOpportunity(Base):
     __tablename__ = "global_opportunities"
 
     id = Column(Integer, primary_key=True, index=True)
-
     title = Column(String(200), nullable=False)
     university = Column(String(200), nullable=False)
     country = Column(String(100), nullable=False)
     course = Column(String(200), nullable=True)
     level = Column(String(100), nullable=False)
-
     duration = Column(String(100), nullable=True)
     cost_display = Column(String(150), nullable=True)
-
     scholarship_details = Column(Text, nullable=True)
     eligibility = Column(Text, nullable=True)
     language_requirements = Column(Text, nullable=True)
-
     application_deadline = Column(Date, nullable=True)
-
     opportunity_type = Column(
         String(50),
         nullable=False,
         default="Admission"
     )
-
     description = Column(Text, nullable=True)
     official_application_url = Column(Text, nullable=False)
-
     location = Column(String(200), nullable=True)
-
     tuition_fee = Column(Float, nullable=True)
     estimated_cost = Column(Float, nullable=True)
     currency = Column(String(20), default="USD", nullable=False)
-
     provider_id = Column(Integer, nullable=False, index=True)
     is_published = Column(Boolean, default=False, nullable=False)
-
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
 
@@ -397,24 +365,19 @@ class StudentEnquiry(Base):
     __tablename__ = "student_enquiries"
 
     id = Column(Integer, primary_key=True, index=True)
-
     opportunity_id = Column(
         Integer,
         ForeignKey("global_opportunities.id", ondelete="CASCADE"),
         nullable=False,
         index=True
     )
-
     student_id = Column(Integer, nullable=False, index=True)
     student_name = Column(String(150), nullable=False)
     student_email = Column(String(255), nullable=False)
     phone = Column(String(30), nullable=True)
-
     message = Column(Text, nullable=False)
-
     status = Column(String(30), default="Pending", nullable=False)
     provider_response = Column(Text, nullable=True)
-
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -426,27 +389,21 @@ class CounsellingRequest(Base):
     __tablename__ = "counselling_requests"
 
     id = Column(Integer, primary_key=True, index=True)
-
     student_id = Column(Integer, nullable=False, index=True)
     student_name = Column(String(150), nullable=False)
     student_email = Column(String(255), nullable=False)
-
     country = Column(String(100), nullable=True)
-
     opportunity_id = Column(
         Integer,
         ForeignKey("global_opportunities.id", ondelete="SET NULL"),
         nullable=True,
         index=True
     )
-
     counselling_topic = Column(String(200), nullable=False)
     preferred_date = Column(Date, nullable=True)
     message = Column(Text, nullable=True)
-
     status = Column(String(30), default="Pending", nullable=False)
     counsellor_notes = Column(Text, nullable=True)
-
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -458,14 +415,12 @@ class GlobalScholarship(Base):
     __tablename__ = "global_scholarships"
 
     id = Column(Integer, primary_key=True, index=True)
-
     opportunity_id = Column(
         Integer,
         ForeignKey("global_opportunities.id", ondelete="CASCADE"),
         nullable=False,
         index=True
     )
-
     scholarship_name = Column(String(200), nullable=False)
     provider_name = Column(String(200), nullable=True)
     description = Column(Text, nullable=True)
@@ -474,5 +429,4 @@ class GlobalScholarship(Base):
     currency = Column(String(20), default="USD", nullable=False)
     application_deadline = Column(Date, nullable=True)
     official_website = Column(Text, nullable=True)
-
     created_at = Column(DateTime(timezone=True), server_default=func.now())

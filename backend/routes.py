@@ -16,39 +16,46 @@ from database import SessionLocal
 # ROUTERS FOR MODULES 16, 18, 19, 21
 # =====================================================
 
-# Shared student profile required by Module 18 enrollment
+# SHARED STUDENT PROFILE - MODULE 18
+
 student_profile_router = APIRouter(
     prefix="/api/students",
     tags=["Student Profile"]
 )
 
 # MODULE 18
+
 training_router = APIRouter(
     prefix="/api/training-programs",
     tags=["Training Management"]
 )
+
 training_enrollment_router = APIRouter(
     prefix="/api/training-enrollments",
     tags=["Training Enrollments"]
 )
+
 training_certificate_router = APIRouter(
     prefix="/api/certificates",
     tags=["Training Certificates"]
 )
 
 # MODULE 19
+
 mentor_router = APIRouter(
     prefix="/api",
     tags=["Career Guidance & Mentorship"]
 )
 
 # MODULE 16
+
 academic_project_router = APIRouter(
     prefix="/api/academic-projects",
     tags=["Academic Projects Management"]
 )
 
 # MODULE 21
+
 overseas_router = APIRouter(
     prefix="/api/overseas-education",
     tags=["Overseas Education"]
@@ -68,7 +75,7 @@ def get_db():
 
 
 # =====================================================
-# SHARED STUDENT PROFILE APIs - REQUIRED BY MODULE 18
+# SHARED STUDENT PROFILE APIs - MODULE 18
 # =====================================================
 
 @student_profile_router.post(
@@ -93,6 +100,7 @@ def create_student_profile(
     db.add(new_profile)
     db.commit()
     db.refresh(new_profile)
+
     return new_profile
 
 
@@ -122,78 +130,155 @@ def get_student_profile(
 # =====================================================
 
 def get_training_program_or_404(db, program_id):
-    program = db.query(models.TrainingProgram).filter(models.TrainingProgram.id == program_id).first()
+    program = db.query(models.TrainingProgram).filter(
+        models.TrainingProgram.id == program_id
+    ).first()
+
     if not program:
-        raise HTTPException(status_code=404, detail="Training program not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Training program not found"
+        )
+
     return program
 
 
 def get_training_enrollment_or_404(db, enrollment_id):
-    enrollment = db.query(models.TrainingEnrollment).filter(models.TrainingEnrollment.id == enrollment_id).first()
+    enrollment = db.query(models.TrainingEnrollment).filter(
+        models.TrainingEnrollment.id == enrollment_id
+    ).first()
+
     if not enrollment:
-        raise HTTPException(status_code=404, detail="Training enrollment not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Training enrollment not found"
+        )
+
     return enrollment
 
 
 def validate_training_deadline(enrollment_deadline):
     if enrollment_deadline < date.today():
-        raise HTTPException(status_code=400, detail="Enrollment deadline cannot be in the past")
+        raise HTTPException(
+            status_code=400,
+            detail="Enrollment deadline cannot be in the past"
+        )
 
 
 def validate_certificate_url(url):
     if url:
         parsed_url = urlparse(url)
+
         if parsed_url.scheme not in ["http", "https"] or not parsed_url.netloc:
-            raise HTTPException(status_code=400, detail="Enter a valid HTTP or HTTPS certificate URL")
+            raise HTTPException(
+                status_code=400,
+                detail="Enter a valid HTTP or HTTPS certificate URL"
+            )
 
 
 # =====================================================
 # MODULE 18 - TRAINING PROGRAM APIs
 # =====================================================
 
-@training_router.post("/", response_model=schemas.TrainingProgramResponse)
-def create_training_program(program: schemas.TrainingProgramCreate, db: Session = Depends(get_db)):
+@training_router.post(
+    "/",
+    response_model=schemas.TrainingProgramResponse
+)
+def create_training_program(
+    program: schemas.TrainingProgramCreate,
+    db: Session = Depends(get_db)
+):
     validate_training_deadline(program.enrollment_deadline)
+
     new_program = models.TrainingProgram(**program.model_dump())
+
     db.add(new_program)
     db.commit()
     db.refresh(new_program)
+
     return new_program
 
 
-@training_router.get("/", response_model=list[schemas.TrainingProgramResponse])
-def get_training_programs(include_unpublished: bool = False, provider_id: Optional[int] = None, domain: Optional[str] = None, db: Session = Depends(get_db)):
+@training_router.get(
+    "/",
+    response_model=list[schemas.TrainingProgramResponse]
+)
+def get_training_programs(
+    include_unpublished: bool = False,
+    provider_id: Optional[int] = None,
+    domain: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
     query = db.query(models.TrainingProgram)
+
     if not include_unpublished:
-        query = query.filter(models.TrainingProgram.is_published == True)
+        query = query.filter(
+            models.TrainingProgram.is_published == True
+        )
+
     if provider_id is not None:
-        query = query.filter(models.TrainingProgram.provider_id == provider_id)
+        query = query.filter(
+            models.TrainingProgram.provider_id == provider_id
+        )
+
     if domain:
-        query = query.filter(models.TrainingProgram.domain.ilike(f"%{domain}%"))
-    return query.order_by(models.TrainingProgram.created_at.desc()).all()
+        query = query.filter(
+            models.TrainingProgram.domain.ilike(f"%{domain}%")
+        )
+
+    return query.order_by(
+        models.TrainingProgram.created_at.desc()
+    ).all()
 
 
-@training_router.get("/{program_id}", response_model=schemas.TrainingProgramResponse)
-def get_training_program(program_id: int, db: Session = Depends(get_db)):
+@training_router.get(
+    "/{program_id}",
+    response_model=schemas.TrainingProgramResponse
+)
+def get_training_program(
+    program_id: int,
+    db: Session = Depends(get_db)
+):
     return get_training_program_or_404(db, program_id)
 
 
-@training_router.patch("/{program_id}", response_model=schemas.TrainingProgramResponse)
-def update_training_program(program_id: int, provider_id: int, updated_data: schemas.TrainingProgramUpdate, db: Session = Depends(get_db)):
+@training_router.patch(
+    "/{program_id}",
+    response_model=schemas.TrainingProgramResponse
+)
+def update_training_program(
+    program_id: int,
+    provider_id: int,
+    updated_data: schemas.TrainingProgramUpdate,
+    db: Session = Depends(get_db)
+):
     program = get_training_program_or_404(db, program_id)
+
     if program.provider_id != provider_id:
-        raise HTTPException(status_code=403, detail="You are not authorized to update this training program")
+        raise HTTPException(
+            status_code=403,
+            detail="You are not authorized to update this training program"
+        )
 
     update_values = updated_data.model_dump(exclude_unset=True)
+
     if "enrollment_deadline" in update_values:
         if update_values["enrollment_deadline"] is None:
-            raise HTTPException(status_code=400, detail="Enrollment deadline cannot be empty")
-        validate_training_deadline(update_values["enrollment_deadline"])
+            raise HTTPException(
+                status_code=400,
+                detail="Enrollment deadline cannot be empty"
+            )
+
+        validate_training_deadline(
+            update_values["enrollment_deadline"]
+        )
 
     for key, value in update_values.items():
         setattr(program, key, value)
+
     db.commit()
     db.refresh(program)
+
     return program
 
 
@@ -201,64 +286,123 @@ def update_training_program(program_id: int, provider_id: int, updated_data: sch
 # MODULE 18 - STUDENT ENROLLMENT APIs
 # =====================================================
 
-@training_router.post("/{program_id}/enroll", response_model=schemas.TrainingEnrollmentResponse)
-def enroll_in_training(program_id: int, enrollment_data: schemas.TrainingEnrollmentCreate, db: Session = Depends(get_db)):
+@training_router.post(
+    "/{program_id}/enroll",
+    response_model=schemas.TrainingEnrollmentResponse
+)
+def enroll_in_training(
+    program_id: int,
+    enrollment_data: schemas.TrainingEnrollmentCreate,
+    db: Session = Depends(get_db)
+):
     program = get_training_program_or_404(db, program_id)
+
     if not program.is_published:
-        raise HTTPException(status_code=400, detail="This training program is not published")
+        raise HTTPException(
+            status_code=400,
+            detail="This training program is not published"
+        )
+
     if program.enrollment_deadline < date.today():
-        raise HTTPException(status_code=400, detail="Training enrollment deadline has passed")
+        raise HTTPException(
+            status_code=400,
+            detail="Training enrollment deadline has passed"
+        )
 
     student = db.query(models.StudentProfile).filter(
         models.StudentProfile.student_id == enrollment_data.student_id
     ).first()
+
     if not student:
-        raise HTTPException(status_code=404, detail="Student profile not found. Please create your profile first.")
+        raise HTTPException(
+            status_code=404,
+            detail="Student profile not found. Please create your profile first."
+        )
 
     existing = db.query(models.TrainingEnrollment).filter(
         models.TrainingEnrollment.student_id == enrollment_data.student_id,
         models.TrainingEnrollment.training_program_id == program_id
     ).first()
+
     if existing:
-        raise HTTPException(status_code=409, detail="You are already enrolled in this training program")
+        raise HTTPException(
+            status_code=409,
+            detail="You are already enrolled in this training program"
+        )
 
     new_enrollment = models.TrainingEnrollment(
         student_id=enrollment_data.student_id,
         provider_id=program.provider_id,
         training_program_id=program.id
     )
+
     db.add(new_enrollment)
+
     try:
         db.commit()
         db.refresh(new_enrollment)
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=409, detail="You are already enrolled in this training program")
+        raise HTTPException(
+            status_code=409,
+            detail="You are already enrolled in this training program"
+        )
+
     return new_enrollment
 
 
-@training_router.get("/{program_id}/enrollments", response_model=list[schemas.TrainingEnrollmentResponse])
-def get_training_enrollments(program_id: int, provider_id: int, db: Session = Depends(get_db)):
+@training_router.get(
+    "/{program_id}/enrollments",
+    response_model=list[schemas.TrainingEnrollmentResponse]
+)
+def get_training_enrollments(
+    program_id: int,
+    provider_id: int,
+    db: Session = Depends(get_db)
+):
     program = get_training_program_or_404(db, program_id)
+
     if program.provider_id != provider_id:
-        raise HTTPException(status_code=403, detail="You are not authorized to view these enrollments")
+        raise HTTPException(
+            status_code=403,
+            detail="You are not authorized to view these enrollments"
+        )
+
     return db.query(models.TrainingEnrollment).filter(
         models.TrainingEnrollment.training_program_id == program_id,
         models.TrainingEnrollment.provider_id == provider_id
-    ).order_by(models.TrainingEnrollment.enrolled_at.desc()).all()
+    ).order_by(
+        models.TrainingEnrollment.enrolled_at.desc()
+    ).all()
 
 
 # =====================================================
 # MODULE 18 - ATTENDANCE APIs
 # =====================================================
 
-@training_enrollment_router.post("/{enrollment_id}/attendance", response_model=schemas.TrainingAttendanceResponse)
-def mark_training_attendance(enrollment_id: int, provider_id: int, attendance_data: schemas.TrainingAttendanceCreate, db: Session = Depends(get_db)):
+@training_enrollment_router.post(
+    "/{enrollment_id}/attendance",
+    response_model=schemas.TrainingAttendanceResponse
+)
+def mark_training_attendance(
+    enrollment_id: int,
+    provider_id: int,
+    attendance_data: schemas.TrainingAttendanceCreate,
+    db: Session = Depends(get_db)
+):
     enrollment = get_training_enrollment_or_404(db, enrollment_id)
+
     if enrollment.provider_id != provider_id:
-        raise HTTPException(status_code=403, detail="You are not authorized to mark this attendance")
+        raise HTTPException(
+            status_code=403,
+            detail="You are not authorized to mark this attendance"
+        )
+
     if enrollment.is_completed:
-        raise HTTPException(status_code=400, detail="Attendance cannot be changed after training completion")
+        raise HTTPException(
+            status_code=400,
+            detail="Attendance cannot be changed after training completion"
+        )
 
     attendance = models.TrainingAttendance(
         enrollment_id=enrollment.id,
@@ -266,49 +410,95 @@ def mark_training_attendance(enrollment_id: int, provider_id: int, attendance_da
         provider_id=enrollment.provider_id,
         **attendance_data.model_dump()
     )
+
     db.add(attendance)
+
     try:
         db.commit()
         db.refresh(attendance)
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=409, detail="Attendance for this session has already been recorded")
+        raise HTTPException(
+            status_code=409,
+            detail="Attendance for this session has already been recorded"
+        )
+
     return attendance
 
 
-@training_enrollment_router.get("/{enrollment_id}/attendance", response_model=list[schemas.TrainingAttendanceResponse])
-def get_training_attendance(enrollment_id: int, provider_id: Optional[int] = None, student_id: Optional[int] = None, db: Session = Depends(get_db)):
+@training_enrollment_router.get(
+    "/{enrollment_id}/attendance",
+    response_model=list[schemas.TrainingAttendanceResponse]
+)
+def get_training_attendance(
+    enrollment_id: int,
+    provider_id: Optional[int] = None,
+    student_id: Optional[int] = None,
+    db: Session = Depends(get_db)
+):
     enrollment = get_training_enrollment_or_404(db, enrollment_id)
+
     if provider_id is not None:
         if enrollment.provider_id != provider_id:
-            raise HTTPException(status_code=403, detail="You are not authorized to view this attendance")
+            raise HTTPException(
+                status_code=403,
+                detail="You are not authorized to view this attendance"
+            )
+
     elif student_id is not None:
         if enrollment.student_id != student_id:
-            raise HTTPException(status_code=403, detail="You are not authorized to view this attendance")
+            raise HTTPException(
+                status_code=403,
+                detail="You are not authorized to view this attendance"
+            )
+
     else:
-        raise HTTPException(status_code=400, detail="Provide provider_id or student_id")
+        raise HTTPException(
+            status_code=400,
+            detail="Provide provider_id or student_id"
+        )
 
     return db.query(models.TrainingAttendance).filter(
         models.TrainingAttendance.enrollment_id == enrollment_id
-    ).order_by(models.TrainingAttendance.attendance_date).all()
+    ).order_by(
+        models.TrainingAttendance.attendance_date
+    ).all()
 
 
 # =====================================================
 # MODULE 18 - PROGRESS TRACKING
 # =====================================================
 
-@training_enrollment_router.patch("/{enrollment_id}/progress", response_model=schemas.TrainingEnrollmentResponse)
-def update_training_progress(enrollment_id: int, provider_id: int, progress_data: schemas.TrainingProgressUpdate, db: Session = Depends(get_db)):
+@training_enrollment_router.patch(
+    "/{enrollment_id}/progress",
+    response_model=schemas.TrainingEnrollmentResponse
+)
+def update_training_progress(
+    enrollment_id: int,
+    provider_id: int,
+    progress_data: schemas.TrainingProgressUpdate,
+    db: Session = Depends(get_db)
+):
     enrollment = get_training_enrollment_or_404(db, enrollment_id)
+
     if enrollment.provider_id != provider_id:
-        raise HTTPException(status_code=403, detail="You are not authorized to update this enrollment")
+        raise HTTPException(
+            status_code=403,
+            detail="You are not authorized to update this enrollment"
+        )
+
     if enrollment.is_completed:
-        raise HTTPException(status_code=400, detail="Completed training progress cannot be changed")
+        raise HTTPException(
+            status_code=400,
+            detail="Completed training progress cannot be changed"
+        )
 
     enrollment.progress = progress_data.progress
     enrollment.notes = progress_data.notes
+
     db.commit()
     db.refresh(enrollment)
+
     return enrollment
 
 
@@ -316,21 +506,42 @@ def update_training_progress(enrollment_id: int, provider_id: int, progress_data
 # MODULE 18 - TRAINING COMPLETION
 # =====================================================
 
-@training_enrollment_router.post("/{enrollment_id}/complete", response_model=schemas.TrainingEnrollmentResponse)
-def complete_training(enrollment_id: int, provider_id: int, completion_data: schemas.TrainingComplete, db: Session = Depends(get_db)):
+@training_enrollment_router.post(
+    "/{enrollment_id}/complete",
+    response_model=schemas.TrainingEnrollmentResponse
+)
+def complete_training(
+    enrollment_id: int,
+    provider_id: int,
+    completion_data: schemas.TrainingComplete,
+    db: Session = Depends(get_db)
+):
     enrollment = get_training_enrollment_or_404(db, enrollment_id)
+
     if enrollment.provider_id != provider_id:
-        raise HTTPException(status_code=403, detail="You are not authorized to complete this training")
+        raise HTTPException(
+            status_code=403,
+            detail="You are not authorized to complete this training"
+        )
+
     if enrollment.is_completed:
-        raise HTTPException(status_code=400, detail="Training is already completed")
+        raise HTTPException(
+            status_code=400,
+            detail="Training is already completed"
+        )
 
     if completion_data.issue_certificate:
         validate_certificate_url(completion_data.certificate_url)
+
         existing_certificate = db.query(models.TrainingCertificate).filter(
             models.TrainingCertificate.enrollment_id == enrollment_id
         ).first()
+
         if existing_certificate:
-            raise HTTPException(status_code=409, detail="Certificate has already been issued")
+            raise HTTPException(
+                status_code=409,
+                detail="Certificate has already been issued"
+            )
 
     enrollment.progress = 100
     enrollment.is_completed = True
@@ -344,6 +555,7 @@ def complete_training(enrollment_id: int, provider_id: int, completion_data: sch
                 completion_data.certificate_reference
                 or f"TRN-{enrollment.id}-{secrets.token_hex(6).upper()}"
             )
+
             certificate = models.TrainingCertificate(
                 enrollment_id=enrollment.id,
                 student_id=enrollment.student_id,
@@ -352,13 +564,19 @@ def complete_training(enrollment_id: int, provider_id: int, completion_data: sch
                 certificate_reference=certificate_reference,
                 certificate_url=completion_data.certificate_url
             )
+
             db.add(certificate)
 
         db.commit()
         db.refresh(enrollment)
+
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=409, detail="Certificate reference already exists or certificate has already been issued")
+        raise HTTPException(
+            status_code=409,
+            detail="Certificate reference already exists or certificate has already been issued"
+        )
+
     return enrollment
 
 
@@ -366,32 +584,76 @@ def complete_training(enrollment_id: int, provider_id: int, completion_data: sch
 # MODULE 18 - CERTIFICATE APIs
 # =====================================================
 
-@training_certificate_router.get("/", response_model=list[schemas.TrainingCertificateResponse])
-def get_training_certificates(student_id: Optional[int] = None, provider_id: Optional[int] = None, db: Session = Depends(get_db)):
+@training_certificate_router.get(
+    "/",
+    response_model=list[schemas.TrainingCertificateResponse]
+)
+def get_training_certificates(
+    student_id: Optional[int] = None,
+    provider_id: Optional[int] = None,
+    db: Session = Depends(get_db)
+):
     if student_id is None and provider_id is None:
-        raise HTTPException(status_code=400, detail="Provide student_id or provider_id")
+        raise HTTPException(
+            status_code=400,
+            detail="Provide student_id or provider_id"
+        )
 
     query = db.query(models.TrainingCertificate)
+
     if student_id is not None:
-        query = query.filter(models.TrainingCertificate.student_id == student_id)
+        query = query.filter(
+            models.TrainingCertificate.student_id == student_id
+        )
+
     if provider_id is not None:
-        query = query.filter(models.TrainingCertificate.provider_id == provider_id)
-    return query.order_by(models.TrainingCertificate.issued_at.desc()).all()
+        query = query.filter(
+            models.TrainingCertificate.provider_id == provider_id
+        )
+
+    return query.order_by(
+        models.TrainingCertificate.issued_at.desc()
+    ).all()
 
 
-@training_certificate_router.get("/{certificate_id}", response_model=schemas.TrainingCertificateResponse)
-def get_training_certificate(certificate_id: int, student_id: Optional[int] = None, provider_id: Optional[int] = None, db: Session = Depends(get_db)):
+@training_certificate_router.get(
+    "/{certificate_id}",
+    response_model=schemas.TrainingCertificateResponse
+)
+def get_training_certificate(
+    certificate_id: int,
+    student_id: Optional[int] = None,
+    provider_id: Optional[int] = None,
+    db: Session = Depends(get_db)
+):
     certificate = db.query(models.TrainingCertificate).filter(
         models.TrainingCertificate.id == certificate_id
     ).first()
+
     if not certificate:
-        raise HTTPException(status_code=404, detail="Certificate not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Certificate not found"
+        )
+
     if student_id is None and provider_id is None:
-        raise HTTPException(status_code=400, detail="Provide student_id or provider_id")
+        raise HTTPException(
+            status_code=400,
+            detail="Provide student_id or provider_id"
+        )
+
     if student_id is not None and certificate.student_id != student_id:
-        raise HTTPException(status_code=403, detail="You are not authorized to access this certificate")
+        raise HTTPException(
+            status_code=403,
+            detail="You are not authorized to access this certificate"
+        )
+
     if provider_id is not None and certificate.provider_id != provider_id:
-        raise HTTPException(status_code=403, detail="You are not authorized to access this certificate")
+        raise HTTPException(
+            status_code=403,
+            detail="You are not authorized to access this certificate"
+        )
+
     return certificate
 
 
@@ -405,7 +667,10 @@ def get_mentor_or_404(db, mentor_id):
     ).first()
 
     if not mentor:
-        raise HTTPException(status_code=404, detail="Mentor not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Mentor not found"
+        )
 
     return mentor
 
@@ -416,7 +681,10 @@ def get_mentorship_request_or_404(db, request_id):
     ).first()
 
     if not request:
-        raise HTTPException(status_code=404, detail="Mentorship request not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Mentorship request not found"
+        )
 
     return request
 
@@ -455,7 +723,10 @@ def verify_mentorship_ownership(
 def parse_mentorship_time(session_time):
     for time_format in ("%I:%M %p", "%H:%M"):
         try:
-            return datetime.strptime(session_time.strip(), time_format).time()
+            return datetime.strptime(
+                session_time.strip(),
+                time_format
+            ).time()
         except ValueError:
             continue
 
@@ -510,11 +781,15 @@ def check_mentorship_conflict(
         )
 
     for existing in query.all():
-        existing_start_time = parse_mentorship_time(existing.session_time)
+        existing_start_time = parse_mentorship_time(
+            existing.session_time
+        )
+
         existing_start = datetime.combine(
             existing.session_date,
             existing_start_time
         )
+
         existing_end = existing_start + timedelta(minutes=60)
 
         if new_start < existing_end and new_end > existing_start:
@@ -526,17 +801,22 @@ def check_mentorship_conflict(
 
 # 1. CREATE MENTOR
 
-@mentor_router.post("/mentors", response_model=schemas.MentorResponse)
+@mentor_router.post(
+    "/mentors",
+    response_model=schemas.MentorResponse
+)
 def create_mentor(
     mentor_data: schemas.MentorCreate,
     db: Session = Depends(get_db)
 ):
     new_mentor = models.Mentor(**mentor_data.model_dump())
+
     db.add(new_mentor)
 
     try:
         db.commit()
         db.refresh(new_mentor)
+
     except IntegrityError:
         db.rollback()
         raise HTTPException(
@@ -549,7 +829,10 @@ def create_mentor(
 
 # 2. GET / SEARCH MENTORS
 
-@mentor_router.get("/mentors", response_model=list[schemas.MentorResponse])
+@mentor_router.get(
+    "/mentors",
+    response_model=list[schemas.MentorResponse]
+)
 def get_mentors(
     search: Optional[str] = None,
     include_inactive: bool = False,
@@ -558,10 +841,13 @@ def get_mentors(
     query = db.query(models.Mentor)
 
     if not include_inactive:
-        query = query.filter(models.Mentor.is_active == True)
+        query = query.filter(
+            models.Mentor.is_active == True
+        )
 
     if search:
         search_value = f"%{search}%"
+
         query = query.filter(
             models.Mentor.name.ilike(search_value)
             | models.Mentor.expertise.ilike(search_value)
@@ -573,7 +859,10 @@ def get_mentors(
 
 # 3. GET ONE MENTOR
 
-@mentor_router.get("/mentors/{mentor_id}", response_model=schemas.MentorResponse)
+@mentor_router.get(
+    "/mentors/{mentor_id}",
+    response_model=schemas.MentorResponse
+)
 def get_mentor(
     mentor_id: int,
     db: Session = Depends(get_db)
@@ -591,13 +880,17 @@ def get_mentor(
 
 # 4. UPDATE MENTOR
 
-@mentor_router.put("/mentors/{mentor_id}", response_model=schemas.MentorResponse)
+@mentor_router.put(
+    "/mentors/{mentor_id}",
+    response_model=schemas.MentorResponse
+)
 def update_mentor(
     mentor_id: int,
     updated_data: schemas.MentorUpdate,
     db: Session = Depends(get_db)
 ):
     mentor = get_mentor_or_404(db, mentor_id)
+
     update_values = updated_data.model_dump(exclude_unset=True)
 
     for key, value in update_values.items():
@@ -606,6 +899,7 @@ def update_mentor(
     try:
         db.commit()
         db.refresh(mentor)
+
     except IntegrityError:
         db.rollback()
         raise HTTPException(
@@ -624,10 +918,14 @@ def delete_mentor(
     db: Session = Depends(get_db)
 ):
     mentor = get_mentor_or_404(db, mentor_id)
+
     mentor.is_active = False
+
     db.commit()
 
-    return {"message": "Mentor deactivated successfully"}
+    return {
+        "message": "Mentor deactivated successfully"
+    }
 
 
 # 6. ADD AVAILABILITY
@@ -679,6 +977,7 @@ def add_mentor_availability(
     try:
         db.commit()
         db.refresh(new_availability)
+
     except IntegrityError:
         db.rollback()
         raise HTTPException(
@@ -704,7 +1003,9 @@ def get_mentor_availability(
     return db.query(models.MentorAvailability).filter(
         models.MentorAvailability.mentor_id == mentor_id,
         models.MentorAvailability.is_available == True
-    ).order_by(models.MentorAvailability.id).all()
+    ).order_by(
+        models.MentorAvailability.id
+    ).all()
 
 
 # 8. BOOK MENTORSHIP SESSION
@@ -759,6 +1060,7 @@ def create_mentorship_request(
     try:
         db.commit()
         db.refresh(new_request)
+
     except IntegrityError:
         db.rollback()
         raise HTTPException(
@@ -770,7 +1072,6 @@ def create_mentorship_request(
 
 
 # 9. GET MENTORSHIP REQUESTS
-# Exactly one ownership filter is required.
 
 @mentor_router.get(
     "/mentorship-requests",
@@ -794,8 +1095,9 @@ def get_mentorship_requests(
 
     if student_name:
         query = query.filter(
-            func.lower(func.trim(models.MentorshipRequest.student_name))
-            == student_name.casefold()
+            func.lower(
+                func.trim(models.MentorshipRequest.student_name)
+            ) == student_name.casefold()
         )
 
     if mentor_id is not None:
@@ -952,7 +1254,6 @@ def update_mentorship_status(
 
 
 # 13. SUBMIT FEEDBACK
-# Only the student name associated with the request can submit.
 
 @mentor_router.post(
     "/mentorship-feedback",
@@ -998,6 +1299,7 @@ def create_mentorship_feedback(
     try:
         db.commit()
         db.refresh(new_feedback)
+
     except IntegrityError:
         db.rollback()
         raise HTTPException(
@@ -1009,7 +1311,6 @@ def create_mentorship_feedback(
 
 
 # 14. GET FEEDBACK
-# Exactly one ownership filter is required.
 
 @mentor_router.get(
     "/mentorship-feedback",
@@ -1042,8 +1343,9 @@ def get_mentorship_feedback(
 
     if student_name:
         query = query.filter(
-            func.lower(func.trim(models.MentorshipRequest.student_name))
-            == student_name.casefold()
+            func.lower(
+                func.trim(models.MentorshipRequest.student_name)
+            ) == student_name.casefold()
         )
 
     if mentor_id is not None:
@@ -1066,7 +1368,10 @@ def get_academic_project_or_404(db, project_id):
     ).first()
 
     if not project:
-        raise HTTPException(status_code=404, detail="Academic project not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Academic project not found"
+        )
 
     return project
 
@@ -1079,9 +1384,7 @@ def verify_project_owner(project, owner_id):
         )
 
 
-# =====================================================
 # CREATE PROJECT
-# =====================================================
 
 @academic_project_router.post(
     "/",
@@ -1102,9 +1405,7 @@ def create_academic_project(
     return new_project
 
 
-# =====================================================
 # GET ALL PROJECTS
-# =====================================================
 
 @academic_project_router.get(
     "/",
@@ -1131,6 +1432,7 @@ def get_academic_projects(
 
     if search:
         search_value = f"%{search}%"
+
         query = query.filter(
             models.AcademicProject.title.ilike(search_value)
             | models.AcademicProject.description.ilike(search_value)
@@ -1147,9 +1449,7 @@ def get_academic_projects(
     ).all()
 
 
-# =====================================================
 # GET ONE PROJECT
-# =====================================================
 
 @academic_project_router.get(
     "/{project_id}",
@@ -1162,9 +1462,7 @@ def get_academic_project(
     return get_academic_project_or_404(db, project_id)
 
 
-# =====================================================
 # UPDATE PROJECT
-# =====================================================
 
 @academic_project_router.patch(
     "/{project_id}",
@@ -1177,6 +1475,7 @@ def update_academic_project(
     db: Session = Depends(get_db)
 ):
     project = get_academic_project_or_404(db, project_id)
+
     verify_project_owner(project, owner_id)
 
     if project.status in ["Completed", "Cancelled"]:
@@ -1205,9 +1504,7 @@ def update_academic_project(
     return project
 
 
-# =====================================================
 # APPLY FOR PROJECT
-# =====================================================
 
 @academic_project_router.post(
     "/{project_id}/apply",
@@ -1253,6 +1550,7 @@ def apply_for_academic_project(
     try:
         db.commit()
         db.refresh(new_application)
+
     except IntegrityError:
         db.rollback()
         raise HTTPException(
@@ -1263,9 +1561,7 @@ def apply_for_academic_project(
     return new_application
 
 
-# =====================================================
 # GET PROJECT PARTICIPANTS
-# =====================================================
 
 @academic_project_router.get(
     "/{project_id}/participants",
@@ -1278,6 +1574,7 @@ def get_academic_project_participants(
     db: Session = Depends(get_db)
 ):
     project = get_academic_project_or_404(db, project_id)
+
     verify_project_owner(project, owner_id)
 
     query = db.query(models.AcademicProjectApplication).filter(
@@ -1300,9 +1597,7 @@ def get_academic_project_participants(
     ).all()
 
 
-# =====================================================
 # SELECT PROJECT TEAM
-# =====================================================
 
 @academic_project_router.post(
     "/{project_id}/select-team",
@@ -1315,6 +1610,7 @@ def select_academic_project_team(
     db: Session = Depends(get_db)
 ):
     project = get_academic_project_or_404(db, project_id)
+
     verify_project_owner(project, owner_id)
 
     if project.status in ["Completed", "Cancelled"]:
@@ -1378,9 +1674,7 @@ def select_academic_project_team(
     ).all()
 
 
-# =====================================================
 # SUBMIT PROJECT DELIVERABLE
-# =====================================================
 
 @academic_project_router.post(
     "/{project_id}/submissions",
@@ -1432,9 +1726,7 @@ def submit_academic_project_deliverable(
     return new_submission
 
 
-# =====================================================
 # REVIEW PROJECT DELIVERABLE
-# =====================================================
 
 @academic_project_router.patch(
     "/{project_id}/submissions/{submission_id}",
@@ -1448,6 +1740,7 @@ def review_academic_project_submission(
     db: Session = Depends(get_db)
 ):
     project = get_academic_project_or_404(db, project_id)
+
     verify_project_owner(project, owner_id)
 
     submission = db.query(models.AcademicProjectSubmission).filter(
@@ -1471,9 +1764,7 @@ def review_academic_project_submission(
     return submission
 
 
-# =====================================================
 # GET PROJECT SUBMISSIONS
-# =====================================================
 
 @academic_project_router.get(
     "/{project_id}/submissions",
@@ -1499,6 +1790,7 @@ def get_academic_project_submissions(
 
     if owner_id is not None:
         verify_project_owner(project, owner_id)
+
     else:
         application = db.query(models.AcademicProjectApplication).filter(
             models.AcademicProjectApplication.project_id == project_id,
@@ -1521,9 +1813,7 @@ def get_academic_project_submissions(
     ).all()
 
 
-# =====================================================
 # SUBMIT PROJECT FEEDBACK
-# =====================================================
 
 @academic_project_router.post(
     "/{project_id}/feedback",
@@ -1575,6 +1865,7 @@ def create_academic_project_feedback(
     try:
         db.commit()
         db.refresh(new_feedback)
+
     except IntegrityError:
         db.rollback()
         raise HTTPException(
@@ -1585,9 +1876,7 @@ def create_academic_project_feedback(
     return new_feedback
 
 
-# =====================================================
 # GET PROJECT FEEDBACK
-# =====================================================
 
 @academic_project_router.get(
     "/{project_id}/feedback",
@@ -1599,6 +1888,7 @@ def get_academic_project_feedback(
     db: Session = Depends(get_db)
 ):
     project = get_academic_project_or_404(db, project_id)
+
     verify_project_owner(project, owner_id)
 
     return db.query(models.AcademicProjectFeedback).filter(
@@ -1637,9 +1927,7 @@ def validate_overseas_url(url):
             )
 
 
-# -----------------------------------------------------
 # CREATE OPPORTUNITY - PROVIDER
-# -----------------------------------------------------
 
 @overseas_router.post(
     "/opportunities",
@@ -1649,7 +1937,9 @@ def create_global_opportunity(
     opportunity_data: schemas.GlobalOpportunityCreate,
     db: Session = Depends(get_db)
 ):
-    validate_overseas_url(opportunity_data.official_application_url)
+    validate_overseas_url(
+        opportunity_data.official_application_url
+    )
 
     new_opportunity = models.GlobalOpportunity(
         **opportunity_data.model_dump()
@@ -1662,9 +1952,7 @@ def create_global_opportunity(
     return new_opportunity
 
 
-# -----------------------------------------------------
 # GET OPPORTUNITIES - STUDENT / PROVIDER
-# -----------------------------------------------------
 
 @overseas_router.get(
     "/opportunities",
@@ -1692,6 +1980,7 @@ def get_global_opportunities(
 
     if search:
         search_value = f"%{search}%"
+
         query = query.filter(
             models.GlobalOpportunity.title.ilike(search_value)
             | models.GlobalOpportunity.university.ilike(search_value)
@@ -1713,9 +2002,7 @@ def get_global_opportunities(
     ).all()
 
 
-# -----------------------------------------------------
 # GET ONE OPPORTUNITY
-# -----------------------------------------------------
 
 @overseas_router.get(
     "/opportunities/{opportunity_id}",
@@ -1725,19 +2012,17 @@ def get_global_opportunity(
     opportunity_id: int,
     db: Session = Depends(get_db)
 ):
-    opportunity = get_global_opportunity_or_404(
+    return get_global_opportunity_or_404(
         db,
         opportunity_id
     )
 
-    return opportunity
 
-
-# -----------------------------------------------------
 # DELETE OPPORTUNITY - PROVIDER
-# -----------------------------------------------------
 
-@overseas_router.delete("/opportunities/{opportunity_id}")
+@overseas_router.delete(
+    "/opportunities/{opportunity_id}"
+)
 def delete_global_opportunity(
     opportunity_id: int,
     provider_id: int,
@@ -1757,12 +2042,12 @@ def delete_global_opportunity(
     db.delete(opportunity)
     db.commit()
 
-    return {"message": "Overseas opportunity deleted successfully"}
+    return {
+        "message": "Overseas opportunity deleted successfully"
+    }
 
 
-# -----------------------------------------------------
 # SUBMIT STUDENT ENQUIRY
-# -----------------------------------------------------
 
 @overseas_router.post(
     "/enquiries",
@@ -1788,9 +2073,7 @@ def create_student_enquiry(
     return new_enquiry
 
 
-# -----------------------------------------------------
 # GET ENQUIRIES - PROVIDER / STUDENT
-# -----------------------------------------------------
 
 @overseas_router.get(
     "/enquiries",
@@ -1809,7 +2092,6 @@ def get_student_enquiries(
 
     query = db.query(models.StudentEnquiry)
 
-    # Provider sees enquiries for their own opportunities
     if provider_id is not None:
         query = query.join(
             models.GlobalOpportunity,
@@ -1819,7 +2101,6 @@ def get_student_enquiries(
             models.GlobalOpportunity.provider_id == provider_id
         )
 
-    # Student sees only their own enquiries
     if student_id is not None:
         query = query.filter(
             models.StudentEnquiry.student_id == student_id
@@ -1830,9 +2111,7 @@ def get_student_enquiries(
     ).all()
 
 
-# -----------------------------------------------------
 # SUBMIT COUNSELLING REQUEST - STUDENT
-# -----------------------------------------------------
 
 @overseas_router.post(
     "/counselling-requests",
@@ -1853,9 +2132,7 @@ def create_counselling_request(
     return new_request
 
 
-# -----------------------------------------------------
 # GET COUNSELLING REQUESTS - PROVIDER
-# -----------------------------------------------------
 
 @overseas_router.get(
     "/counselling-requests",
@@ -1867,15 +2144,14 @@ def get_counselling_requests(
     return db.query(models.CounsellingRequest).order_by(
         models.CounsellingRequest.created_at.desc()
     ).all()
-    
 
 
-# -----------------------------------------------------
 # PROVIDER REPLY TO STUDENT ENQUIRY
-# -----------------------------------------------------
 
-@overseas_router.patch("/enquiries/{enquiry_id}/reply",
-                       response_model=schemas.StudentEnquiryResponse)
+@overseas_router.patch(
+    "/enquiries/{enquiry_id}/reply",
+    response_model=schemas.StudentEnquiryResponse
+)
 def reply_to_student_enquiry(
     enquiry_id: int,
     provider_id: int,
@@ -1887,10 +2163,14 @@ def reply_to_student_enquiry(
     ).first()
 
     if not enquiry:
-        raise HTTPException(status_code=404, detail="Enquiry not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Enquiry not found"
+        )
 
     opportunity = get_global_opportunity_or_404(
-        db, enquiry.opportunity_id
+        db,
+        enquiry.opportunity_id
     )
 
     if opportunity.provider_id != provider_id:
@@ -1923,9 +2203,7 @@ def reply_to_student_enquiry(
     return enquiry
 
 
-# -----------------------------------------------------
 # PROVIDER UPDATE COUNSELLING REQUEST
-# -----------------------------------------------------
 
 @overseas_router.patch(
     "/counselling-requests/{request_id}",
@@ -1962,6 +2240,7 @@ def update_counselling_request(
                 status_code=400,
                 detail="Counsellor notes must be text"
             )
+
         counselling.counsellor_notes = notes.strip()
 
     if status is not None:
@@ -1970,6 +2249,7 @@ def update_counselling_request(
                 status_code=400,
                 detail="Invalid counselling status"
             )
+
         counselling.status = status
 
     if notes is None and status is None:
@@ -1982,4 +2262,3 @@ def update_counselling_request(
     db.refresh(counselling)
 
     return counselling
-

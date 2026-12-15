@@ -1,0 +1,339 @@
+
+.hr-interview-page {
+  padding: 28px;
+  color: #1e293b;
+  background: #f8fafc;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+}
+
+.hr-interview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.hr-interview-header h1 {
+  font-size: 27px;
+  margin: 0 0 7px;
+  color: #172554;
+}
+
+.hr-interview-header p {
+  color: #64748b;
+  margin: 0;
+}
+
+.hr-primary-btn,
+.hr-danger-btn,
+.hr-secondary-btn,
+.hr-view-btn,
+.hr-back-btn {
+  border: none;
+  border-radius: 7px;
+  padding: 11px 17px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.hr-primary-btn {
+  background: #2563eb;
+  color: white;
+}
+
+.hr-primary-btn:hover {
+  background: #1d4ed8;
+}
+
+.hr-danger-btn {
+  background: #dc2626;
+  color: white;
+}
+
+.hr-danger-btn:hover {
+  background: #b91c1c;
+}
+
+.hr-secondary-btn,
+.hr-back-btn {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.hr-secondary-btn:hover,
+.hr-back-btn:hover {
+  background: #cbd5e1;
+}
+
+.hr-interview-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.hr-stat-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.hr-stat-card span {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.hr-stat-card h2 {
+  font-size: 27px;
+  margin: 10px 0 0;
+  color: #1e40af;
+}
+
+.hr-interview-tabs {
+  display: flex;
+  gap: 10px;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 22px;
+}
+
+.hr-interview-tabs button {
+  background: transparent;
+  border: none;
+  padding: 13px 18px;
+  cursor: pointer;
+  color: #64748b;
+  font-size: 15px;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+}
+
+.hr-interview-tabs button.active {
+  color: #2563eb;
+  border-bottom-color: #2563eb;
+}
+
+.hr-interview-list,
+.hr-interview-details,
+.hr-schedule-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 23px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.hr-filter-bar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.hr-filter-bar input,
+.hr-filter-bar select {
+  padding: 11px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 14px;
+  outline: none;
+}
+
+.hr-filter-bar input {
+  flex: 1;
+}
+
+.hr-filter-bar input:focus,
+.hr-filter-bar select:focus,
+.hr-schedule-card input:focus,
+.hr-schedule-card select:focus,
+.hr-schedule-card textarea:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.hr-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.hr-interview-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.hr-interview-table th {
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 13px;
+  padding: 14px;
+}
+
+.hr-interview-table td {
+  padding: 15px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 14px;
+}
+
+.hr-interview-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.hr-status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.hr-status.scheduled {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.hr-status.completed {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.hr-status.cancelled {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.hr-view-btn {
+  background: #eff6ff;
+  color: #2563eb;
+  padding: 8px 12px;
+}
+
+.hr-view-btn:hover {
+  background: #dbeafe;
+}
+
+.hr-empty-state {
+  text-align: center;
+  color: #64748b;
+  padding: 30px !important;
+}
+
+.hr-schedule-card h2,
+.hr-interview-details h2 {
+  margin-top: 0;
+  margin-bottom: 22px;
+  color: #172554;
+}
+
+.hr-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.hr-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  color: #334155;
+  font-weight: 600;
+}
+
+.hr-schedule-card input,
+.hr-schedule-card select,
+.hr-schedule-card textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  background: white;
+  color: #1e293b;
+}
+
+.hr-schedule-card textarea {
+  resize: vertical;
+}
+
+.hr-full-width {
+  grid-column: 1 / -1;
+}
+
+.hr-form-actions,
+.hr-detail-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 23px;
+}
+
+.hr-interview-details h2 {
+  margin-top: 22px;
+}
+
+.hr-back-btn {
+  margin-bottom: 10px;
+}
+
+.hr-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 25px;
+}
+
+.hr-details-grid p {
+  margin: 5px 0;
+  color: #475569;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.hr-details-grid strong {
+  color: #1e293b;
+}
+
+.hr-notes {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 768px) {
+  .hr-interview-page {
+    padding: 16px;
+  }
+
+  .hr-interview-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .hr-interview-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hr-form-grid,
+  .hr-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hr-full-width,
+  .hr-notes {
+    grid-column: auto;
+  }
+
+  .hr-filter-bar {
+    flex-direction: column;
+  }
+
+  .hr-interview-list,
+  .hr-interview-details,
+  .hr-schedule-card {
+    padding: 15px;
+  }
+}

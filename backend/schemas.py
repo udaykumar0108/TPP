@@ -2,33 +2,11 @@
 
 from pydantic import BaseModel, ConfigDict, Field, EmailStr
 from typing import Optional, Literal
-from datetime import date, datetime, time
+from datetime import date, datetime
 
 
 # =====================================================
-# MODULE 23 - OPPORTUNITY SCHEMAS
-# =====================================================
-
-
-
-
-
-# =====================================================
-# MODULE 23 - PARTICIPATION SCHEMAS
-# =====================================================
-
-
-
-
-
-
-
-
-
-
-
-# =====================================================
-# MODULE 23 - STUDENT PROFILE SCHEMAS
+# MODULE 18 - SHARED STUDENT PROFILE SCHEMAS
 # =====================================================
 
 class StudentProfileCreate(BaseModel):
@@ -42,18 +20,6 @@ class StudentProfileCreate(BaseModel):
 class StudentProfileResponse(StudentProfileCreate):
     id: int
     model_config = ConfigDict(from_attributes=True)
-
-
-# =====================================================
-# MODULE 8 - HR INTERVIEW SCHEMAS
-# =====================================================
-
-
-
-
-
-
-
 
 
 # =====================================================

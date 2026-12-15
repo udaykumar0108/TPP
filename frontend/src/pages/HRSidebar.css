@@ -1,0 +1,142 @@
+
+.tpp-sidebar {
+  box-sizing: border-box;
+  width: 250px;
+  min-width: 250px;
+  height: auto;
+  min-height: 100vh;
+  align-self: stretch;
+  padding: 30px 22px;
+  background: #172554;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 250px;
+}
+
+/* TPP Brand */
+.tpp-sidebar .tpp-brand h2 {
+  margin: 0 0 5px;
+  font-size: 30px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.tpp-sidebar .tpp-brand p {
+  margin: 0 0 40px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+/* Sidebar Navigation */
+.tpp-sidebar .tpp-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tpp-sidebar .tpp-sidebar-nav .tpp-nav-link {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 12px;
+  border-radius: 7px;
+  color: #e2e8f0;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 400;
+  transition: background 0.2s ease;
+}
+
+.tpp-sidebar .tpp-sidebar-nav .tpp-nav-link:hover {
+  background: #334b80;
+}
+
+.tpp-sidebar .tpp-sidebar-nav .tpp-nav-link.active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.tpp-sidebar .tpp-nav-icon {
+  width: 24px;
+  min-width: 24px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tpp-sidebar .tpp-nav-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Sidebar Footer */
+.tpp-sidebar .tpp-sidebar-footer {
+  margin-top: auto;
+  padding: 15px 12px;
+  border-radius: 7px;
+  background: #263b6b;
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+.tpp-sidebar-user {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.tpp-sidebar-user span {
+  color: #cbd5e1;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.tpp-sidebar-logout {
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid #7183a5;
+  border-radius: 5px;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  text-align: left;
+}
+
+.tpp-sidebar-logout:hover {
+  background: #334b80;
+}
+
+/* Responsive Design */
+@media (max-width: 900px) {
+  .tpp-sidebar {
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+    height: auto;
+    flex: 0 0 auto;
+    padding: 20px;
+  }
+
+  .tpp-sidebar .tpp-brand p {
+    margin-bottom: 20px;
+  }
+
+  .tpp-sidebar .tpp-sidebar-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tpp-sidebar .tpp-sidebar-footer {
+    margin-top: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .tpp-sidebar .tpp-sidebar-nav {
+    grid-template-columns: 1fr;
+  }
+}
