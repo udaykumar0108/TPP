@@ -27,7 +27,17 @@ from backend.api.dependencies import get_db
 from backend.auth_services import clear_rate_limits_for_tests
 from backend.database import engine
 from backend.main import app
-from backend.models import College, Event, PlatformSetting, Student, User
+from backend.models import (
+    College,
+    Company,
+    Event,
+    Interview,
+    Job,
+    JobApplication,
+    PlatformSetting,
+    Student,
+    User,
+)
 from backend.security import create_access_token, hash_password
 
 
@@ -147,6 +157,148 @@ class APIBehaviorTests(unittest.TestCase):
 
     def authenticate(self, user: User) -> None:
         self.client.headers["Authorization"] = f"Bearer {create_access_token(user.id)}"
+
+    def test_hr_recruitment_activity_is_company_scoped_and_includes_interview(self) -> None:
+        db = self.session_factory()
+        company = Company(
+            company_name=f"HR Activity {self.test_key}",
+            website="https://activity.example.com",
+            industry="Technology",
+            recruitment_email=f"recruiting-{self.test_key}@example.com",
+            headquarters="Test City",
+            country="Test Country",
+            status="Verified",
+        )
+        other_company = Company(
+            company_name=f"Other HR Activity {self.test_key}",
+            website="https://other.example.com",
+            industry="Technology",
+            recruitment_email=f"other-{self.test_key}@example.com",
+            headquarters="Other City",
+            country="Test Country",
+            status="Verified",
+        )
+        db.add_all([company, other_company])
+        db.flush()
+        hr = User(
+            full_name="Test HR",
+            email=f"hr-activity-{self.test_key}@example.com",
+            phone="+1 415 555 0102",
+            password_hash=hash_password("test-password"),
+            role="HR",
+            company_id=company.id,
+        )
+        student = Student(
+            full_name="Interview Candidate",
+            email=f"candidate-{self.test_key}@example.edu",
+            phone="+1 415 555 0103",
+            department="Computer Science",
+            graduation_year="2028",
+            status="Active",
+            college_id=self.college.id,
+        )
+        company_job = Job(
+            title=f"HR Activity Job {self.test_key}",
+            company=company.company_name,
+            description="Test interview activity",
+            status="Active",
+        )
+        college_job = Job(
+            title=f"College HR Activity Job {self.test_key}",
+            company=company.company_name,
+            description="College-owned job must not be visible to HR",
+            status="Active",
+            college_id=self.college.id,
+        )
+        other_job = Job(
+            title=f"Other HR Activity Job {self.test_key}",
+            company=other_company.company_name,
+            description="Company-scoped interview test",
+            status="Active",
+        )
+        db.add_all([hr, student, company_job, college_job, other_job])
+        db.flush()
+        application = JobApplication(
+            student_id=student.id,
+            job_id=company_job.id,
+            status="Interview",
+        )
+        other_application = JobApplication(
+            student_id=student.id,
+            job_id=other_job.id,
+            status="Interview",
+        )
+        college_application = JobApplication(
+            student_id=student.id,
+            job_id=college_job.id,
+            status="Interview",
+        )
+        db.add_all([application, other_application, college_application])
+        db.flush()
+        starts_at = datetime.now(timezone.utc) + timedelta(days=1)
+        interview = Interview(
+            application_id=application.id,
+            round_name="Technical Round",
+            starts_at=starts_at,
+            ends_at=starts_at + timedelta(minutes=45),
+            mode="Online",
+            meeting_details="https://meet.example.com/interview",
+            interviewer="Test Interviewer",
+            notes="Bring a portfolio",
+            status="SCHEDULED",
+        )
+        other_interview = Interview(
+            application_id=other_application.id,
+            round_name="Other Company Round",
+            starts_at=starts_at,
+            mode="Phone",
+            status="SCHEDULED",
+        )
+        college_interview = Interview(
+            application_id=college_application.id,
+            round_name="College-owned Round",
+            starts_at=starts_at,
+            mode="Phone",
+            status="SCHEDULED",
+        )
+        db.add_all([interview, other_interview, college_interview])
+        db.commit()
+        application_id = application.id
+        other_application_id = other_application.id
+        college_application_id = college_application.id
+        interview_id = interview.id
+        other_interview_id = other_interview.id
+        college_interview_id = college_interview.id
+        db.close()
+
+        self.authenticate(hr)
+        activity = self.client.get("/api/interviews")
+        self.assertEqual(activity.status_code, 200, activity.text)
+        self.assertEqual([item["id"] for item in activity.json()], [interview_id])
+        self.assertNotIn(other_interview_id, [item["id"] for item in activity.json()])
+        self.assertNotIn(college_interview_id, [item["id"] for item in activity.json()])
+
+        application_list = self.client.get("/api/hr/applications")
+        self.assertEqual(application_list.status_code, 200, application_list.text)
+        self.assertEqual([item["id"] for item in application_list.json()], [application_id])
+        application_detail = self.client.get(f"/api/hr/applications/{application_id}")
+        self.assertEqual(application_detail.status_code, 200, application_detail.text)
+        interview_detail = application_detail.json()["interview"]
+        self.assertEqual(interview_detail["id"], interview_id)
+        self.assertEqual(interview_detail["roundName"], "Technical Round")
+        self.assertEqual(interview_detail["status"], "SCHEDULED")
+        self.assertEqual(
+            self.client.get(f"/api/hr/applications/{other_application_id}").status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(f"/api/hr/applications/{college_application_id}").status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(f"/api/applications/{college_application_id}").status_code,
+            404,
+        )
 
     def test_college_registration_search_contact_update_and_delete(self) -> None:
         unassigned_tpo = self.create_user(

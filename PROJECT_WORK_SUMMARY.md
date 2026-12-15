@@ -42,21 +42,9 @@ the associated testing. It was prepared on December 11, 2026.
 
 ## Demo test accounts
 
-The following local `tpp_db` demo accounts were created and verified. Each
-account has an active status; the TPO and student are associated with a demo
-college and roster, and the HR account is associated with a verified demo
-company.
-
-| Role | Username / email | Password |
-|---|---|---|
-| Platform Admin | `admin.demo@example.com` | `Test@123` |
-| TPO | `tpo.demo@example.com` | `Test@123` |
-| HR / Company | `hr.demo@example.com` | `Test@123` |
-| Student | `student.demo@example.com` | `Test@123` |
-
-**These are local testing credentials only.** `Test@123` is intentionally
-simple and must not be used in production or on a publicly accessible
-deployment. The Platform Admin account has elevated privileges.
+Local demo accounts were created and verified for each application role. Login
+details are intentionally omitted; create local test accounts through the
+project's provisioning flow. Never use demo credentials in production.
 
 ## Validation performed
 

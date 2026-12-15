@@ -29,6 +29,10 @@ class Student(Base):
     backlog_count = Column(Integer, nullable=True)
     experience_years = Column(Numeric(5, 2), nullable=True)
     college_id = Column(Integer, ForeignKey("colleges.id"), nullable=True)
+    resume_storage_key = Column(String(80), nullable=True)
+    resume_file_name = Column(String(255), nullable=True)
+    resume_content_type = Column(String(100), nullable=True)
+    resume_size_bytes = Column(Integer, nullable=True)
 
     @property
     def name(self) -> str:

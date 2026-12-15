@@ -1,45 +1,88 @@
 
-from datetime import datetime
+import enum
 
-from sqlalchemy import Column, Integer, String, Text, DateTime
-from app.database import Base
+from datetime import datetime, timezone
 
+from sqlalchemy import (
+    DateTime,
+    Enum,
+    Integer,
+    String
+)
+
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class CompanyStatus(str, enum.Enum):
+    PENDING_APPROVAL = "PENDING_APPROVAL"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    DISABLED = "DISABLED"
+    CORRECTIONS_REQUIRED = "CORRECTIONS_REQUIRED"
 
 class Company(Base):
+
     __tablename__ = "companies"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
 
-    # Company information
-    company_name = Column(String(150), nullable=False)
-    website = Column(String(255), nullable=True)
-    industry = Column(String(100), nullable=False)
-    company_size = Column(String(50), nullable=True)
-    headquarters = Column(String(150), nullable=True)
-    country = Column(String(100), nullable=False)
-    state = Column(String(100), nullable=True)
-    city = Column(String(100), nullable=True)
-    location = Column(String(200), nullable=True)
-    description = Column(Text, nullable=True)
+    company_name: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+        index=True
+    )
 
-    # Recruitment information
-    hr_contact_name = Column(String(150), nullable=False)
-    hr_designation = Column(String(100), nullable=False)
-    hr_contact_email = Column(String(150), nullable=False)
-    hr_contact_phone = Column(String(20), nullable=True)
-    recruitment_team = Column(String(150), nullable=True)
-    hiring_domains = Column(Text, nullable=True)
-    hiring_locations = Column(Text, nullable=True)
-
-    verification_status = Column(
-        String(30),
-        default="PENDING",
+    website: Mapped[str] = mapped_column(
+        String(255),
         nullable=False
     )
 
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(
-        DateTime,
-        default=datetime.utcnow,
-        onupdate=datetime.utcnow
+    industry: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False
+    )
+
+    company_size: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True
+    )
+
+    headquarters: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False
+    )
+
+    country: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False
+    )
+
+    verification_document: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True
+    )
+
+    status: Mapped[CompanyStatus] = mapped_column(
+        Enum(CompanyStatus, name="company_status"),
+        default=CompanyStatus.PENDING_APPROVAL,
+        nullable=False
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False
     )

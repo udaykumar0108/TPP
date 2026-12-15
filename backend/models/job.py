@@ -72,6 +72,12 @@ class Job(Base):
     )
     is_walk_in = Column(Boolean, nullable=False, default=False, server_default="false")
     application_url = Column(String(2048), nullable=True)
+    degree = Column(String(150), nullable=True)
+    recruitment_stages = Column(JSONB, nullable=False, default=list, server_default="[]")
+    contact_information = Column(String(255), nullable=True)
+    recruiter_id = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     created_at = Column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

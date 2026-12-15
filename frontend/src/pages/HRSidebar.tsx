@@ -8,8 +8,10 @@ type HRSidebarProps = {
     | 'dashboard'
     | 'company'
     | 'recruiters'
+    | 'jobs'
     | 'colleges'
     | 'applications'
+    | 'activity'
   className?: string
 }
 
@@ -35,7 +37,14 @@ const menuItems = [
   {
     label: 'Job Management',
     icon: 'JB',
+    href: '/careers',
     key: 'jobs',
+  },
+  {
+    label: 'Live Projects',
+    icon: 'LP',
+    href: '/live-projects',
+    key: 'live-projects',
   },
   {
     label: 'Applications',
@@ -52,6 +61,7 @@ const menuItems = [
   {
     label: 'Recruitment Activity',
     icon: 'RA',
+    href: '/recruitment-activity.html',
     key: 'activity',
   },
 ]

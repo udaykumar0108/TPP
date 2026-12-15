@@ -1,201 +1,201 @@
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import {
+  formatJobDate,
+  formatJobStatusLabel,
+  getJob,
+  jobStatusBadgeClass,
+  listJobApplicants,
+  updateApplicationStatus,
+  type JobApplicant,
+  type JobRecord,
+} from '../../../services/jobsApi'
 
-import { useLocation, useNavigate } from 'react-router-dom'
+const APPLICATION_STATUSES = [
+  'Under Review',
+  'Shortlisted',
+  'Interview',
+  'Offered',
+  'Rejected',
+]
 
-type Job = {
-  id: string
-  companyName?: string
-  company?: string
-  title?: string
-  location?: string
-  employmentType?: string
-  status?: string
-  [key: string]: unknown
-}
-
-function getSavedJob(jobId: string | undefined): Job | null {
-  if (!jobId) return null
-
-  try {
-    const savedJobs = JSON.parse(
-      localStorage.getItem('tpp_jobs') || '[]',
-    ) as Job[]
-
-    return savedJobs.find((job) => job.id === jobId) || null
-  } catch {
-    return null
-  }
-}
-
-function JobApplicants() {
+export default function JobApplicants() {
+  const { jobId: routeJobId } = useParams<{ jobId: string }>()
   const location = useLocation()
   const navigate = useNavigate()
+  const state = location.state as { jobId?: number | string; job?: { id?: number | string } } | null
+  const jobId = routeJobId ?? state?.jobId ?? state?.job?.id
 
-  const navigationState = location.state as
-    | { jobId?: string; job?: Job }
-    | null
+  const [job, setJob] = useState<JobRecord | null>(null)
+  const [applicants, setApplicants] = useState<JobApplicant[]>([])
+  const [loading, setLoading] = useState(Boolean(jobId))
+  const [updatingId, setUpdatingId] = useState<number | null>(null)
+  const [error, setError] = useState(jobId ? '' : 'No job ID was provided.')
 
-  const jobId = navigationState?.jobId || navigationState?.job?.id
+  useEffect(() => {
+    if (!jobId) return
+    let active = true
+    Promise.all([getJob(jobId), listJobApplicants(jobId)])
+      .then(([jobRecord, applicantItems]) => {
+        if (!active) return
+        setJob(jobRecord)
+        setApplicants(applicantItems)
+      })
+      .catch((caught: unknown) => {
+        if (active) {
+          setError(caught instanceof Error ? caught.message : 'Unable to load applicants.')
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [jobId])
 
-  const job = getSavedJob(jobId)
+  const handleStatusChange = async (applicant: JobApplicant, status: string) => {
+    setUpdatingId(applicant.id)
+    setError('')
+    try {
+      const updated = await updateApplicationStatus(applicant.id, status)
+      setApplicants((current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      )
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Unable to update application status.')
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
+  if (loading) {
+    return <p className="rounded-xl bg-white p-6 text-sm text-slate-600">Loading applicants...</p>
+  }
 
   if (!job) {
     return (
-      <div className="min-h-screen bg-slate-50 p-6">
-        <div className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <h1 className="text-2xl font-bold text-slate-800">
-            Job Not Found
-          </h1>
-
-          <p className="mt-2 text-slate-500">
-            Please select a job from the Job List to view its applicants.
-          </p>
-
-          <button
-            onClick={() => navigate('/jobs/list')}
-            className="mt-5 rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700"
-          >
-            Back to Job List
-          </button>
-        </div>
+      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+        <p className="text-sm text-rose-700">{error || 'Job not found.'}</p>
+        <button
+          type="button"
+          onClick={() => navigate('/jobs/list')}
+          className="mt-4 rounded-xl bg-blue-950 px-4 py-2 text-sm font-semibold text-white"
+        >
+          Back to Job List
+        </button>
       </div>
     )
   }
 
-  const companyName =
-    job.companyName || job.company || 'Company not specified'
+  const shortlistedCount = applicants.filter((item) =>
+    ['Shortlisted', 'Interview'].includes(item.status),
+  ).length
+  const offeredCount = applicants.filter((item) =>
+    ['Offered', 'Accepted'].includes(item.status),
+  ).length
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6">
-      <div className="mx-auto max-w-6xl">
-
-        {/* Page Header */}
-        <div className="mb-8">
-          <p className="mb-2 text-sm font-medium text-blue-600">
-            Job Management / Applicants
-          </p>
-
-          <h1 className="text-3xl font-bold text-slate-800">
-            Job Applicants
-          </h1>
-
-          <p className="mt-2 text-slate-500">
-            Review and manage candidates who applied for this job.
+    <section className="space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Job Applicants</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {job.title} · {job.company} · {job.location || 'Location not specified'}
           </p>
         </div>
 
-        {/* Job Summary */}
-        <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-slate-800">
-                {job.title || 'Untitled Job'}
-              </h2>
-
-              <p className="mt-1 text-sm text-slate-500">
-                {companyName} · {job.location || 'Location not specified'}
-              </p>
-
-              {job.employmentType && (
-                <p className="mt-2 text-sm text-slate-500">
-                  {job.employmentType}
-                </p>
-              )}
-            </div>
-
-            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-              {job.status || 'Unknown Status'}
-            </span>
-          </div>
-
-          {/* Applicant Statistics */}
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-lg bg-slate-50 p-4">
-              <p className="text-sm text-slate-500">
-                Total Applicants
-              </p>
-              <p className="mt-1 text-2xl font-bold text-slate-800">
-                0
-              </p>
-            </div>
-
-            <div className="rounded-lg bg-green-50 p-4">
-              <p className="text-sm text-slate-500">
-                Shortlisted
-              </p>
-              <p className="mt-1 text-2xl font-bold text-green-600">
-                0
-              </p>
-            </div>
-
-            <div className="rounded-lg bg-blue-50 p-4">
-              <p className="text-sm text-slate-500">
-                Under Review
-              </p>
-              <p className="mt-1 text-2xl font-bold text-blue-600">
-                0
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Search and Filter */}
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row">
-          <input
-            type="text"
-            disabled
-            placeholder="Applicant search will be available when applications are connected."
-            className="flex-1 cursor-not-allowed rounded-lg border border-slate-300 bg-slate-100 px-4 py-3 text-slate-500 outline-none"
-          />
-
-          <select
-            disabled
-            className="cursor-not-allowed rounded-lg border border-slate-300 bg-slate-100 px-4 py-3 text-slate-500"
-            defaultValue="All"
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${jobStatusBadgeClass(job.status)}`}
           >
-            <option value="All">All Statuses</option>
-          </select>
-        </div>
-
-        {/* Empty Applicants State */}
-        <div className="rounded-xl border border-slate-200 bg-white px-6 py-16 text-center shadow-sm">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-slate-100">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="h-8 w-8 text-slate-400"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15 19.128a9.38 9.38 0 0 0 3.75-.752M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.003A9.38 9.38 0 0 1 12 19.5a9.38 9.38 0 0 1-2.214-.265m0 0a9.38 9.38 0 0 1-3.75-.752m3.75.752v-.003c0-1.113.285-2.16.786-3.07m0 0a4.5 4.5 0 1 0-7.072 0m7.072 0a4.5 4.5 0 0 1-7.072 0M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Z"
-              />
-            </svg>
-          </div>
-
-          <h2 className="mt-5 text-xl font-bold text-slate-800">
-            No Applicants Yet
-          </h2>
-
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-            There are currently no applications for this job.
-            Once students apply, their profiles and application
-            details will appear here.
-          </p>
-
+            {formatJobStatusLabel(job.status)}
+          </span>
           <button
-            onClick={() => navigate('/jobs/list')}
-            className="mt-6 rounded-lg border border-slate-300 bg-white px-5 py-2.5 font-semibold text-slate-700 transition hover:bg-slate-100"
+            type="button"
+            onClick={() => navigate(`/jobs/${job.id}`)}
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
-            Back to Job List
+            Back to Job
           </button>
         </div>
+      </header>
 
+      {error && (
+        <p
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+        >
+          {error}
+        </p>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <p className="text-sm text-slate-500">Total Applicants</p>
+          <p className="mt-2 text-3xl font-bold text-slate-900">{applicants.length}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <p className="text-sm text-slate-500">Shortlisted / Interview</p>
+          <p className="mt-2 text-3xl font-bold text-blue-700">{shortlistedCount}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <p className="text-sm text-slate-500">Offered / Accepted</p>
+          <p className="mt-2 text-3xl font-bold text-emerald-700">{offeredCount}</p>
+        </div>
       </div>
-    </div>
+
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        {applicants.length === 0 ? (
+          <p className="p-8 text-center text-sm text-slate-500">
+            No applications have been submitted for this job yet.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
+                <tr>
+                  <th className="px-4 py-3">Candidate</th>
+                  <th className="px-4 py-3">Department &amp; Year</th>
+                  <th className="px-4 py-3">Applied</th>
+                  <th className="px-4 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {applicants.map((applicant) => (
+                  <tr key={applicant.id}>
+                    <td className="px-4 py-3.5">
+                      <p className="font-semibold text-slate-900">{applicant.studentName}</p>
+                      <p className="text-xs text-slate-500">{applicant.studentEmail}</p>
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-600">
+                      {applicant.department} · {applicant.graduationYear}
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-600">
+                      {formatJobDate(applicant.appliedAt)}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <select
+                        value={applicant.status}
+                        disabled={updatingId === applicant.id}
+                        onChange={(e) => void handleStatusChange(applicant, e.target.value)}
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                      >
+                        <option value={applicant.status}>{applicant.status}</option>
+                        {APPLICATION_STATUSES.filter((s) => s !== applicant.status).map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </section>
   )
 }
-
-export default JobApplicants

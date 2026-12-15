@@ -5,7 +5,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from backend.api.dependencies import get_company_verification_uploader, get_db
+from backend.api.dependencies import get_company_verification_uploader, get_db, require_roles
 from backend.models import Company, User
 from backend.private_storage import (
     MAX_VERIFICATION_DOCUMENT_SIZE,
@@ -15,6 +15,67 @@ from backend.private_storage import (
 from backend.schemas import AdminCompanyRead, CompanyRegistrationCreate
 
 router = APIRouter(prefix="/api/companies", tags=["companies"])
+hr_company_router = APIRouter(prefix="/api/hr/company", tags=["HR company"])
+
+
+def _hr_company_payload(company: Company, user: User) -> dict[str, object]:
+    return {
+        "id": company.id,
+        "company_name": company.company_name,
+        "website": company.website,
+        "industry": company.industry,
+        "company_size": company.company_size,
+        "headquarters": company.headquarters,
+        "country": company.country,
+        "state": None,
+        "city": None,
+        "location": None,
+        "description": None,
+        "hr_contact_name": user.full_name,
+        "hr_designation": user.designation or "HR",
+        "hr_contact_email": user.email,
+        "hr_contact_phone": user.phone,
+        "recruitment_team": None,
+        "hiring_domains": None,
+        "hiring_locations": None,
+        "verification_status": company.status,
+        "created_at": company.created_at,
+        "updated_at": company.updated_at,
+    }
+
+
+@hr_company_router.get("")
+@hr_company_router.get("/")
+def get_hr_company(
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("HR")),
+) -> dict[str, object]:
+    if user.company_id is None:
+        raise HTTPException(status_code=404, detail="No company is linked to this HR account")
+    company = db.query(Company).filter(Company.id == user.company_id).first()
+    if company is None:
+        raise HTTPException(status_code=404, detail="Company not found")
+    return _hr_company_payload(company, user)
+
+
+@hr_company_router.patch("")
+@hr_company_router.patch("/")
+def update_hr_company(
+    body: dict,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("HR")),
+) -> dict[str, object]:
+    if user.company_id is None:
+        raise HTTPException(status_code=404, detail="No company is linked to this HR account")
+    company = db.query(Company).filter(Company.id == user.company_id).first()
+    if company is None:
+        raise HTTPException(status_code=404, detail="Company not found")
+    for key in ("company_name", "website", "industry", "company_size", "headquarters", "country"):
+        if key in body and body[key] is not None:
+            setattr(company, key, body[key])
+    db.commit()
+    db.refresh(company)
+    return _hr_company_payload(company, user)
 
 
 @router.get("/me", response_model=AdminCompanyRead)

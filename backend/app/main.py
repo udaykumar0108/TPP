@@ -14,6 +14,7 @@ from app.routers.tpo_dashboard import router as tpo_dashboard_router
 from app.routers.tpo_interviews import router as tpo_interviews_router
 from app.routers.internships import router as internships_router
 
+
 app = FastAPI(
     title="TPP Backend API",
     description="Training and Placement Platform Backend",

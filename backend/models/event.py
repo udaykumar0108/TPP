@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Date, ForeignKey, Integer, String, Text, Time
+from sqlalchemy import Boolean, Column, Date, ForeignKey, Integer, String, Text, Time
 
 from backend.database import Base
 
@@ -17,6 +17,13 @@ class Event(Base):
     event_type = Column(String(50), nullable=False)
     status = Column(String(20), nullable=False, default="Draft")
     college_id = Column(Integer, ForeignKey("colleges.id"), nullable=True, index=True)
+    category = Column(String(50), nullable=True)
+    mode = Column(String(20), nullable=True)
+    meeting_link = Column(String(2048), nullable=True)
+    registration_deadline = Column(Date, nullable=True)
+    seat_limit = Column(Integer, nullable=True)
+    eligibility = Column(Text, nullable=True)
+    organizer = Column(String(150), nullable=True)
 
     @property
     def type(self) -> str:
