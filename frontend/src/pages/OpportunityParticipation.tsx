@@ -1,6 +1,5 @@
 
 import { useEffect, useState } from 'react'
-import type { ApplicationStatus, ParticipationStatus } from '../App'
 
 export type Opportunity = {
   id: number
@@ -31,6 +30,9 @@ type Registration = {
   is_completed: boolean
   certificate_reference?: string | null
 }
+
+type ApplicationStatus = Record<number, Registration['status']>
+type ParticipationStatus = Record<number, LocalParticipation>
 
 const API = 'http://127.0.0.1:8000'
 const STUDENT_ID = 102

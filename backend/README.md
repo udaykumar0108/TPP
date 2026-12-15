@@ -25,6 +25,15 @@ review pending revisions before running
 The interactive API reference is at `/docs`. The React development origins
 `http://localhost:5173` and `http://127.0.0.1:5173` are allowed by CORS.
 
+## Migration configurations
+
+Run `python -m alembic -c alembic.ini upgrade head` from the repository root
+for `backend.main:app`. To upgrade the standalone Modules 23–25 application,
+point its configuration at a dedicated database and run
+`python -m alembic -c alembic.ini -n legacy_modules_23_to_25 upgrade head`.
+The two configurations define different tables with overlapping names, so
+each requires its own database or PostgreSQL schema.
+
 ## PostgreSQL setup
 
 Install and start PostgreSQL, then create an application role and database
