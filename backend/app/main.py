@@ -1,3 +1,4 @@
+import asyncio
 
 from contextlib import asynccontextmanager
 
@@ -21,6 +22,36 @@ from app.core.security import decode_access_token
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
+from app.config import get_settings
+from app.routers import navigation, notifications, opportunities, participations
+from app.tasks import send_deadline_reminders
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    async def reminder_loop():
+        while True:
+            await asyncio.to_thread(send_deadline_reminders)
+            await asyncio.sleep(3600)
+
+    reminder_task = asyncio.create_task(reminder_loop())
+    yield
+    reminder_task.cancel()
+    try:
+        await reminder_task
+    except asyncio.CancelledError:
+        pass
+
+
+app = FastAPI(
+    title="TPP Opportunity Platform API",
+    version="1.0.0",
+    description="Backend for opportunity registration, notifications, discovery, and role-based navigation.",
+    lifespan=lifespan,
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_settings().allowed_origins,
     print("Starting TPP Backend...")
 
     db = SessionLocal()
@@ -63,7 +94,7 @@ app.add_middleware(
     ],
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 @app.middleware("http")
 async def maintenance_mode_middleware(request: Request, call_next):
@@ -96,6 +127,10 @@ async def maintenance_mode_middleware(request: Request, call_next):
         if not platform_settings or not platform_settings.maintenance_mode:
             return await call_next(request)
 
+app.include_router(opportunities.router)
+app.include_router(participations.router)
+app.include_router(notifications.router)
+app.include_router(navigation.router)
         # Allow authenticated Platform Admin users.
         authorization = request.headers.get("Authorization", "")
 
@@ -141,6 +176,7 @@ def home():
 
 @app.get("/health")
 def health():
+    return {"status": "ok"}
     return {
         "status": "healthy"
     }
