@@ -1,4 +1,4 @@
-﻿from fastapi import FastAPI
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers.connections import router as connections_router
@@ -12,6 +12,7 @@ from app.routers.hr_applications import router as hr_applications_router
 from app.routers.recruiters import router as recruiters_router
 from app.routers.tpo_dashboard import router as tpo_dashboard_router
 from app.routers.tpo_interviews import router as tpo_interviews_router
+from app.routers.internships import router as internships_router
 
 app = FastAPI(
     title="TPP Backend API",
@@ -53,6 +54,7 @@ app.include_router(hr_applications_router)
 app.include_router(recruiters_router)
 app.include_router(tpo_dashboard_router)
 app.include_router(tpo_interviews_router)
+app.include_router(internships_router)
 
 
 @app.get("/")

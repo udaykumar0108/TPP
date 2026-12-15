@@ -32,6 +32,15 @@ import { AuthProvider } from './auth/AuthContext'
 import { useAuth } from './auth/useAuth'
 import Register from './pages/Register'
 import StudentEvents from './pages/student/StudentEvents'
+ // Module 15 - Internship Programs Management
+import HRInternshipDashboard from './modules/internships/pages/HRInternshipDashboard'
+import CreateInternship from './modules/internships/pages/CreateInternship'
+import EditInternship from './modules/internships/pages/EditInternship'
+import InternshipDetails from './modules/internships/pages/InternshipDetails'
+import InternshipApplicants from './modules/internships/pages/InternshipApplicants'
+import StudentInternshipDiscovery from './modules/internships/pages/StudentInternshipDiscovery'
+import StudentInternshipDetails from './modules/internships/pages/StudentInternshipDetails'
+import MyInternshipApplications from './modules/internships/pages/MyInternshipApplications'
 
 function ModulePlaceholder({
   title,
@@ -282,7 +291,18 @@ function App() {
               }
             />
 
-            <Route
+                        {/* Module 15 - HR Internship Management */}
+            <Route path="/internships/hr" element={<ProtectedRoute roles={['HR']}><HRInternshipDashboard /></ProtectedRoute>} />
+            <Route path="/internships/create" element={<ProtectedRoute roles={['HR']}><CreateInternship /></ProtectedRoute>} />
+            <Route path="/internships/:id/edit" element={<ProtectedRoute roles={['HR']}><EditInternship /></ProtectedRoute>} />
+            <Route path="/internships/:id/applicants" element={<ProtectedRoute roles={['HR']}><InternshipApplicants /></ProtectedRoute>} />
+            <Route path="/internships/:id" element={<ProtectedRoute roles={['HR']}><InternshipDetails /></ProtectedRoute>} />
+
+            {/* Module 15 - Student Internship Management */}
+            <Route path="/student/internships" element={<ProtectedRoute roles={['Student']}><StudentInternshipDiscovery /></ProtectedRoute>} />
+            <Route path="/student/internships/applications" element={<ProtectedRoute roles={['Student']}><MyInternshipApplications /></ProtectedRoute>} />
+            <Route path="/student/internships/:id" element={<ProtectedRoute roles={['Student']}><StudentInternshipDetails /></ProtectedRoute>} />
+<Route
               path="/notifications"
               element={<ModulePlaceholder title="Notifications" />}
             />
