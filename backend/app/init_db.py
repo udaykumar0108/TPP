@@ -12,6 +12,8 @@ from app.models.application import Application
 from app.models.interview import Interview
 from app.models.placement import Placement
 
+from app.models.internship import Internship, InternshipApplication
+
 # Create database tables
 Base.metadata.create_all(bind=engine)
 
