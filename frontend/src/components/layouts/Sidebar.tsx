@@ -11,7 +11,7 @@ const menuItems = [
   { name: 'Events & Workshops', path: '/events', icon: '📅', roles: ['TPO'] },
   { name: 'Career Opportunities', path: '/careers', icon: '💼', roles: ['TPO', 'HR'] },
   { name: 'Live Industry Projects', path: '/live-projects', icon: '🚀', roles: ['TPO', 'HR', 'Student'] },
-  { name: 'Notifications', path: '/notifications', icon: '🔔', roles: ['TPO', 'HR', 'Student'] },
+  { name: 'Notifications', path: '/notifications', icon: '🔔', roles: ['TPO', 'HR', 'Student', 'Provider'] },
   { name: 'Student Job Opportunities', path: '/student/jobs', icon: '💼', roles: ['Student'] },
   { name: 'College Events', path: '/student/events', icon: '📅', roles: ['Student'] },
   { name: 'My Interviews', path: '/student/interviews', icon: '🎤', roles: ['Student'] },
@@ -19,6 +19,11 @@ const menuItems = [
   { name: 'Student Profile', path: '/student/profile', icon: '👤', roles: ['Student'] },
   { name: 'Placement Team', path: '/tpo/placement-team', icon: '👥', roles: ['TPO'] },
   { name: 'Platform Admin', path: '/admin', icon: '🛡️', roles: ['PlatformAdmin'] },
+  { name: 'Review Providers', path: '/admin/providers', icon: '🤝', roles: ['PlatformAdmin'] },
+  { name: 'Provider Dashboard', path: '/provider/dashboard', icon: '🏠', roles: ['Provider'] },
+  { name: 'Provider Profile', path: '/provider/profile', icon: '🏢', roles: ['Provider'] },
+  { name: 'Verification Status', path: '/provider/verification', icon: '🛡️', roles: ['Provider'] },
+  { name: 'Opportunities', path: '/provider/opportunities', icon: '🎯', roles: ['Provider'] },
 ]
 
 // Renders navigation links for the application's main sections.

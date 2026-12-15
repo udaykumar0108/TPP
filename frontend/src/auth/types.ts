@@ -3,9 +3,10 @@ export type AuthUser = {
   fullName: string
   email: string
   phone: string
-  role: 'TPO' | 'HR' | 'Student' | 'PlatformAdmin'
+  role: 'TPO' | 'HR' | 'Student' | 'PlatformAdmin' | 'Provider'
   collegeId: number | null
   companyId?: number | null
+  providerId?: number | null
   accountStatus?: string
   isActive?: boolean
   emailVerificationStatus?: string

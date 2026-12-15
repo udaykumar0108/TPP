@@ -12,6 +12,7 @@ from backend.models import (
     Company,
     OrganizationVerificationHistory,
     PlatformSetting,
+    Provider,
     Student,
     User,
 )
@@ -118,6 +119,11 @@ def dashboard_stats(
         total_companies=db.query(func.count(Company.id)).scalar() or 0,
         pending_companies=db.query(func.count(Company.id))
         .filter(Company.status.in_(("Pending", "Corrections Required")))
+        .scalar()
+        or 0,
+        total_providers=db.query(func.count(Provider.id)).scalar() or 0,
+        pending_providers=db.query(func.count(Provider.id))
+        .filter(Provider.status.in_(("PENDING", "NEEDS_CORRECTION")))
         .scalar()
         or 0,
         active_students=db.query(func.count(Student.id))
