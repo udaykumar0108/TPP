@@ -1,65 +1,146 @@
-﻿from fastapi import FastAPI
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi.errors import RateLimitExceeded
+from slowapi import _rate_limit_exceeded_handler
 
-from app.routers.connections import router as connections_router
-from app.routers.jobs import router as jobs_router
+from app.api.v1.router import api_router
+from app.db.session import SessionLocal
+from app.core.initial_admin import create_initial_admin
+from app.core.rate_limiter import limiter
 
-from app.routers.company import router as company_router
-from app.routers.auth import router as auth_router
-from app.routers.hr_company import router as hr_company_router
-from app.routers.hr_dashboard import router as hr_dashboard_router
-from app.routers.hr_applications import router as hr_applications_router
-from app.routers.recruiters import router as recruiters_router
-from app.routers.tpo_dashboard import router as tpo_dashboard_router
-from app.routers.tpo_interviews import router as tpo_interviews_router
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from app.models.platform_setting import PlatformSetting
+from app.core.security import decode_access_token
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    print("Starting TPP Backend...")
+
+    db = SessionLocal()
+
+    try:
+        create_initial_admin(db)
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
+
+    yield
+
+    print("TPP Backend shutting down...")
+
 
 app = FastAPI(
-    title="TPP Backend API",
-    description="Training and Placement Platform Backend",
+    title="Training and Placement Platform API",
+    description="TPP Authentication and Account Management",
     version="1.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    lifespan=lifespan
 )
 
+# Rate limiter configuration
+app.state.limiter = limiter
+app.add_exception_handler(
+    RateLimitExceeded,
+    _rate_limit_exceeded_handler
+)
+
+# CORS configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
-        "http://localhost:5174",
-        "http://127.0.0.1:5174",
-        "http://localhost:5175",
-        "http://127.0.0.1:5175",
-        "http://localhost:5176",
-        "http://127.0.0.1:5176",
-        "http://localhost:5177",
-        "http://127.0.0.1:5177",
-        "http://localhost:5182",
-        "http://127.0.0.1:5182",
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+@app.middleware("http")
+async def maintenance_mode_middleware(request: Request, call_next):
 
-app.include_router(connections_router)
-app.include_router(jobs_router)
+    # Always allow health checks and application documentation.
+    exempt_paths = [
+        "/",
+        "/health",
+        "/docs",
+        "/redoc",
+        "/openapi.json"
+    ]
 
-app.include_router(company_router)
-app.include_router(auth_router)
-app.include_router(hr_company_router)
-app.include_router(hr_dashboard_router)
-app.include_router(hr_applications_router)
-app.include_router(recruiters_router)
-app.include_router(tpo_dashboard_router)
-app.include_router(tpo_interviews_router)
+    if request.url.path in exempt_paths:
+        return await call_next(request)
+
+    # Allow browser preflight requests.
+    if request.method == "OPTIONS":
+        return await call_next(request)
+
+    db = SessionLocal()
+
+    try:
+        platform_settings = db.query(
+            PlatformSetting
+        ).filter(
+            PlatformSetting.id == 1
+        ).first()
+
+        if not platform_settings or not platform_settings.maintenance_mode:
+            return await call_next(request)
+
+        # Allow authenticated Platform Admin users.
+        authorization = request.headers.get("Authorization", "")
+
+        if authorization.startswith("Bearer "):
+            token = authorization.split(" ", 1)[1]
+
+            try:
+                payload = decode_access_token(token)
+
+                if payload.get("role") == "PLATFORM_ADMIN":
+                    return await call_next(request)
+
+            except Exception:
+                pass
+
+        return JSONResponse(
+            status_code=503,
+            content={
+                "maintenance_mode": True,
+                "message": (
+                    platform_settings.maintenance_message
+                    or "The platform is temporarily under maintenance. "
+                       "Please try again later."
+                )
+            }
+        )
+
+    finally:
+        db.close()
+
+app.include_router(
+    api_router,
+    prefix="/api/v1"
+)
 
 
 @app.get("/")
-def root():
-    return {"message": "TPP Backend API is running"}
+def home():
+    return {
+        "message": "TPP Backend is running"
+    }
 
 
 @app.get("/health")
-def health_check():
-    return {"status": "healthy"}
+def health():
+    return {
+        "status": "healthy"
+    }
