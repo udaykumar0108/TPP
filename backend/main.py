@@ -43,16 +43,16 @@ from backend.api.routes import (
     connections,
     dashboard,
     events,
-    interviews,
     jobs,
     live_projects,
-    navigation,
     notifications,
     opportunities,
     participations,
     placement_team,
     providers,
     students,
+    navigation,
+    interviews,
 )
 from backend.security import access_token_expiry_minutes, jwt_secret_key
 
