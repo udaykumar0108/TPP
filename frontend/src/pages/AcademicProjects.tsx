@@ -147,9 +147,9 @@ function AcademicProjects() {
             const result = await apiRequest<any[]>(
               `/${project.id}/participants?owner_id=${OWNER_ID}`
             )
-            return [project.id, result] as const
+            return [project.id, result] as [number, any[]]
           } catch {
-            return [project.id, []] as const
+            return [project.id, []] as [number, any[]]
           }
         })
       )

@@ -48,6 +48,7 @@ type Certificate = {
   id: number
   enrollment_id: number
   student_id: number
+  provider_id: number
   training_program_id: number
   certificate_reference?: string
   certificate_url?: string
