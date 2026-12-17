@@ -51,6 +51,14 @@ import LiveProjectForm from './pages/liveProjects/LiveProjectForm'
 import LiveProjectDetails from './pages/liveProjects/LiveProjectDetails'
 import LiveProjectApplications from './pages/liveProjects/LiveProjectApplications'
 import LiveProjectWorkspace from './pages/liveProjects/LiveProjectWorkspace'
+import ProviderRegistration from './pages/provider/ProviderRegistration'
+import ProviderDashboard from './pages/provider/ProviderDashboard'
+import ProviderProfile from './pages/provider/ProviderProfile'
+import ProviderVerificationStatus from './pages/provider/ProviderVerificationStatus'
+import EditProviderDetails from './pages/provider/EditProviderDetails'
+import ProviderOpportunities from './pages/provider/ProviderOpportunities'
+import AdminProvidersQueue from './pages/admin/AdminProvidersQueue'
+import AdminProviderDetail from './pages/admin/AdminProviderDetail'
 
 // Redirect HR users to the standalone HR portal.
 function HRPortalRedirect() {
@@ -70,6 +78,10 @@ function HomeRedirect() {
       return <Navigate to="/hr/company-verification" replace />
     }
     return <HRPortalRedirect />
+  }
+
+  if (user?.role === 'Provider') {
+    return <Navigate to="/provider/dashboard" replace />
   }
 
   return (
@@ -106,6 +118,7 @@ function App() {
           <Route path="/tpo/register" element={<TPORegistration />} />
           <Route path="/student/register" element={<StudentRegistration />} />
           <Route path="/hr/register" element={<HRRegistration />} />
+          <Route path="/provider/register" element={<ProviderRegistration />} />
 
           <Route
             path="/verify-email"
@@ -176,6 +189,69 @@ function App() {
               element={
                 <ProtectedRoute roles={['PlatformAdmin']}>
                   <AdminVerificationQueue kind="companies" />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/providers"
+              element={
+                <ProtectedRoute roles={['PlatformAdmin']}>
+                  <AdminProvidersQueue />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/providers/:providerId"
+              element={
+                <ProtectedRoute roles={['PlatformAdmin']}>
+                  <AdminProviderDetail />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/provider/dashboard"
+              element={
+                <ProtectedRoute roles={['Provider']}>
+                  <ProviderDashboard />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/provider/profile"
+              element={
+                <ProtectedRoute roles={['Provider']}>
+                  <ProviderProfile />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/provider/profile/edit"
+              element={
+                <ProtectedRoute roles={['Provider']}>
+                  <EditProviderDetails />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/provider/verification"
+              element={
+                <ProtectedRoute roles={['Provider']}>
+                  <ProviderVerificationStatus />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/provider/opportunities"
+              element={
+                <ProtectedRoute roles={['Provider']}>
+                  <ProviderOpportunities />
                 </ProtectedRoute>
               }
             />

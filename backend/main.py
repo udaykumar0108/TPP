@@ -22,6 +22,7 @@ from backend.api.routes import (
     navigation,
     interviews,
     live_projects,
+    providers,
 )
 from backend.security import access_token_expiry_minutes, jwt_secret_key
 
@@ -74,6 +75,8 @@ app.include_router(participations.router)
 app.include_router(navigation.router)
 app.include_router(interviews.router)
 app.include_router(live_projects.router)
+app.include_router(providers.router)
+app.include_router(providers.admin_router)
 
 
 @app.get("/api/health", tags=["health"])

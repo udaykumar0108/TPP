@@ -87,6 +87,10 @@ def _account_access_error(user: User, settings) -> str | None:
         company = user.company
         if company is None or company.status != "Verified":
             return "Your company is awaiting administrator verification."
+    if user.role == "Provider":
+        provider = user.provider
+        if provider is None or provider.status == "DISABLED":
+            return "Your provider account has been disabled. Please contact support."
     if user.role == "Student":
         return None
     return None

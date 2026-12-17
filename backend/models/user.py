@@ -20,6 +20,9 @@ class User(Base):
     company_id = Column(
         Integer, ForeignKey("companies.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    provider_id = Column(
+        Integer, ForeignKey("providers.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     account_status = Column(
         String(30), nullable=False, default="Active", server_default="Active", index=True
     )
@@ -33,6 +36,7 @@ class User(Base):
 
     college = relationship("College")
     company = relationship("Company")
+    provider = relationship("Provider")
 
     @property
     def organization_verification_status(self) -> str | None:

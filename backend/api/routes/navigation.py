@@ -37,7 +37,15 @@ def my_navigation(user: User = Depends(get_current_user)) -> dict[str, list[dict
             {"module": "dashboard", "label": "Platform Admin", "path": "/admin"},
             {"module": "colleges", "label": "Review Colleges", "path": "/admin/colleges"},
             {"module": "companies", "label": "Review Companies", "path": "/admin/companies"},
+            {"module": "providers", "label": "Review Providers", "path": "/admin/providers"},
             {"module": "settings", "label": "Platform Settings", "path": "/admin/settings"},
+        ]
+    elif user.role == "Provider":
+        modules = [
+            {"module": "dashboard", "label": "Provider Dashboard", "path": "/provider/dashboard"},
+            {"module": "profile", "label": "Provider Profile", "path": "/provider/profile"},
+            {"module": "verification", "label": "Verification Status", "path": "/provider/verification"},
+            {"module": "opportunities", "label": "Manage Opportunities", "path": "/provider/opportunities"},
         ]
     else:
         modules = [
