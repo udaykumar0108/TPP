@@ -127,8 +127,97 @@ export function listActiveJobs(
   return apiFetch<JobRecord[]>(`/api/jobs/active${suffix}`)
 }
 
-export function getJob(jobId: number | string): Promise<JobRecord> {
-  return apiFetch<JobRecord>(`/api/jobs/${jobId}`)
+type ApiJobResponse = {
+  id: number
+  recruiter_id: number
+  title: string
+  company_name: string | null
+  location: string | null
+  employment_type: string | null
+  work_mode: string | null
+  salary_min: number | string | null
+  salary_max: number | string | null
+  currency: string | null
+  description: string
+  application_deadline: string | null
+  status: string
+  category: string | null
+  required_skills: string[]
+  degree: string | null
+  branches: string[] | null
+  graduation_years: string[] | null
+  cgpa: number | string | null
+  backlogs: string | null
+  experience: string | null
+  created_at: string
+}
+
+function mapApiJob(job: ApiJobResponse): JobRecord {
+  const statusLabels: Record<string, JobStatus> = {
+    DRAFT: 'Draft',
+    OPEN: 'Active',
+    CLOSED: 'Closed',
+    EXPIRED: 'Expired',
+    ARCHIVED: 'Closed',
+  }
+  const workMode = job.work_mode?.toLowerCase().replaceAll('_', '-')
+  const salaryMin = job.salary_min === null ? null : String(job.salary_min)
+  const salaryMax = job.salary_max === null ? null : String(job.salary_max)
+  const salary = salaryMin && salaryMax
+    ? `${salaryMin} - ${salaryMax}`
+    : salaryMin ?? salaryMax
+  const experience = (job.experience ?? '').toLowerCase()
+  const experienceLevel: ExperienceLevel = experience.includes('fresher') || experience.includes('entry')
+    ? 'Fresher'
+    : experience.includes('experience')
+      ? 'Experienced'
+      : 'Any'
+  const backlogs = job.backlogs ? Number.parseInt(job.backlogs, 10) : Number.NaN
+
+  return {
+    id: job.id,
+    collegeId: null,
+    recruiterId: job.recruiter_id,
+    title: job.title,
+    company: job.company_name || 'Company',
+    location: job.location,
+    jobType: job.employment_type,
+    salary,
+    salaryCurrency: job.currency,
+    eligibility: null,
+    description: job.description,
+    deadline: job.application_deadline,
+    status: statusLabels[job.status] ?? 'Closed',
+    category: job.category,
+    workMode: workMode === 'on-site' || workMode === 'onsite'
+      ? 'On-site'
+      : workMode === 'hybrid'
+        ? 'Hybrid'
+        : workMode === 'remote'
+          ? 'Remote'
+          : null,
+    requiredSkills: job.required_skills ?? [],
+    degree: job.degree,
+    requiredBranches: job.branches ?? [],
+    graduationYears: job.graduation_years ?? [],
+    minCgpa: job.cgpa === null ? null : Number(job.cgpa),
+    maxBacklogs: Number.isInteger(backlogs) ? backlogs : null,
+    minExperienceYears: null,
+    maxExperienceYears: null,
+    experienceLevel,
+    recruitmentType: 'Both',
+    isWalkIn: false,
+    applicationUrl: null,
+    recruitmentStages: [],
+    contactInformation: null,
+    targetCollegeIds: [],
+    createdAt: job.created_at,
+  }
+}
+
+export async function getJob(jobId: number | string): Promise<JobRecord> {
+  const job = await apiFetch<ApiJobResponse>(`/api/jobs/${jobId}`)
+  return mapApiJob(job)
 }
 
 export function createJob(payload: JobWritePayload): Promise<JobRecord> {

@@ -78,7 +78,7 @@ def get_hr_dashboard(
 
     return {
         "company_name": company.company_name,
-        "verification_status": company.verification_status,
+        "verification_status": company.status.value,
         "total_recruiters": total_recruiters,
         "active_recruiters": active_recruiters,
         "inactive_recruiters": total_recruiters - active_recruiters,

@@ -176,7 +176,7 @@ function JobOpportunities() {
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-bold text-slate-800">Job Opportunities</h1>
-        <p className="mt-1 text-slate-500">Active openings matched to your college and eligibility.</p>
+        <p className="mt-1 text-slate-500">Browse active openings and review each listing's eligibility requirements.</p>
       </header>
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
       {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-green-700">{message}</p>}

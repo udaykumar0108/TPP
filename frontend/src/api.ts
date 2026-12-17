@@ -1,3 +1,4 @@
+import { API_BASE_URL } from './config/apiBase'
 import type {
   AttendanceStatus,
   NavigationResponse,
@@ -11,7 +12,7 @@ import type {
   ParticipationStatus,
 } from "./types";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+const API_URL = API_BASE_URL;
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = sessionStorage.getItem("tpp_access_token");

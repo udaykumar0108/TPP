@@ -9,27 +9,32 @@ missing.
 
 ## Run locally
 
-From the project root:
+From the project root, configure `backend/.env` and install dependencies:
 
 ```powershell
 python -m venv backend\.venv
 backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
-backend\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload
+Set-Location backend
+.\.venv\Scripts\python.exe -m app.seed_demo
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Keep PostgreSQL connection settings and secrets in `backend/.env` (never commit
-that file), or set them in the process environment. For a fresh database,
-review pending revisions before running
-`backend\.venv\Scripts\python.exe -m alembic upgrade head`.
+that file), or set them in the process environment. `app.seed_demo` creates
+missing active application tables and seeds local demo accounts. The backend
+uses port 8000; the local PostgreSQL script uses port 5434.
 
 The interactive API reference is at `/docs`. The React development origins
 `http://localhost:5173` and `http://127.0.0.1:5173` are allowed by CORS.
 
 ## Migration configurations
 
-Run `python -m alembic -c alembic.ini upgrade head` from the repository root
-for `backend.main:app`. To upgrade the standalone Modules 23–25 application,
-point its configuration at a dedicated database and run
+The checked-in Alembic revisions target the legacy `backend.models` schema,
+not the active `app.models` API. Do not apply that chain to the active
+application database. The local `start-local.ps1` script initializes missing
+active tables through SQLAlchemy `create_all`; this does not alter existing
+tables or replace a reviewed production migration. To upgrade the standalone
+Modules 23–25 application, point its configuration at a dedicated database and run
 `python -m alembic -c alembic.ini -n legacy_modules_23_to_25 upgrade head`.
 The two configurations define different tables with overlapping names, so
 each requires its own database or PostgreSQL schema.
@@ -45,19 +50,14 @@ CREATE DATABASE tpp OWNER tpp_user;
 ```
 
 Copy `backend/.env.example` to `backend/.env`, set `DATABASE_URL` to
-`postgresql+psycopg://tpp_user:<password>@localhost:5432/tpp`, and replace the
+`postgresql+psycopg://tpp_user:<password>@localhost:5434/tpp`, and replace the
 JWT and TPO-registration placeholders with independently generated secrets.
 SMTP settings are optional for local use; verification and recovery emails
-will not be delivered until they are configured. From the project root, apply
-the schema with:
-
-```powershell
-backend\.venv\Scripts\python.exe -m alembic -c alembic.ini upgrade head
-```
-
+will not be delivered until they are configured. For a fresh local database,
+run `backend\start-local.ps1` to initialize the active schema and demo data.
 For an existing database, confirm the connection target, take a backup, and
-review all pending migration operations before upgrading. Never use `stamp`,
-drop, or recreate an existing database to resolve schema drift.
+review all pending migration operations before changing the schema. Never use
+`stamp`, drop, or recreate an existing database to resolve schema drift.
 
 ## Authentication and permissions
 
@@ -73,8 +73,9 @@ drop, or recreate an existing database to resolve schema drift.
 - Email verification and password recovery use one-time, hashed tokens.
   Delivery requires SMTP configuration; without SMTP, token values are never
   returned by the API and email delivery is logged as unavailable.
-- Student signup requires an existing active roster record matching name,
-  email, and phone. HR signup includes company details and remains blocked from
+- Student signup requires an approved college, degree, branch, and graduation
+  year. Saving the student profile with a roll number links the account to the
+  placement roster. HR signup includes company details and remains blocked from
   normal API access until the company is verified. Pending HR accounts can
   authenticate only to upload their own private company verification PDF.
 - Roles are `TPO`, `HR`, `Student`, and `PlatformAdmin`. “Placement Team” is a TPO-managed
@@ -90,10 +91,9 @@ drop, or recreate an existing database to resolve schema drift.
   events. Jobs created by a TPO belong to that college. TPOs can view global
   and own-college jobs, but can modify only own-college jobs.
 - HR can view and manage only global jobs (`collegeId: null`).
-- Students can view only active, unexpired jobs that are global or belong to
-  their college, match the job's target colleges, and satisfy the eligibility
-  rules supported by their recorded profile. Students can save and apply to
-  those opportunities, and can access only their own profile, saved jobs, and
+- Students can browse active, unexpired jobs and filter by the eligibility
+  fields exposed by the job listing API. Students can save and apply to
+  opportunities, and can access only their own profile, saved jobs, and
   applications.
 - Application status updates are available only to a TPO/HR account authorized
   to manage the associated job. Students may withdraw their applications or
@@ -115,6 +115,11 @@ drop, or recreate an existing database to resolve schema drift.
 ## Routes
 
 - `POST /api/auth/register`, `POST /api/auth/login`
+- `POST /api/auth/register/hr` accepts the HR registration form's camelCase JSON
+  payload and creates a company and HR profile pending administrator approval.
+- `GET|PATCH /api/hr/company/` (HR company profile)
+- `PUT /api/hr/company/verification-document` accepts a company-verification PDF
+  up to 5 MB.
 - `POST /api/auth/token`, `POST /api/auth/refresh`, `POST /api/auth/logout`,
   `GET /api/auth/me`
 - `POST /api/auth/verify-email`, `/resend-verification`, `/forgot-password`,
@@ -127,11 +132,11 @@ drop, or recreate an existing database to resolve schema drift.
 - `GET /api/admin/colleges/{id}/verification-document` and corresponding
   company document route (PlatformAdmin)
 - `PATCH /api/admin/settings` (PlatformAdmin)
-- `PUT /api/companies/me/verification-document` (pending HR account; own company)
+- `PUT /api/hr/company/verification-document` (HR account; own company)
 - `GET|POST /api/jobs`, `GET|PUT|PATCH|DELETE /api/jobs/{job_id}` (TPO/HR scopes)
 - `POST /api/jobs/{job_id}/publish`, `/close`, and `/reopen` (authorized job managers)
-- `GET /api/jobs/active` (active, dated opportunities; student eligibility and
-  target-college rules apply)
+- `GET /api/jobs/active` (active, unexpired opportunities with job and
+  eligibility filters)
 - `POST /api/opportunities/saved`, `GET /api/opportunities/saved`,
   `DELETE /api/opportunities/saved/{saved_id}` (Student)
 - `POST /api/applications`, `GET /api/applications/me` (Student)
@@ -151,6 +156,8 @@ drop, or recreate an existing database to resolve schema drift.
 - `GET|POST /api/students`, `GET|PUT|DELETE /api/students/{student_id}`
 - `GET|PUT /api/students/{student_id}/profile`
 - `GET|PUT /api/students/me/profile`
+- `PUT|GET /api/students/me/resume`
+- `GET|POST /api/live-projects` and project application/team/workspace routes
 - `GET|POST /api/placement-team`, `PUT|DELETE /api/placement-team/{member_id}`
 - `GET /api/dashboard/stats`, `GET /api/health`
 
@@ -160,7 +167,11 @@ drop, or recreate an existing database to resolve schema drift.
   includes `registrationKey`, `designation`, and `college`; HR registration
   includes `designation` and `company` (`companyName`, `website`, `industry`,
   optional `companySize`, `headquarters`, `country`, and `recruitmentEmail`).
-  Student registration still requires a matching active roster entry.
+- The standalone HR form posts its camelCase payload to
+  `POST /api/auth/register/hr`; the server assigns the HR role and does not
+  accept a caller-supplied role.
+  Student registration requires an approved college and academic details;
+  saving a roll number in the profile links the student to the placement roster.
 - `POST /api/auth/login` and `/api/auth/token` return `TokenResponse` with
   `accessToken`, `refreshToken`, `expiresIn`, and a password-free `UserRead`.
   `/api/auth/refresh` accepts `refreshToken` and rotates it. `/api/auth/logout`
@@ -171,7 +182,7 @@ drop, or recreate an existing database to resolve schema drift.
   enumeration.
 - `PUT /api/companies/me` accepts the company details above and is available
   only to its authenticated pending HR account. The multipart
-  `PUT /api/companies/me/verification-document` accepts a PDF up to 10 MB.
+  `PUT /api/hr/company/verification-document` accepts a PDF up to 5 MB.
   Private storage keys and filesystem paths are never included in responses.
 - Platform Admin decision routes accept no body for approval and
   `{"notes":"..."}` for rejection or correction requests. Company/college

@@ -13,7 +13,6 @@ import {
 
 export default function ProviderRegistration() {
   const navigate = useNavigate()
-  const { login } = useAuth()
   const { setSession } = useAuth()
 
   const [fullName, setFullName] = useState('')
@@ -97,7 +96,6 @@ export default function ProviderRegistration() {
         await uploadMyVerificationDocument(documentFile, tokenSession.accessToken)
       }
 
-      login(tokenSession)
       setSession(tokenSession)
       navigate('/provider/verification', { replace: true })
     } catch (err) {

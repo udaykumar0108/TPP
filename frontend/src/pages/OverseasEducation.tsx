@@ -1,8 +1,9 @@
 
 
 import { useEffect, useState } from 'react'
+import { API_BASE_URL } from '../config/apiBase'
 
-const API_BASE = 'http://127.0.0.1:8000/api/overseas-education'
+const API_BASE = `${API_BASE_URL}/api/overseas-education`
 const STUDENT_ID = 102
 const PROVIDER_ID = 1
 

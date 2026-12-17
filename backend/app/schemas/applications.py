@@ -1,7 +1,8 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic.alias_generators import to_camel
 
 
 ApplicationStatus = Literal[
@@ -20,6 +21,39 @@ ApplicationStatus = Literal[
 class ApplicationStatusUpdate(BaseModel):
     status: ApplicationStatus
 
+    @field_validator("status", mode="before")
+    @classmethod
+    def normalize_status(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        normalized = value.strip().upper().replace("-", "_").replace(" ", "_")
+        aliases = {
+            "APPLIED": "APPLIED",
+            "UNDER_REVIEW": "UNDER_REVIEW",
+            "SHORTLISTED": "SHORTLISTED",
+            "INTERVIEW": "INTERVIEW",
+            "OFFERED": "OFFERED",
+            "ACCEPTED": "ACCEPTED",
+            "REJECTED": "REJECTED",
+            "WITHDRAWN": "WITHDRAWN",
+            "DECLINED": "DECLINED",
+        }
+        return aliases.get(normalized, value)
+
+
+class HRInterviewSummary(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    id: int
+    round_name: str
+    starts_at: datetime
+    ends_at: datetime | None
+    mode: str
+    meeting_details: str | None
+    interviewer: str | None
+    notes: str | None
+    status: str
+
 
 class HRApplicationResponse(BaseModel):
     id: int
@@ -35,7 +69,7 @@ class HRApplicationResponse(BaseModel):
     location: str | None
     applied_date: datetime
     status: str
-    interview: str | None
+    interview: HRInterviewSummary | None
     resume_name: str | None = None
     resume_available: bool = False
 

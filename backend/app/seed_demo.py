@@ -5,6 +5,7 @@ import jwt
 from app.config import get_settings
 from app.database import Base, SessionLocal, engine
 from app.models import Opportunity, OpportunityType, Role, User
+from app.core.security import hash_password
 
 
 def main() -> None:
@@ -19,10 +20,23 @@ def main() -> None:
         for email, role, provider_approved in demo_users:
             user = db.query(User).filter_by(email=email).first()
             if user is None:
-                user = User(email=email, role=role, provider_approved=provider_approved)
+                user = User(
+                    email=email,
+                    full_name=email.split("@")[0].title(),
+                    password_hash=hash_password("Demo123!"),
+                    role=role,
+                    provider_approved=provider_approved,
+                    account_status="ACTIVE",
+                    email_verified=True,
+                )
                 db.add(user)
-            elif provider_approved:
-                user.provider_approved = True
+            else:
+                user.full_name = email.split("@")[0].title()
+                user.password_hash = hash_password("Demo123!")
+                user.account_status = "ACTIVE"
+                user.email_verified = True
+                if provider_approved:
+                    user.provider_approved = True
         db.commit()
         provider = db.query(User).filter_by(email="provider@example.test").one()
         examples = [

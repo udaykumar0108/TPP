@@ -11,3 +11,6 @@ slowapi==0.1.10
 PyJWT==2.12.0
 python-multipart==0.0.22
 pydantic-settings>=2,<3
+pytest==8.4.2
+httpx==0.28.1
+pwdlib[argon2]==0.3.0

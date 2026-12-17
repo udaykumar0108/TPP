@@ -1,7 +1,7 @@
 import { clearSession, getAccessToken, getRefreshToken, saveSession } from '../auth/session'
 import type { AuthToken } from '../auth/types'
+import { API_BASE_URL } from '../config/apiBase'
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000').replace(/\/$/, '')
 const PUBLIC_AUTH_PATHS = new Set([
   '/api/auth/login',
   '/api/auth/token',
@@ -11,6 +11,12 @@ const PUBLIC_AUTH_PATHS = new Set([
   '/api/auth/resend-verification',
   '/api/auth/forgot-password',
   '/api/auth/reset-password',
+  '/api/v1/auth/register/tpo',
+  '/api/v1/auth/register/student',
+  '/api/v1/auth/verify-email',
+  '/api/v1/auth/resend-verification',
+  '/api/v1/auth/forgot-password',
+  '/api/v1/auth/reset-password',
   '/api/providers/register',
 ])
 let refreshRequest: Promise<AuthToken | null> | null = null

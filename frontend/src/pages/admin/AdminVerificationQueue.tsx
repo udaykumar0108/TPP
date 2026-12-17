@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { apiFetch, apiFetchBlob, apiFetchPage } from '../../services/api'
+import { apiFetch, apiFetchBlob } from '../../services/api'
 
 type OrganizationKind = 'colleges' | 'companies'
 type Organization = {
@@ -22,6 +22,56 @@ type VerificationEvent = {
   adminName: string
   createdAt: string
 }
+type ApiOrganization = {
+  id: number
+  college_name?: string
+  company_name?: string
+  city?: string
+  state?: string
+  industry?: string
+  status: string
+}
+type OrganizationListResponse = {
+  total: number
+  colleges?: ApiOrganization[]
+  companies?: ApiOrganization[]
+}
+type ApiVerificationEvent = {
+  id: number
+  action: string
+  previous_status: string | null
+  new_status: string
+  notes: string | null
+  reviewed_by: string | null
+  reviewed_at: string
+}
+
+function mapStatus(status: string) {
+  switch (status) {
+    case 'PENDING_APPROVAL':
+      return 'Pending'
+    case 'CORRECTIONS_REQUIRED':
+      return 'Corrections Required'
+    case 'APPROVED':
+      return 'Approved'
+    case 'REJECTED':
+      return 'Rejected'
+    default:
+      return status
+  }
+}
+
+function mapOrganization(item: ApiOrganization): Organization {
+  return {
+    id: item.id,
+    collegeName: item.college_name,
+    companyName: item.company_name,
+    city: item.city,
+    state: item.state,
+    industry: item.industry,
+    status: mapStatus(item.status),
+  }
+}
 
 export default function AdminVerificationQueue({ kind }: { kind: OrganizationKind }) {
   const [items, setItems] = useState<Organization[]>([])
@@ -37,8 +87,15 @@ export default function AdminVerificationQueue({ kind }: { kind: OrganizationKin
   const apiPath = `/api/admin/${kind}`
 
   const load = useCallback(
-    () => apiFetchPage<Organization[]>(`${apiPath}?page=${page}&pageSize=25`),
-    [apiPath, page],
+    async () => {
+      const response = await apiFetch<OrganizationListResponse>(`${apiPath}?page=${page}&limit=25`)
+      const records = kind === 'colleges' ? response.colleges : response.companies
+      if (!Array.isArray(records)) {
+        throw new Error('The verification queue returned an invalid response.')
+      }
+      return { items: records.map(mapOrganization), total: response.total }
+    },
+    [apiPath, kind, page],
   )
 
   useEffect(() => {
@@ -108,8 +165,20 @@ export default function AdminVerificationQueue({ kind }: { kind: OrganizationKin
     setExpandedId(id)
     if (history[id]) return
     try {
-      const detail = await apiFetch<{ verificationHistory: VerificationEvent[] }>(`${apiPath}/${id}`)
-      setHistory((current) => ({ ...current, [id]: detail.verificationHistory }))
+      const detail = await apiFetch<{ verification_history: ApiVerificationEvent[] }>(`${apiPath}/${id}`)
+      if (!Array.isArray(detail.verification_history)) {
+        throw new Error('The verification history returned an invalid response.')
+      }
+      const events = detail.verification_history.map((entry) => ({
+        id: entry.id,
+        action: entry.action,
+        previousStatus: entry.previous_status,
+        newStatus: entry.new_status,
+        notes: entry.notes,
+        adminName: entry.reviewed_by ?? 'Administrator',
+        createdAt: entry.reviewed_at,
+      }))
+      setHistory((current) => ({ ...current, [id]: events }))
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Verification history could not be loaded.')
     }

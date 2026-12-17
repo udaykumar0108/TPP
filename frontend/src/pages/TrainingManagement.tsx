@@ -1,8 +1,9 @@
 
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { API_BASE_URL } from '../config/apiBase'
 
-const API_URL = 'http://127.0.0.1:8000/api'
+const API_URL = `${API_BASE_URL}/api`
 const STUDENT_ID = 102
 const PROVIDER_ID = 1
 
@@ -48,7 +49,7 @@ type Certificate = {
   id: number
   enrollment_id: number
   student_id: number
-  provider_id: number
+  provider_id?: number
   training_program_id: number
   certificate_reference?: string
   certificate_url?: string

@@ -1,8 +1,9 @@
 
 
 import { useCallback, useEffect, useState } from 'react'
+import { API_BASE_URL } from '../config/apiBase'
 
-const API_URL = 'http://127.0.0.1:8000/api/academic-projects'
+const API_URL = `${API_BASE_URL}/api/academic-projects`
 const STUDENT_ID = 102
 const STUDENT_EMAIL = 'test.student@example.com'
 const OWNER_ID = 1
@@ -142,14 +143,14 @@ function AcademicProjects() {
       )
 
       const participantResults = await Promise.all(
-        apiProjects.map(async (project) => {
+        apiProjects.map(async (project): Promise<[number, any[]]> => {
           try {
             const result = await apiRequest<any[]>(
               `/${project.id}/participants?owner_id=${OWNER_ID}`
             )
-            return [project.id, result] as [number, any[]]
+            return [project.id, result]
           } catch {
-            return [project.id, []] as [number, any[]]
+            return [project.id, [] as any[]]
           }
         })
       )

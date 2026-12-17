@@ -1,6 +1,8 @@
 
 
-const API_BASE = 'http://127.0.0.1:8000'
+import { API_BASE_URL } from '../config/apiBase'
+
+const API_BASE = API_BASE_URL
 
 export type ApiOpportunity = {
   id: number

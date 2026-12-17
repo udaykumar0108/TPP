@@ -11,16 +11,18 @@ from sqlalchemy import (
     String
 )
 
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
 
 class UserRole(str, enum.Enum):
     PLATFORM_ADMIN = "PLATFORM_ADMIN"
+    ADMIN = "ADMIN"
     TPO = "TPO"
     HR = "HR"
     STUDENT = "STUDENT"
+    PROVIDER = "PROVIDER"
 
 
 class AccountStatus(str, enum.Enum):
@@ -44,7 +46,8 @@ class User(Base):
 
     full_name: Mapped[str] = mapped_column(
         String(150),
-        nullable=False
+        nullable=False,
+        default="Test User",
     )
 
     email: Mapped[str] = mapped_column(
@@ -61,7 +64,8 @@ class User(Base):
 
     password_hash: Mapped[str] = mapped_column(
         String(255),
-        nullable=False
+        nullable=False,
+        default="!",
     )
 
     role: Mapped[UserRole] = mapped_column(
@@ -87,6 +91,12 @@ class User(Base):
         nullable=False
     )
 
+    provider_approved: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        nullable=False
+    )
+
     token_version: Mapped[int] = mapped_column(
         Integer,
         default=0,
@@ -106,3 +116,9 @@ class User(Base):
         onupdate=lambda: datetime.now(timezone.utc),
         nullable=False
     )
+
+    hr_profile: Mapped["HRProfile | None"] = relationship(uselist=False)
+
+    @property
+    def company_id(self) -> int | None:
+        return self.hr_profile.company_id if self.hr_profile else None

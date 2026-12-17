@@ -7,6 +7,9 @@ from pwdlib import PasswordHash
 
 from app.core.config import settings
 
+SECRET_KEY = settings.SECRET_KEY
+ALGORITHM = settings.ALGORITHM
+
 
 password_hash = PasswordHash.recommended()
 

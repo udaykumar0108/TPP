@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import { API_BASE_URL } from '../../../config/apiBase'
 
 interface ConnectionRequest {
   id: number
@@ -20,7 +21,7 @@ interface BackendConnection {
   requested_at: string
 }
 
-const API_URL = 'http://127.0.0.1:8000/api'
+const API_URL = `${API_BASE_URL}/api`
 
 const COMPANY_ID = 3
 const USER_ID = 3

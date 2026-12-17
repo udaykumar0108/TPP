@@ -4,24 +4,27 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import require_roles
+from app.auth import require_roles
 from app.database import get_db
-from app.models.application import Application
-from app.models.college import College
-from app.models.company import Company
-from app.models.interview import Interview
-from app.models.job import Job
-from app.models.user import User
-from app.models.student import Student
+from app.models import (
+    Application,
+    Interview,
+    Job,
+    Role,
+    Student,
+    TPOProfile,
+    User,
+)
 from app.schemas.tpo import TPOInterviewResponse
 
 router = APIRouter(prefix="/api/tpo/interviews", tags=["TPO Interview Viewing"])
 
 
-def _college_id(user: User) -> int:
-    if user.college_id is None:
-        raise HTTPException(status_code=404, detail="No college is linked to this TPO account")
-    return user.college_id
+def _college_id(db: Session, user: User) -> int:
+    profile = db.query(TPOProfile).filter_by(user_id=user.id).first()
+    if profile is None:
+        raise HTTPException(status_code=403, detail="TPO account has no assigned college")
+    return profile.college_id
 
 
 def _college_interviews(db: Session, college_id: int):
@@ -41,8 +44,8 @@ def _to_response(interview: Interview) -> dict:
         "id": interview.id,
         "student_name": student.full_name,
         "roll_number": student.roll_number,
-        "job_title": job.job_title,
-        "company_name": job.company.company_name,
+        "job_title": job.title,
+        "company_name": job.company_name or "Company",
         "round_name": interview.round_name,
         "starts_at": interview.starts_at,
         "ends_at": interview.ends_at,
@@ -59,19 +62,17 @@ def list_interviews(
     status: Optional[str] = Query(default=None, max_length=30),
     date_from: Optional[date] = None,
     date_to: Optional[date] = None,
-    current_user: User = Depends(require_roles("TPO")),
+    current_user: User = Depends(require_roles(Role.TPO)),
     db: Session = Depends(get_db),
 ):
-    query = _college_interviews(db, _college_id(current_user))
+    query = _college_interviews(db, _college_id(db, current_user))
     if q:
         search = f"%{q.strip()}%"
-        query = query.join(Job, Application.job_id == Job.id).join(
-            Company, Job.company_id == Company.id
-        ).filter(
+        query = query.join(Job, Application.job_id == Job.id).filter(
             Student.full_name.ilike(search)
             | Student.roll_number.ilike(search)
-            | Job.job_title.ilike(search)
-            | Company.company_name.ilike(search)
+            | Job.title.ilike(search)
+            | Job.company_name.ilike(search)
         )
     if status:
         query = query.filter(Interview.status == status)
@@ -87,10 +88,10 @@ def list_interviews(
 @router.get("/{interview_id}", response_model=TPOInterviewResponse)
 def get_interview(
     interview_id: int,
-    current_user: User = Depends(require_roles("TPO")),
+    current_user: User = Depends(require_roles(Role.TPO)),
     db: Session = Depends(get_db),
 ):
-    interview = _college_interviews(db, _college_id(current_user)).filter(
+    interview = _college_interviews(db, _college_id(db, current_user)).filter(
         Interview.id == interview_id
     ).first()
     if interview is None:
