@@ -1,6 +1,6 @@
 
-import { useEffect } from 'react'
 
+import { useEffect, useState } from 'react'
 import {
   BrowserRouter,
   Routes,
@@ -8,10 +8,15 @@ import {
   Navigate,
 } from 'react-router-dom'
 
+import AcademicProjects from './pages/AcademicProjects'
+import TrainingManagement from './pages/TrainingManagement'
+import CareerGuidance from './pages/CareerGuidance'
+import OverseasEducation from './pages/OverseasEducation'
+
 import DashboardLayout from './components/layouts/DashboardLayout'
 import Dashboard from './pages/Dashboard'
-import Login from './pages/Login'
-import TPORegistration from './pages/TPORegistration'
+import Login from './pages/Login.tsx'
+import TPORegistration from './pages/TPORegistration.tsx'
 import CollegeProfile from './pages/tpo/CollegeProfile'
 import PlacementTeam from './pages/tpo/PlacementTeam'
 import StudentManagement from './pages/tpo/StudentManagement'
@@ -19,6 +24,7 @@ import CollegeJobsAndPlacements from './pages/tpo/CollegeJobsAndPlacements'
 import HRConnections from './pages/tpo/HRConnections'
 import StudentProfile from './pages/student/StudentProfile'
 import EventsManagement from './pages/events/EventsManagement'
+
 import CreateJob from './modules/jobs/pages/CreateJob'
 import EditJob from './modules/jobs/pages/EditJob'
 import EligibleJobs from './modules/jobs/pages/EligibleJobs'
@@ -31,21 +37,23 @@ import PublishConfirmation from './modules/jobs/pages/PublishConfirmation'
 import StudentJobDetails from './modules/jobs/pages/StudentJobDetails'
 import StudentJobDiscovery from './modules/jobs/pages/StudentJobDiscovery'
 import TPOJobView from './modules/jobs/pages/TPOJobView'
-import StudentRegistration from './pages/student/StudentRegistration'
-import HRRegistration from './pages/HRRegistration'
-import CompanyVerification from './pages/CompanyVerification'
-import AccountRecovery from './pages/AccountRecovery'
-import AdminDashboard from './pages/admin/AdminDashboard'
-import AdminSettings from './pages/admin/AdminSettings'
-import AdminVerificationQueue from './pages/admin/AdminVerificationQueue'
+
+import StudentRegistration from './pages/student/StudentRegistration.tsx'
+import HRRegistration from './pages/HRRegistration.tsx'
+import CompanyVerification from './pages/CompanyVerification.tsx'
+import AccountRecovery from './pages/AccountRecovery.tsx'
+import AdminDashboard from './pages/admin/AdminDashboard.tsx'
+import AdminSettings from './pages/admin/AdminSettings.tsx'
+import AdminVerificationQueue from './pages/admin/AdminVerificationQueue.tsx'
+
 import ProtectedRoute from './auth/ProtectedRoute'
 import { AuthProvider } from './auth/AuthContext'
 import { useAuth } from './auth/useAuth'
+
 import Register from './pages/Register'
 import StudentEvents from './pages/student/StudentEvents'
 import Notifications from './pages/Notifications'
-import Participations from './pages/student/Participations'
-import StudentInterviews from './pages/student/StudentInterviews'
+
 import LiveProjectList from './pages/liveProjects/LiveProjectList'
 import LiveProjectForm from './pages/liveProjects/LiveProjectForm'
 import LiveProjectDetails from './pages/liveProjects/LiveProjectDetails'
@@ -59,6 +67,71 @@ import EditProviderDetails from './pages/provider/EditProviderDetails'
 import ProviderOpportunities from './pages/provider/ProviderOpportunities'
 import AdminProvidersQueue from './pages/admin/AdminProvidersQueue'
 import AdminProviderDetail from './pages/admin/AdminProviderDetail'
+
+import HRInternshipDashboard from './modules/internships/pages/HRInternshipDashboard'
+import CreateInternship from './modules/internships/pages/CreateInternship'
+import EditInternship from './modules/internships/pages/EditInternship'
+import InternshipDetails from './modules/internships/pages/InternshipDetails'
+import InternshipApplicants from './modules/internships/pages/InternshipApplicants'
+import StudentInternshipDiscovery from './modules/internships/pages/StudentInternshipDiscovery'
+import StudentInternshipDetails from './modules/internships/pages/StudentInternshipDetails'
+import MyInternshipApplications from './modules/internships/pages/MyInternshipApplications'
+
+type ActiveModule = 'projects' | 'training' | 'career' | 'overseas'
+
+// Modules 16, 18, 19 and 21 navigation
+function NewModulesDashboard() {
+  const [activeModule, setActiveModule] =
+    useState<ActiveModule>('projects')
+
+  const menuItems = [
+    { id: 'projects', label: 'Academic Projects', icon: '💻' },
+    { id: 'training', label: 'Training Management', icon: '📚' },
+    { id: 'career', label: 'Career Guidance', icon: '🎯' },
+    { id: 'overseas', label: 'Overseas Education', icon: '🌍' },
+  ] as const
+
+  return (
+    <div className="min-h-screen flex bg-slate-100">
+      <aside className="w-64 min-h-screen bg-blue-950 text-white shadow-lg flex flex-col shrink-0">
+        <div className="px-6 py-7 border-b border-blue-900">
+          <h1 className="text-2xl font-bold tracking-wide">TPP</h1>
+          <p className="text-sm text-blue-200 mt-1">
+            Training & Placement Portal
+          </p>
+        </div>
+
+        <nav className="flex-1 px-3 py-6 space-y-2">
+          {menuItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveModule(item.id)}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-medium transition-all ${
+                activeModule === item.id
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'text-blue-100 hover:bg-blue-900 hover:text-white'
+              }`}
+            >
+              <span className="text-lg">{item.icon}</span>
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div className="px-5 py-5 border-t border-blue-900 text-xs text-blue-300">
+          © 2026 TPP Platform
+        </div>
+      </aside>
+
+      <main className="flex-1 min-w-0 overflow-x-hidden">
+        {activeModule === 'projects' && <AcademicProjects />}
+        {activeModule === 'training' && <TrainingManagement />}
+        {activeModule === 'career' && <CareerGuidance />}
+        {activeModule === 'overseas' && <OverseasEducation />}
+      </main>
+    </div>
+  )
+}
 
 // Redirect HR users to the standalone HR portal.
 function HRPortalRedirect() {
@@ -106,13 +179,11 @@ function RoleDashboard() {
   return <Dashboard />
 }
 
-// Defines the application's routes and wraps dashboard pages in the shared layout.
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/tpo/register" element={<TPORegistration />} />
@@ -153,8 +224,13 @@ function App() {
             }
           />
 
-          <Route element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
-
+          <Route
+            element={
+              <ProtectedRoute>
+                <DashboardLayout />
+              </ProtectedRoute>
+            }
+          >
             <Route path="/" element={<HomeRedirect />} />
 
             <Route
@@ -356,24 +432,6 @@ function App() {
             />
 
             <Route
-              path="/student/participations"
-              element={
-                <ProtectedRoute roles={['Student']}>
-                  <Participations />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/student/interviews"
-              element={
-                <ProtectedRoute roles={['Student']}>
-                  <StudentInterviews />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
               path="/student/profile"
               element={
                 <ProtectedRoute roles={['Student']}>
@@ -522,6 +580,16 @@ function App() {
               element={<Notifications />}
             />
 
+            {/* Modules 16, 18, 19 and 21 */}
+            <Route
+              path="/new-modules"
+              element={
+                <ProtectedRoute roles={['TPO', 'Student']}>
+                  <NewModulesDashboard />
+                </ProtectedRoute>
+              }
+            />
+
             <Route
               path="/live-projects"
               element={
@@ -621,10 +689,81 @@ function App() {
               }
             />
 
+            {/* Module 15 - Internship Management */}
+            <Route
+              path="/internships/hr"
+              element={
+                <ProtectedRoute roles={['HR']}>
+                  <HRInternshipDashboard />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/internships/create"
+              element={
+                <ProtectedRoute roles={['HR']}>
+                  <CreateInternship />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/internships/:id/edit"
+              element={
+                <ProtectedRoute roles={['HR']}>
+                  <EditInternship />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/internships/:id/applicants"
+              element={
+                <ProtectedRoute roles={['HR']}>
+                  <InternshipApplicants />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/internships/:id"
+              element={
+                <ProtectedRoute roles={['HR']}>
+                  <InternshipDetails />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/student/internships"
+              element={
+                <ProtectedRoute roles={['Student']}>
+                  <StudentInternshipDiscovery />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/student/internships/applications"
+              element={
+                <ProtectedRoute roles={['Student']}>
+                  <MyInternshipApplications />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/student/internships/:id"
+              element={
+                <ProtectedRoute roles={['Student']}>
+                  <StudentInternshipDetails />
+                </ProtectedRoute>
+              }
+            />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
-
         </Routes>
       </BrowserRouter>
     </AuthProvider>

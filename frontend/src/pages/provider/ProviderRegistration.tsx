@@ -14,6 +14,7 @@ import {
 export default function ProviderRegistration() {
   const navigate = useNavigate()
   const { login } = useAuth()
+  const { setSession } = useAuth()
 
   const [fullName, setFullName] = useState('')
   const [organizationName, setOrganizationName] = useState('')
@@ -97,6 +98,7 @@ export default function ProviderRegistration() {
       }
 
       login(tokenSession)
+      setSession(tokenSession)
       navigate('/provider/verification', { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to register provider.')

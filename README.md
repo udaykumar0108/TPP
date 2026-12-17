@@ -1,369 +1,663 @@
-# TPP
-# Training & Placement Portal (TPP)
+# TPP Modules 23–25
 
-## Project Overview
+Separate React/Vite frontend and FastAPI backend for opportunity participation, expanded notifications/discovery, and role-based navigation. The backend persists users, opportunities, participations, notification preferences, and notifications in PostgreSQL (SQLite is available for a quick local check).
 
-The Training & Placement Portal (TPP) is a web application designed to help colleges manage placement activities, student profiles, job opportunities, events, workshops, and notifications.
+See [TESTING.md](./TESTING.md) for tester setup, demo roles, automated checks, and end-to-end scenarios.
 
-**Current development stage:** Role-scoped Module 2 and Module 20 frontend integration
-**Frontend technologies:** React, TypeScript, Vite, Tailwind CSS, React Router DOM  
-**Backend technologies:** FastAPI, SQLAlchemy, PostgreSQL
+## Start the database
 
----
+From the project root, run `docker compose up -d postgres`. PostgreSQL listens on `localhost:5432`.
 
-## 1. Project Structure
+## Start the backend
 
-The frontend is organized into the following folders:
-
-```text
-backend/
-├── api/
-│   └── routes/
-├── migrations/
-├── models/
-├── tests/
-├── database.py
-├── main.py
-└── schemas.py
-
-frontend/
-└── src/
-    ├── assets/
-    ├── components/
-    │   ├── common/
-    │   └── layouts/
-    │       ├── Sidebar.tsx
-    │       └── DashboardLayout.tsx
-    ├── pages/
-    │   ├── auth/
-    │   ├── tpo/
-    │   │   ├── CollegeProfile.tsx
-    │   │   ├── PlacementTeam.tsx
-    │   │   └── StudentManagement.tsx
-    │   ├── student/
-    │   │   ├── StudentProfile.tsx
-    │   │   ├── JobOpportunities.tsx
-    │   │   └── StudentEvents.tsx
-    │   ├── events/
-    │   │   └── EventsManagement.tsx
-    │   ├── careers/
-    │   │   └── CareersManagement.tsx
-    │   ├── notifications/
-    │   └── Dashboard.tsx
-    ├── services/
-    ├── hooks/
-    ├── types/
-    ├── utils/
-    ├── App.tsx
-    ├── App.css
-    ├── index.css
-    └── main.tsx
-```
-
----
-
-## 2. Module 2 – TPO Registration & College Management
-
-### Completed frontend features
-
-- Authenticated college profile view and edit using the college API, including identity, address, university, departments, graduation years, and placement-office details.
-- Private college logo and verification-document upload and retrieval, with file type/size checks and college ownership enforcement.
-- Placement team list, add, edit, search, and remove using the college-scoped API.
-- Student roster create, edit, view, activate/deactivate, and confirmed removal, with server-side search, filters, and pagination.
-- Student Details view includes profile information and application/placement progress from the backend.
-- TPO dashboard displays database-backed student, event, active-job, application, shortlist/interview, and accepted-placement counts.
-- College Jobs & Placements view shows authorized active jobs and accepted offers.
-- Responsive shared navigation for mobile and desktop.
-
-### Pending frontend features
-
-- HR Connections remain unavailable: HR/company registration, verified company profiles, and a connection-request workflow are not implemented. The page explains this dependency instead of offering fake actions.
-- Recent-activity feed is not available; the dashboard uses application and accepted-placement aggregate data instead.
-- Administrator-driven email/organization verification is not implemented, so new registrations remain Pending until that workflow exists.
-
-### Backend API completed
-
-- Register, list, search, retrieve, update, and delete college profiles, scoped to the authenticated TPO's college.
-- Filter colleges by city, state, and college type.
-- Retrieve and partially update placement contact details for a college.
-- Validate required college fields, placement email addresses, and phone numbers.
-- Reject duplicate normalized organization identity matches and return identity-review status when sensitive identity fields change.
-- Store college logo and verification documents outside public static assets; authenticated TPOs can access only their own college's files.
-- Return appropriate validation, not-found, and conflict errors.
-
-College endpoints are documented in [backend setup and routes](./backend/README.md).
-
----
-
-## 3. Module 6 – Student Registration & Profile Management
-
-### Completed frontend features
-
-- Student profile page.
-- Personal information form.
-- Educational details.
-- Skills information.
-- Projects information.
-- Certifications information.
-- Internship information.
-- Resume upload interface.
-- Profile completion percentage.
-- Save profile through the backend API.
-
-**Note:** Student profile data is saved through the backend API. Resume selection remains local and is not uploaded or persisted.
-The profile email is read-only because the college roster controls the account identity.
-
----
-
-## 4. Module 14 – Events & Workshops Management
-
-### Completed frontend features
-
-- Events management page.
-- Display college-scoped events from the backend API.
-- Display total event count.
-- Display published event count.
-- Display draft event count.
-- Student event browser for published upcoming events at the student's college and shared events.
-- Create new events.
-- Edit existing events.
-- Delete events.
-- Event form with title, description, date, time, venue, type, and status.
-
-### Pending frontend features
-
-- Student event registration.
-- Participant management.
-- Attendance tracking.
-
----
-
-## 5. Module 20 – Job Openings & Career Opportunities
-
-### TPO Careers Management
-
-**Completed frontend features:**
-
-- Role-scoped careers management for TPO and HR users.
-- TPO job ownership filter and clear global-versus-college labels; global jobs are view-only to TPO users.
-- Draft-first job creation and editing with publish, close, and reopen status transitions.
-- Manage supported job attributes including category, employment type, work mode, salary/currency, skills, branch/year eligibility, CGPA, backlog and experience rules, recruitment type, walk-in flag, and application URL.
-- View applicants and update their application status when authorized for the job.
-- Display authorized job openings.
-- Search jobs by title, company, and location.
-- Display total job count.
-- Display active and closed job counts.
-- Add new job openings.
-- Edit existing job openings.
-- Delete job openings.
-- Delete jobs only when no applications reference them.
-
-Job details include:
-
-- Job title.
-- Company name.
-- Location.
-- Job type.
-- Salary.
-- Eligibility.
-- Job description.
-- Application deadline.
-- Job status.
-
-### Student Job Opportunities
-
-**Completed frontend features:**
-
-- Separate student opportunities page backed by the eligibility-filtered active-job API.
-- Search and filter by location, job type, category, work mode, experience, recruitment type, walk-in status, skill, eligibility, branch, and graduation year.
-- Save/unsave opportunities and submit internal applications; view saved jobs and application status.
-- Open external application links when provided. External submissions are not tracked as internal applications.
-- Display salary details.
-- Display eligibility requirements.
-- Display application deadlines.
-- Display job descriptions.
-- Responsive opportunity detail view with qualifications, skills, location, work mode, experience, recruitment, salary, and deadline where provided.
-
-**Current route:**
-
-`/student/jobs`
-
-### Backend API completed
-
-- Create, list, retrieve, update, and delete role-scoped job openings, including draft and publication transitions.
-- Enforce TPO college-job ownership and HR global-job-only access.
-- Filter student opportunities by visibility, target college, and recorded eligibility.
-- Persist saved opportunities, internal applications, and application status history.
-- Validate job details, status transitions, deadlines, eligibility data, and application ownership.
-
-Job endpoints and query parameters are documented in [backend setup and routes](./backend/README.md).
-
-### Remaining limitations
-
-- Numeric salary range filters are unavailable because salary is stored as display text rather than normalized bounds.
-- Internal application tracking does not record whether a student completed an external application-link workflow.
-- Student resume selection remains local and is not securely uploaded or persisted.
-
----
-
-## 6. Dashboard and Navigation
-
-### Completed frontend features
-
-- Dashboard page.
-- Sidebar navigation.
-- Dashboard layout.
-- React Router configuration.
-- Navigation between implemented pages.
-
-### Navigation links
-
-- Dashboard.
-- College Management.
-- Placement Team.
-- Student Management.
-- College Jobs & Placements.
-- HR Connections (dependency notice; no fake connection workflow).
-- Student Profile.
-- Events & Workshops.
-- College Events.
-- Career Opportunities.
-- Notifications.
-
----
-
-## 7. Frontend Development Notes
-
-The Module 2 and Module 20 screens described above use the authenticated backend
-APIs for supported data. Authentication tokens are kept in `sessionStorage` for
-the current browser tab. Resume selection remains local to the student profile
-form and is not uploaded or persisted.
-
-The FastAPI backend uses SQLAlchemy with the configured PostgreSQL database.
-The Module 2 and Module 20 endpoints reuse the existing `colleges` and `jobs`
-tables where possible and add tables/columns for saved opportunities, internal
-applications, verification metadata, private uploads, and application history.
-Apply the additive Alembic revisions to a configured local database before
-running the application. See
-[backend setup and routes](./backend/README.md) for setup, API details, and tests.
-
----
-
-## 8. Git Development
-
-**Repository:** https://github.com/udaykumar0108/TPP.git
-
-**Working branch:** `feature/assigned-modules-rebuild`
-
-Development changes have been committed and pushed to this feature branch previously.
-
-Do not commit or push changes without developer approval.
-
----
-
-## 9. Next Frontend Development Tasks
-
-### Module 2 and Module 20 backend-dependent work
-
-- HR Connections require HR/company registration, company verification, and connection-management APIs.
-- Email and organization verification require email delivery and an administrator review workflow.
-- Recent activity feed, student resume storage, and external-application completion tracking are not implemented.
-
-### Module 14
-
-- [ ] Implement student event browsing.
-- [ ] Implement event registration.
-- [ ] Implement participant management.
-- [ ] Implement attendance tracking.
-
-### Module 9 – Notifications
-
-- [ ] Implement notifications page.
-- [ ] Display notifications.
-- [ ] Add notification read/unread functionality.
-- [ ] Add notification management features.
-
-### General frontend improvements
-
-- [ ] Improve responsive design.
-- [ ] Add form validation.
-- [ ] Add loading and error states where needed.
-- [ ] Improve UI consistency across modules.
-- [ ] Test all implemented pages and buttons.
-
----
-
-## 10. Current Project Status
-
-The Module 2 and Module 20 frontend pages use role-scoped backend APIs for the
-implemented workflows. HR Connections, verification review, recent activity,
-student resume storage, and numeric salary filtering remain incomplete.
-
-**Current focus:** Implementing backend support for the documented Module 2 and Module 20 gaps without presenting mock persistence.
-
-**Last updated:** 9 December 2026
-﻿# TPP - Training and Placement Portal
-
-## Frontend setup
-Install Node.js, then run from the project root:
+In PowerShell:
 
 ```powershell
-npm.cmd ci --prefix .\frontend
-npm.cmd run build --prefix .\frontend
-npm.cmd run dev --prefix .\frontend
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-Frontend API default: http://localhost:8000
+The local PostgreSQL configuration uses a dedicated cluster at `%LOCALAPPDATA%\TPP\postgres-data`, database `tpp`, and port `5433`. It has its own generated `tpp_app` login and JWT secret in the ignored `backend\.env` file. The existing PostgreSQL service on port `5432` is left untouched. In pgAdmin, connect to host `127.0.0.1`, port `5433`, database `tpp`, username `tpp_app`; retrieve the generated password from your local ignored `.env` file.
 
-## Backend setup
-Install Python 3.12 and PostgreSQL. Open PowerShell in the backend folder:
+Start or restart the API with:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-local.ps1
+```
+
+Open `http://localhost:8000/docs` for the interactive API documentation. The script starts the PostgreSQL cluster on `127.0.0.1:5433` if needed, applies Alembic migrations, seeds local demo accounts and opportunities, and starts the API. Stop the API with `Ctrl+C`; stop the isolated database when desired with:
+
+```powershell
+& "C:\Program Files\PostgreSQL\17\bin\pg_ctl.exe" -D "$env:LOCALAPPDATA\TPP\postgres-data" stop
+```
+
+For Docker instead, start `docker compose up -d postgres`, copy `backend\.env.example` to `backend\.env` only if you do not already have a local config, then set its `DATABASE_URL` to `postgresql+psycopg://tpp:tpp@localhost:5432/tpp` and set a private `JWT_SECRET_KEY` of at least 32 characters. SQLite is only needed for isolated automated tests.
+
+For a local-only UI smoke test, initialize demo identities and copy the printed token into the frontend sign-in form:
+
+```powershell
+python -m app.seed_demo
+```
+
+This creates `student@example.test`, `provider@example.test`, and `admin@example.test`, plus a sample event and internship, in the configured database. The sample provider is marked approved so provider screens can be exercised. Demo identities are not a production authentication mechanism.
+
+## Start the frontend
+
+In a second PowerShell terminal:
+
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
+
+Open `http://localhost:5173`. The token entry screen accepts a bearer token from the shared platform authentication service (or a local demo token). Tokens are kept in `sessionStorage` and cleared on sign-out.
+
+## Implemented modules
+
+- **Module 23:** opportunity registration, participant list/review, cancellation, attendance, progress, completion, and certificate reference support.
+- **Module 24:** typed category/search discovery, in-app notifications, unread counts, preferences, publish/status/attendance/completion alerts, and hourly registration deadline reminders.
+- **Module 25:** API-provided role navigation with server-side role, provider approval, and ownership checks on protected actions.
+
+All protected API requests require a signed JWT whose `sub` claim is the database user ID. Roles and provider approval are read from the database, not trusted from token claims or hidden frontend links. Existing account/organization verification and opportunity CRUD workflows are assumed to remain in their corresponding platform modules.
+
+## API overview
+
+- `GET /api/opportunities`, `GET /api/opportunities/{id}`
+- `POST /api/opportunities`, `POST /api/opportunities/{id}/publish`
+- `POST /api/opportunities/{id}/register`
+- `GET /api/students/me/participations`
+- `GET /api/providers/me/participants`
+- `PATCH /api/participations/{id}/status`
+- `POST /api/participations/{id}/cancel`
+- `POST /api/participations/{id}/attendance`
+- `PATCH /api/participations/{id}/progress`
+- `POST /api/participations/{id}/complete`
+- `GET /api/notifications`, `/unread-count`, `/preferences`
+- `PATCH /api/notifications/{id}/read`, `/read-all`, `/preferences`
+- `GET /api/navigation`
+# Training & Placement Platform (TPP)
+
+A web-based Training and Placement Platform designed to connect colleges, students, and companies through a centralized system.
+
+The platform provides role-based access for:
+
+- Platform Admin
+- Training and Placement Officer (TPO)
+- Human Resources (HR)
+- Students
+
+## 1. Technology Stack
+
+### Backend
+- Python
+- FastAPI
+- SQLAlchemy
+- PostgreSQL
+- Alembic
+- JWT Authentication
+- Pydantic
+- Uvicorn
+
+### Frontend
+- React 19
+- Vite
+- JavaScript (JSX)
+- Tailwind CSS 4
+- React Router
+- Axios
+- Lucide React
+
+### Database
+- PostgreSQL
+- pgAdmin (database management)
+
+## 2. Project Structure
+
+```text
+TPP-Platform/
+│
+├── backend/
+│   ├── alembic/
+│   │   └── versions/
+│   │
+│   ├── app/
+│   │   ├── api/
+│   │   │   └── v1/
+│   │   │       └── endpoints/
+│   │   ├── core/
+│   │   ├── db/
+│   │   ├── dependencies/
+│   │   ├── models/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   └── main.py
+│   │
+│   ├── venv/
+│   ├── requirements.txt
+│   ├── alembic.ini
+│   └── .env
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── assets/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── hooks/
+│   │   ├── pages/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── utils/
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   │
+│   ├── package.json
+│   └── vite.config.js
+│
+└── README.md
+```
+
+## 3. Prerequisites
+
+Install the following software before setting up the project.
+
+| Software | Recommended version |
+|---|---|
+| Python | 3.12 |
+| Node.js | 22 LTS or compatible |
+| npm | Installed with Node.js |
+| PostgreSQL | 16 or compatible |
+| pgAdmin | Latest |
+| Visual Studio Code | Latest |
+| Git | Latest |
+
+### Verify installations
+
+Open PowerShell:
+
+```powershell
+python --version
+node --version
+npm --version
+git --version
+```
+
+Check PostgreSQL is installed and its service is running.
+
+## 4. Database Setup
+
+### Step 1: Open pgAdmin
+
+1. Open pgAdmin.
+2. Connect to your PostgreSQL server.
+3. Expand Databases.
+4. Right-click Databases.
+5. Select Create → Database.
+
+### Step 2: Create the database
+
+Use the following database name:
+
+```text
+tpp_platform_db
+```
+
+If your existing project database has a different name, use that name in the backend configuration instead.
+
+### Step 3: Verify the database
+
+Open Query Tool and execute:
+
+```sql
+SELECT current_database();
+```
+
+The result should show your TPP database name.
+
+## 5. Backend Setup
+
+Open a new PowerShell terminal.
+
+### Step 1: Navigate to backend
+
+```powershell
+cd D:\TPP-Platform\backend
+```
+
+### Step 2: Create a virtual environment
+
+If the `venv` folder does not already exist:
 
 ```powershell
 python -m venv venv
+```
+
+### Step 3: Activate virtual environment
+
+```powershell
 .\venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks activation, run:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+Then activate again:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+### Step 4: Install backend dependencies
+
+```powershell
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Copy .env.example to .env and configure local database credentials and a new JWT secret.
-Create the PostgreSQL database, then run:
+### Step 5: Configure environment variables
 
-```powershell
-python -m app.init_db
-python -m uvicorn app.main:app --reload
+Create the following file:
+
+```text
+backend/.env
 ```
 
-API documentation: http://127.0.0.1:8000/docs
+Add your actual PostgreSQL username, password, database name, secret key, and initial admin credentials.
 
-Important: init_db uses SQLAlchemy create_all. It does not automatically execute SQL migration files.
-Coordinate shared database changes with the integration owner.
-Never share real .env files, credentials or tokens.
+```env
+DATABASE_URL=postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/tpp_platform_db
+
+SECRET_KEY=REPLACE_WITH_A_LONG_RANDOM_SECRET
+ALGORITHM=HS256
+
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+REFRESH_TOKEN_EXPIRE_DAYS=7
+
+INITIAL_ADMIN_EMAIL=admin@example.com
+INITIAL_ADMIN_PASSWORD=REPLACE_WITH_A_STRONG_PASSWORD
+
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM_EMAIL=
+
+FRONTEND_URL=http://localhost:5173
+
+EMAIL_VERIFICATION_EXPIRE_MINUTES=30
+PASSWORD_RESET_EXPIRE_MINUTES=30
+```
+
+**Important:**
+
+- Replace `YOUR_PASSWORD` with your PostgreSQL password.
+- Replace the initial admin email and password with your intended credentials.
+- Generate a strong, unique `SECRET_KEY`.
+- Do not commit `.env` to Git.
+- Configure SMTP credentials to enable email verification and password-reset email delivery.
+- Keep `ACCESS_TOKEN_EXPIRE_MINUTES=30` for normal development.
+
+If your PostgreSQL password contains special URL characters, URL-encode them in `DATABASE_URL`.
+
+### Step 6: Run database migrations
+
+Make sure you are inside the backend directory and the virtual environment is activated.
+
+```powershell
+alembic upgrade head
+```
+
+This applies all existing database migrations.
+
+Check the current migration:
+
+```powershell
+alembic current
+```
+
+The output should show the latest migration revision.
+
+### Step 7: Start the backend server
+
+```powershell
+uvicorn app.main:app --reload
+```
+
+Backend URL:
+
+```text
+http://127.0.0.1:8000
+```
+
+Swagger API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+ReDoc documentation:
+
+```text
+http://127.0.0.1:8000/redoc
+```
+
+Keep this terminal running.
+
+## 6. Frontend Setup
+
+Open a second PowerShell terminal.
+
+### Step 1: Navigate to frontend
+
+```powershell
+cd D:\TPP-Platform\frontend
+```
+
+### Step 2: Install frontend dependencies
+
+```powershell
+npm install
+```
+
+### Step 3: Start the frontend development server
+
+```powershell
+npm run dev
+```
+
+The frontend will normally be available at:
+
+```text
+http://localhost:5173
+```
+
+Keep this terminal running.
+
+### Step 4: Build the frontend
+
+To verify that the frontend compiles successfully:
+
+```powershell
+npm run build
+```
+
+To run ESLint:
+
+```powershell
+npm run lint
+```
+
+## 7. Run the Complete Application
+
+For normal development, run the backend and frontend in separate terminals.
+
+### Terminal 1 – Backend
+
+```powershell
+cd D:\TPP-Platform\backend
+
+.\venv\Scripts\Activate.ps1
+
+uvicorn app.main:app --reload
+```
+
+### Terminal 2 – Frontend
+
+```powershell
+cd D:\TPP-Platform\frontend
+
+npm run dev
+```
+
+### Open the application
+
+Frontend:
+
+http://localhost:5173
+
+Backend:
+
+http://127.0.0.1:8000
+
+API documentation:
+
+http://127.0.0.1:8000/docs
+
+## 8. Initial Platform Admin
+
+The backend configuration supports initial admin provisioning through:
+
+```env
+INITIAL_ADMIN_EMAIL=admin@example.com
+INITIAL_ADMIN_PASSWORD=YOUR_STRONG_PASSWORD
+```
+
+Use the configured initial admin credentials to sign in.
+
+Do not create a public Platform Admin registration option.
+
+For security, keep the initial admin password private and change it according to your deployment policy.
+
+## 9. Authentication Overview
+
+The authentication module supports:
+
+- TPO registration
+- HR registration
+- Student registration
+- Email verification
+- Login
+- Access token generation
+- Refresh token generation
+- Refresh token rotation
+- Logout and refresh token revocation
+- Forgot password
+- Reset password
+- Current user details
+- Role-based authorization
+- Account status validation
+
+### Important authentication API routes
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/auth/login` | Login |
+| POST | `/api/v1/auth/register/tpo` | TPO registration |
+| POST | `/api/v1/auth/register/hr` | HR registration |
+| POST | `/api/v1/auth/register/student` | Student registration |
+| GET | `/api/v1/auth/me` | Current user |
+| POST | `/api/v1/auth/refresh` | Refresh tokens |
+| POST | `/api/v1/auth/logout` | Logout |
+| POST | `/api/v1/auth/verify-email` | Verify email |
+| POST | `/api/v1/auth/forgot-password` | Request password reset |
+| POST | `/api/v1/auth/reset-password` | Reset password |
+
+For the latest request and response schemas, use Swagger:
+
+http://127.0.0.1:8000/docs
+
+## 10. Database Migrations
+
+The project uses Alembic for database schema management.
+
+### Check current migration
+
+```powershell
+alembic current
+```
+
+### View migration history
+
+```powershell
+alembic history
+```
+
+### Apply all migrations
+
+```powershell
+alembic upgrade head
+```
+
+### Generate a migration after model changes
+
+```powershell
+alembic revision --autogenerate -m "describe_your_changes"
+```
+
+Review the generated migration file before applying it.
+
+Then run:
+
+```powershell
+alembic upgrade head
+```
+
+Do not delete or manually modify applied migrations without understanding the database impact.
+
+## 11. Troubleshooting
+
+### Problem 1: PostgreSQL connection error
+
+Check:
+
+- PostgreSQL service is running.
+- Database exists.
+- Database username and password are correct.
+- Port number is correct.
+- `DATABASE_URL` in `backend/.env` is correct.
+
+### Problem 2: Python module not found
+
+Activate the virtual environment:
+
+```powershell
+cd D:\TPP-Platform\backend
+
+.\venv\Scripts\Activate.ps1
+
+pip install -r requirements.txt
+```
+
+### Problem 3: Alembic migration error
+
+Check the migration state:
+
+```powershell
+alembic current
+alembic history
+```
+
+Verify the database URL and migration configuration before applying further changes.
+
+### Problem 4: Frontend cannot connect to backend
+
+Check:
+
+- Backend server is running.
+- Backend is accessible at `http://127.0.0.1:8000`.
+- Frontend API base URL in `src/services/authService.js` points to the correct backend.
+- CORS configuration permits the frontend origin.
+
+### Problem 5: Frontend dependency error
+
+Run:
+
+```powershell
+cd D:\TPP-Platform\frontend
+
+npm install
+
+npm run dev
+```
+
+### Problem 6: Port already in use
+
+Stop the process using the port or start the application on another available port.
+
+For Vite, for example:
+
+```powershell
+npm run dev -- --port 5174
+```
+
+If you change the frontend port, update the backend CORS and `FRONTEND_URL` configuration as required.
+
+## 12. Development Guidelines
+
+1. Create separate modules for independent business functionality.
+2. Keep API endpoints inside the appropriate endpoint files.
+3. Keep database models inside `app/models/`.
+4. Keep Pydantic schemas inside `app/schemas/`.
+5. Keep business logic inside `app/services/`.
+6. Keep authentication and shared security logic inside `app/core/` and `app/dependencies/`.
+7. Use Alembic migrations for database changes.
+8. Use Axios services for frontend API integration.
+9. Use React Context for shared authentication state.
+10. Test backend APIs using Swagger or Postman before frontend integration.
+11. Run frontend builds before considering frontend integration complete.
+12. Never commit credentials, JWTs, refresh tokens, or environment files.
+
+## 13. Git Setup
+
+From the project root:
+
+```powershell
+cd D:\TPP-Platform
+
+git init
+
+git status
+```
+
+Ensure `.gitignore` excludes sensitive and generated files, including:
+
+```gitignore
+# Environment files
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.pytest_cache/
+
+# Frontend
+node_modules/
+dist/
+
+# IDE
+.vscode/
+
+# Logs
+*.log
+```
+
+Review the ignore rules before committing.
+
+## 14. Project Status
+
+This project is under active development.
+
+Features and modules are being implemented and integrated incrementally.
+
+Always check the current API documentation and project source code before depending on a feature or endpoint.
 
 ---
 
-## 11. Member 4 HR and TPO Module Setup
+**Training & Placement Platform (TPP)**
 
-### Frontend
-From the project root, run:
+Backend: FastAPI
 
-    npm.cmd ci --prefix .\frontend
-    npm.cmd run build --prefix .\frontend
-    npm.cmd run dev --prefix .\frontend
+Frontend: React + Vite
 
-### Backend
-Install Python 3.12 and PostgreSQL. From the backend folder, create a virtual environment and install requirements:
-
-    python -m venv venv
-    .\venv\Scripts\Activate.ps1
-    pip install -r requirements.txt
-
-Copy .env.example to .env and configure local credentials.
-
-IMPORTANT: Do not run database initialization or SQL migrations until Main and Member 4 database models and migrations have been reconciled.
-
-Start the API only after database integration is verified:
-
-    python -m uvicorn app.main:app --reload
-
-API documentation: http://127.0.0.1:8000/docs
-
-Never share real .env files, credentials, or tokens.
+Database: PostgreSQL

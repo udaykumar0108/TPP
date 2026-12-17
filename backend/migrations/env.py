@@ -1,8 +1,7 @@
 from logging.config import fileConfig
 
 from alembic import context
-from backend import models
-from backend.database import engine
+from sqlalchemy import create_engine
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -13,7 +12,16 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-target_metadata = models.Job.metadata
+if config.config_ini_section == "legacy_modules_23_to_25":
+    from backend.app.config import get_settings
+
+    engine = create_engine(get_settings().database_url)
+    target_metadata = None
+else:
+    from backend import models
+    from backend.database import engine
+
+    target_metadata = models.Job.metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

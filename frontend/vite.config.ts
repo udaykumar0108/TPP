@@ -12,6 +12,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: htmlPage('./index.html'),
+        opportunities: htmlPage('./opportunities.html'),
         login: htmlPage('./login.html'),
         'company-profile': htmlPage('./company-profile.html'),
         'recruiter-management': htmlPage('./recruiter-management.html'),
