@@ -3,21 +3,29 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from '../../services/api'
 
 type AdminStats = {
-  totalUsers: number
-  totalColleges: number
-  pendingColleges: number
-  totalCompanies: number
-  pendingCompanies: number
-  activeStudents: number
+  total_users: number
+  total_colleges: number
+  pending_colleges: number
+  total_companies: number
+  pending_companies: number
+  active_users: number
 }
 
-const statisticDetails = [
-  { key: 'totalUsers', label: 'Total users', icon: '👥', tone: 'bg-blue-50 text-blue-700' },
-  { key: 'totalColleges', label: 'Colleges', icon: '🏫', tone: 'bg-violet-50 text-violet-700' },
-  { key: 'pendingColleges', label: 'Colleges awaiting review', icon: '⏳', tone: 'bg-amber-50 text-amber-700' },
-  { key: 'totalCompanies', label: 'Companies', icon: '🏢', tone: 'bg-emerald-50 text-emerald-700' },
-  { key: 'pendingCompanies', label: 'Companies awaiting review', icon: '🗂️', tone: 'bg-orange-50 text-orange-700' },
-  { key: 'activeStudents', label: 'Active students', icon: '🎓', tone: 'bg-teal-50 text-teal-700' },
+type StatisticDetail = {
+  key: keyof AdminStats
+  label: string
+  icon: string
+  tone: string
+  to?: string
+}
+
+const statisticDetails: StatisticDetail[] = [
+  { key: 'total_users', label: 'Total users', icon: '👥', tone: 'bg-blue-50 text-blue-700', to: '/admin/users' },
+  { key: 'total_colleges', label: 'Colleges', icon: '🏫', tone: 'bg-violet-50 text-violet-700' },
+  { key: 'pending_colleges', label: 'Colleges awaiting review', icon: '⏳', tone: 'bg-amber-50 text-amber-700' },
+  { key: 'total_companies', label: 'Companies', icon: '🏢', tone: 'bg-emerald-50 text-emerald-700' },
+  { key: 'pending_companies', label: 'Companies awaiting review', icon: '🗂️', tone: 'bg-orange-50 text-orange-700' },
+  { key: 'active_users', label: 'Active users', icon: '🎓', tone: 'bg-teal-50 text-teal-700' },
 ] as const
 
 export default function AdminDashboard() {
@@ -60,8 +68,8 @@ export default function AdminDashboard() {
       )}
       {stats && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {statisticDetails.map((stat) => (
-            <article key={stat.key} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md sm:p-6">
+          {statisticDetails.map((stat) => {
+            const contents = (
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold text-slate-600">{stat.label}</p>
@@ -71,8 +79,23 @@ export default function AdminDashboard() {
                   {stat.icon}
                 </span>
               </div>
-            </article>
-          ))}
+            )
+
+            return stat.to ? (
+              <Link
+                key={stat.key}
+                to={stat.to}
+                aria-label={`View ${stat.label.toLowerCase()}`}
+                className="block rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 sm:p-6"
+              >
+                {contents}
+              </Link>
+            ) : (
+              <article key={stat.key} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md sm:p-6">
+                {contents}
+              </article>
+            )
+          })}
         </div>
       )}
       <section aria-labelledby="admin-actions-heading">

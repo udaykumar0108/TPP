@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import { API_BASE_URL } from '../config/apiBase'
 
 export type Opportunity = {
   id: number
@@ -34,7 +35,7 @@ type Registration = {
 type ApplicationStatus = Record<number, Registration['status']>
 type ParticipationStatus = Record<number, LocalParticipation>
 
-const API = 'http://127.0.0.1:8000'
+const API = API_BASE_URL
 const STUDENT_ID = 102
 
 type LocalParticipation = {

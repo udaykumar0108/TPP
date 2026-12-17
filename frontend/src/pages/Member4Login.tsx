@@ -175,7 +175,7 @@ function Login() {
           </p>
           <p className="mt-4">
             New to TPP?{' '}
-            <a href="/" className="text-blue-700 font-semibold hover:underline">
+            <a href="/register" className="text-blue-700 font-semibold hover:underline">
               Register
             </a>
           </p>

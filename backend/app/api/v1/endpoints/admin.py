@@ -1159,6 +1159,64 @@ def reject_user(
 
 
 # --------------------------------------------------
+# PLATFORM ADMIN USER DIRECTORY
+# --------------------------------------------------
+
+@router.get("/users")
+def list_users(
+    q: str | None = None,
+    page: int = 1,
+    limit: int = 25,
+    db: Session = Depends(get_db),
+    admin=Depends(allow_roles(UserRole.PLATFORM_ADMIN)),
+):
+    if page < 1 or limit < 1 or limit > 100:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid pagination values",
+        )
+
+    query = db.query(User)
+    if q and q.strip():
+        search_term = f"%{q.strip()}%"
+        query = query.filter(
+            or_(
+                User.full_name.ilike(search_term),
+                User.email.ilike(search_term),
+            )
+        )
+
+    total = query.count()
+    users = (
+        query.order_by(User.created_at.desc(), User.id.desc())
+        .offset((page - 1) * limit)
+        .limit(limit)
+        .all()
+    )
+
+    return {
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "total_pages": (total + limit - 1) // limit,
+        "users": [
+            {
+                "id": user.id,
+                "full_name": user.full_name,
+                "email": user.email,
+                "phone": user.phone,
+                "role": user.role.value,
+                "account_status": user.account_status.value,
+                "email_verified": user.email_verified,
+                "is_active": user.is_active,
+                "created_at": user.created_at,
+            }
+            for user in users
+        ],
+    }
+
+
+# --------------------------------------------------
 # 16. PLATFORM ADMIN DASHBOARD STATISTICS
 # --------------------------------------------------
 

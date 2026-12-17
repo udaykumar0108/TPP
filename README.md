@@ -20,7 +20,7 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-The local PostgreSQL configuration uses a dedicated cluster at `%LOCALAPPDATA%\TPP\postgres-data`, database `tpp`, and port `5433`. It has its own generated `tpp_app` login and JWT secret in the ignored `backend\.env` file. The existing PostgreSQL service on port `5432` is left untouched. In pgAdmin, connect to host `127.0.0.1`, port `5433`, database `tpp`, username `tpp_app`; retrieve the generated password from your local ignored `.env` file.
+The local PostgreSQL configuration uses database `tpp` on port `5434`. It reuses a server already listening there or starts the dedicated cluster at `%LOCALAPPDATA%\TPP\postgres-data` if needed. The existing PostgreSQL service on port `5432` is left untouched. In pgAdmin, connect to host `127.0.0.1`, port `5434`, database `tpp`, username `tpp_app`; retrieve the generated password from your local ignored `.env` file.
 
 Start or restart the API with:
 
@@ -28,7 +28,7 @@ Start or restart the API with:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-local.ps1
 ```
 
-Open `http://localhost:8000/docs` for the interactive API documentation. The script starts the PostgreSQL cluster on `127.0.0.1:5433` if needed, applies Alembic migrations, seeds local demo accounts and opportunities, and starts the API. Stop the API with `Ctrl+C`; stop the isolated database when desired with:
+Open `http://localhost:8000/docs` for the interactive API documentation. The script uses PostgreSQL on `127.0.0.1:5434`, reuses an existing server there or starts the dedicated local cluster if needed, initializes missing active application tables, seeds local demo accounts and opportunities, and starts the API. It does not apply the legacy Alembic chain. Stop the API with `Ctrl+C`. Only stop the database with the command below if the script started the dedicated local cluster; an already-running PostgreSQL service is left untouched.
 
 ```powershell
 & "C:\Program Files\PostgreSQL\17\bin\pg_ctl.exe" -D "$env:LOCALAPPDATA\TPP\postgres-data" stop
@@ -580,15 +580,9 @@ npm run dev
 
 ### Problem 6: Port already in use
 
-Stop the process using the port or start the application on another available port.
-
-For Vite, for example:
-
-```powershell
-npm run dev -- --port 5174
-```
-
-If you change the frontend port, update the backend CORS and `FRONTEND_URL` configuration as required.
+The frontend is fixed to `127.0.0.1:5173` and fails to start if that port is
+already occupied. Stop the process using port 5173 rather than switching to a
+different frontend port.
 
 ## 12. Development Guidelines
 

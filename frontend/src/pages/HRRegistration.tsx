@@ -30,7 +30,7 @@ export default function HRRegistration() {
     setSaving(true)
     setError('')
     try {
-      await apiFetch('/api/auth/register', {
+      await apiFetch('/api/auth/register/hr', {
         method: 'POST',
         body: JSON.stringify({
           fullName: values.fullName,
@@ -38,7 +38,6 @@ export default function HRRegistration() {
           phone: values.phone,
           password: values.password,
           designation: values.designation,
-          role: 'HR',
           company: {
             companyName: values.companyName,
             website: values.website,

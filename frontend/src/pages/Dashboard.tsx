@@ -11,7 +11,7 @@ type DashboardStats = {
   shortlistedApplications: number
   recordedPlacements: number
 }
-type Job = { id: number; title: string; company: string; location: string | null; deadline: string | null }
+type Job = { id: number; title: string; company_name: string | null; location: string | null; application_deadline: string }
 type DashboardCard = { title: string; value: number; icon: string; detail: string; tone: string }
 type DashboardAction = { title: string; detail: string; icon: string; to: string }
 
@@ -26,7 +26,7 @@ function Dashboard() {
   const fetchDashboardData = useCallback(async () => {
     const [dashboardStats, availableJobs] = await Promise.all([
       apiFetch<DashboardStats>('/api/dashboard/stats'),
-      apiFetch<Job[]>('/api/jobs/active'),
+      apiFetch<Job[]>('/api/jobs?limit=3'),
     ])
     return { dashboardStats, availableJobs }
   }, [])
@@ -82,7 +82,7 @@ function Dashboard() {
     ]
     : role === 'Student'
       ? [
-        { title: 'Eligible Opportunities', value: stats.careerOpportunities, icon: '💼', detail: 'Matched to your profile', tone: 'bg-blue-50 text-blue-700' },
+        { title: 'Open Opportunities', value: stats.careerOpportunities, icon: '💼', detail: 'Currently open for applications', tone: 'bg-blue-50 text-blue-700' },
         { title: 'My Applications', value: stats.totalApplications, icon: '📄', detail: 'Applications submitted', tone: 'bg-violet-50 text-violet-700' },
         { title: 'Shortlisted / Interview', value: stats.shortlistedApplications, icon: '⭐', detail: 'Positive next steps', tone: 'bg-emerald-50 text-emerald-700' },
       ]
@@ -224,9 +224,9 @@ function Dashboard() {
                 <li key={job.id} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="font-semibold text-slate-900">{job.title}</p>
-                    <p className="mt-1 text-sm text-slate-500">{job.company} · {job.location ?? 'Location not provided'}</p>
+                    <p className="mt-1 text-sm text-slate-500">{job.company_name ?? 'Company not provided'} · {job.location ?? 'Location not provided'}</p>
                   </div>
-                  <p className="text-xs font-medium text-slate-500">Deadline: {job.deadline ?? 'Not provided'}</p>
+                  <p className="text-xs font-medium text-slate-500">Deadline: {job.application_deadline}</p>
                 </li>
               ))}
             </ul>

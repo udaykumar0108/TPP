@@ -1,9 +1,10 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import type { FormEvent } from 'react'
+import { API_BASE_URL } from '../config/apiBase'
 import './HRInterviewScheduling.css'
 
-const API_URL = 'http://127.0.0.1:8000/api/interviews'
+const API_URL = `${API_BASE_URL}/api/interviews`
 
 type InterviewStatus = 'Scheduled' | 'Completed' | 'Cancelled'
 type InterviewMode = 'Online' | 'Offline' | 'Phone'

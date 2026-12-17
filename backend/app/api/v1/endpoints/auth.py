@@ -78,7 +78,7 @@ def register_tpo(
 
     college_name: str = Form(...),
     college_type: str = Form(...),
-    website: str = Form(...),
+    website: str | None = Form(None),
     college_code: str | None = Form(None),
     university_name: str = Form(...),
     address: str = Form(...),
@@ -90,7 +90,7 @@ def register_tpo(
     placement_office_email: str = Form(...),
     placement_office_phone: str = Form(...),
 
-    verification_document: UploadFile = File(...),
+    verification_document: UploadFile | None = File(None),
 
     db: Session = Depends(get_db)
 ):
@@ -117,9 +117,10 @@ def register_tpo(
     except ValidationError as exc:
         raise RequestValidationError(exc.errors())
 
-    document_path = save_verification_document(
-        verification_document,
-        "colleges"
+    document_path = (
+        save_verification_document(verification_document, "colleges")
+        if verification_document
+        else None
     )
 
     try:
@@ -148,7 +149,8 @@ def register_tpo(
             college_verification_document=document_path
         )
     except Exception:
-        delete_verification_document(document_path)
+        if document_path:
+            delete_verification_document(document_path)
         raise
 
 

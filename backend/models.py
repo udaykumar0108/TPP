@@ -1,5 +1,4 @@
 
-
 from sqlalchemy import (
     Column,
     Integer,
@@ -7,7 +6,6 @@ from sqlalchemy import (
     Boolean,
     Date,
     DateTime,
-    Time,
     Text,
     Float,
     UniqueConstraint,
@@ -17,136 +15,25 @@ from sqlalchemy.sql import func
 from database import Base
 
 
-# -----------------------------
-# MODULE 23 - STUDENT PROFILE
-# -----------------------------
+# =====================================================
+# SHARED - STUDENT PROFILE
+# =====================================================
 
 class StudentProfile(Base):
     __tablename__ = "student_profiles"
 
     id = Column(Integer, primary_key=True, index=True)
-
     student_id = Column(Integer, unique=True, nullable=False, index=True)
-
     course = Column(String(100), nullable=False)
     branch = Column(String(100), nullable=False)
     year_of_study = Column(Integer, nullable=False)
     cgpa = Column(Float, nullable=False)
 
 
-# -----------------------------
-# MODULE 23 - OPPORTUNITY
-# -----------------------------
+# =====================================================
+# MODULE 18 - TRAINING PROGRAM
+# =====================================================
 
-class Opportunity(Base):
-    __tablename__ = "opportunities"
-
-    id = Column(Integer, primary_key=True, index=True)
-
-    title = Column(String(150), nullable=False)
-    company = Column(String(150), nullable=False)
-    location = Column(String(150), nullable=True)
-    type = Column(String(50), nullable=False)
-    description = Column(Text, nullable=True)
-
-    deadline = Column(Date, nullable=False)
-
-    provider_id = Column(Integer, nullable=False, index=True)
-
-    eligibility_criteria = Column(Text, nullable=True)
-    eligible_courses = Column(Text, nullable=True)
-    eligible_branches = Column(Text, nullable=True)
-    minimum_year = Column(Integer, nullable=True)
-    minimum_cgpa = Column(Float, nullable=True)
-
-    registration_open = Column(Boolean, default=True)
-
-    created_at = Column(
-        DateTime(timezone=True),
-        server_default=func.now()
-    )
-
-
-# -----------------------------
-# MODULE 23 - PARTICIPATION
-# -----------------------------
-
-class Participation(Base):
-    __tablename__ = "participations"
-
-    __table_args__ = (
-        UniqueConstraint(
-            "student_id",
-            "opportunity_type",
-            "opportunity_id",
-            name="unique_student_opportunity"
-        ),
-    )
-
-    id = Column(Integer, primary_key=True, index=True)
-
-    student_id = Column(Integer, nullable=False, index=True)
-    provider_id = Column(Integer, nullable=False, index=True)
-
-    opportunity_type = Column(String(50), nullable=False)
-    opportunity_id = Column(Integer, nullable=False)
-
-    status = Column(String(30), default="Pending", nullable=False)
-
-    attendance_status = Column(
-        String(30),
-        default="Not Marked"
-    )
-
-    progress = Column(Integer, default=0)
-    is_completed = Column(Boolean, default=False)
-
-    certificate_reference = Column(Text, nullable=True)
-
-    registered_at = Column(
-        DateTime(timezone=True),
-        server_default=func.now()
-    )
-
-    reviewed_at = Column(DateTime(timezone=True), nullable=True)
-
-    notes = Column(Text, nullable=True)
-
-
-# -----------------------------
-# MODULE 8 - HR INTERVIEW
-# -----------------------------
-
-class Interview(Base):
-    __tablename__ = "interviews"
-
-    id = Column(Integer, primary_key=True, index=True)
-
-    candidate = Column(String(150), nullable=False)
-    job_role = Column(String(150), nullable=False)
-    interview_round = Column(String(100), nullable=False)
-
-    date = Column(Date, nullable=False)
-    start_time = Column(Time, nullable=False)
-    end_time = Column(Time, nullable=False)
-
-    mode = Column(String(30), nullable=False)
-
-    interviewer = Column(String(150), nullable=True)
-    interviewer_email = Column(String(150), nullable=True)
-
-    meeting_info = Column(Text, nullable=True)
-    cohort = Column(String(50), nullable=True)
-
-    status = Column(
-        String(30),
-        default="Scheduled",
-        nullable=False
-    )
-
-    notes = Column(Text, nullable=True)
-
-# LEGACY MODULES 16, 18, 19, AND 21 MODELS
 class TrainingProgram(Base):
     __tablename__ = "training_programs"
 
@@ -165,6 +52,11 @@ class TrainingProgram(Base):
     provider_id = Column(Integer, nullable=False, index=True)
     is_published = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+# =====================================================
+# MODULE 18 - TRAINING ENROLLMENT
+# =====================================================
 
 class TrainingEnrollment(Base):
     __tablename__ = "training_enrollments"
@@ -188,6 +80,11 @@ class TrainingEnrollment(Base):
     completed_at = Column(DateTime(timezone=True), nullable=True)
     notes = Column(Text, nullable=True)
 
+
+# =====================================================
+# MODULE 18 - TRAINING ATTENDANCE
+# =====================================================
+
 class TrainingAttendance(Base):
     __tablename__ = "training_attendance"
 
@@ -210,6 +107,11 @@ class TrainingAttendance(Base):
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+
+# =====================================================
+# MODULE 18 - TRAINING CERTIFICATE
+# =====================================================
+
 class TrainingCertificate(Base):
     __tablename__ = "training_certificates"
 
@@ -221,6 +123,11 @@ class TrainingCertificate(Base):
     certificate_reference = Column(String(200), unique=True, nullable=False)
     certificate_url = Column(Text, nullable=True)
     issued_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+# =====================================================
+# MODULE 19 - MENTOR
+# =====================================================
 
 class Mentor(Base):
     __tablename__ = "mentors"
@@ -235,6 +142,11 @@ class Mentor(Base):
     services = Column(Text, nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+# =====================================================
+# MODULE 19 - MENTOR AVAILABILITY
+# =====================================================
 
 class MentorAvailability(Base):
     __tablename__ = "mentor_availability"
@@ -257,6 +169,11 @@ class MentorAvailability(Base):
     slot_time = Column(String(30), nullable=False)
     is_available = Column(Boolean, default=True, nullable=False)
 
+
+# =====================================================
+# MODULE 19 - MENTORSHIP REQUEST
+# =====================================================
+
 class MentorshipRequest(Base):
     __tablename__ = "mentorship_requests"
 
@@ -274,6 +191,11 @@ class MentorshipRequest(Base):
     status = Column(String(30), default="Confirmed", nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+
+# =====================================================
+# MODULE 19 - MENTORSHIP FEEDBACK
+# =====================================================
+
 class MentorshipFeedback(Base):
     __tablename__ = "mentorship_feedback"
 
@@ -289,6 +211,11 @@ class MentorshipFeedback(Base):
     feedback = Column(Text, nullable=False)
     recommendations = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+# =====================================================
+# MODULE 16 - ACADEMIC PROJECT
+# =====================================================
 
 class AcademicProject(Base):
     __tablename__ = "academic_projects"
@@ -311,6 +238,11 @@ class AcademicProject(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
 
+
+# =====================================================
+# MODULE 16 - PROJECT APPLICATIONS
+# =====================================================
+
 class AcademicProjectApplication(Base):
     __tablename__ = "academic_project_applications"
 
@@ -330,12 +262,15 @@ class AcademicProjectApplication(Base):
         index=True
     )
     student_id = Column(Integer, nullable=False, index=True)
-    student_name = Column(String(150), nullable=False)
-    student_email = Column(String(255), nullable=True)
-    status = Column(String(30), default="Applied", nullable=False)
+    status = Column(String(30), default="Pending", nullable=False)
     applied_at = Column(DateTime(timezone=True), server_default=func.now())
     reviewed_at = Column(DateTime(timezone=True), nullable=True)
     notes = Column(Text, nullable=True)
+
+
+# =====================================================
+# MODULE 16 - PROJECT DELIVERABLE SUBMISSIONS
+# =====================================================
 
 class AcademicProjectSubmission(Base):
     __tablename__ = "academic_project_submissions"
@@ -355,6 +290,11 @@ class AcademicProjectSubmission(Base):
     feedback = Column(Text, nullable=True)
     submitted_at = Column(DateTime(timezone=True), server_default=func.now())
     reviewed_at = Column(DateTime(timezone=True), nullable=True)
+
+
+# =====================================================
+# MODULE 16 - PROJECT FEEDBACK
+# =====================================================
 
 class AcademicProjectFeedback(Base):
     __tablename__ = "academic_project_feedback"
@@ -380,110 +320,107 @@ class AcademicProjectFeedback(Base):
     recommendations = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+
+# =====================================================
+# MODULE 21 - GLOBAL EDUCATION OPPORTUNITIES
+# =====================================================
+
 class GlobalOpportunity(Base):
     __tablename__ = "global_opportunities"
 
     id = Column(Integer, primary_key=True, index=True)
-
     title = Column(String(200), nullable=False)
     university = Column(String(200), nullable=False)
     country = Column(String(100), nullable=False)
     course = Column(String(200), nullable=True)
     level = Column(String(100), nullable=False)
-
     duration = Column(String(100), nullable=True)
     cost_display = Column(String(150), nullable=True)
-
     scholarship_details = Column(Text, nullable=True)
     eligibility = Column(Text, nullable=True)
     language_requirements = Column(Text, nullable=True)
-
     application_deadline = Column(Date, nullable=True)
-
     opportunity_type = Column(
         String(50),
         nullable=False,
         default="Admission"
     )
-
     description = Column(Text, nullable=True)
     official_application_url = Column(Text, nullable=False)
-
     location = Column(String(200), nullable=True)
-
     tuition_fee = Column(Float, nullable=True)
     estimated_cost = Column(Float, nullable=True)
     currency = Column(String(20), default="USD", nullable=False)
-
     provider_id = Column(Integer, nullable=False, index=True)
     is_published = Column(Boolean, default=False, nullable=False)
-
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
+
+
+# =====================================================
+# MODULE 21 - STUDENT ENQUIRIES
+# =====================================================
 
 class StudentEnquiry(Base):
     __tablename__ = "student_enquiries"
 
     id = Column(Integer, primary_key=True, index=True)
-
     opportunity_id = Column(
         Integer,
         ForeignKey("global_opportunities.id", ondelete="CASCADE"),
         nullable=False,
         index=True
     )
-
     student_id = Column(Integer, nullable=False, index=True)
     student_name = Column(String(150), nullable=False)
     student_email = Column(String(255), nullable=False)
     phone = Column(String(30), nullable=True)
-
     message = Column(Text, nullable=False)
-
     status = Column(String(30), default="Pending", nullable=False)
     provider_response = Column(Text, nullable=True)
-
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+# =====================================================
+# MODULE 21 - COUNSELLING REQUESTS
+# =====================================================
 
 class CounsellingRequest(Base):
     __tablename__ = "counselling_requests"
 
     id = Column(Integer, primary_key=True, index=True)
-
     student_id = Column(Integer, nullable=False, index=True)
     student_name = Column(String(150), nullable=False)
     student_email = Column(String(255), nullable=False)
-
     country = Column(String(100), nullable=True)
-
     opportunity_id = Column(
         Integer,
         ForeignKey("global_opportunities.id", ondelete="SET NULL"),
         nullable=True,
         index=True
     )
-
     counselling_topic = Column(String(200), nullable=False)
     preferred_date = Column(Date, nullable=True)
     message = Column(Text, nullable=True)
-
     status = Column(String(30), default="Pending", nullable=False)
     counsellor_notes = Column(Text, nullable=True)
-
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+# =====================================================
+# MODULE 21 - GLOBAL SCHOLARSHIPS
+# =====================================================
 
 class GlobalScholarship(Base):
     __tablename__ = "global_scholarships"
 
     id = Column(Integer, primary_key=True, index=True)
-
     opportunity_id = Column(
         Integer,
         ForeignKey("global_opportunities.id", ondelete="CASCADE"),
         nullable=False,
         index=True
     )
-
     scholarship_name = Column(String(200), nullable=False)
     provider_name = Column(String(200), nullable=True)
     description = Column(Text, nullable=True)
@@ -492,5 +429,4 @@ class GlobalScholarship(Base):
     currency = Column(String(20), default="USD", nullable=False)
     application_deadline = Column(Date, nullable=True)
     official_website = Column(Text, nullable=True)
-
     created_at = Column(DateTime(timezone=True), server_default=func.now())

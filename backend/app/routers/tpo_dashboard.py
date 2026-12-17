@@ -4,15 +4,19 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import require_roles
+from app.auth import require_roles
 from app.database import get_db
-from app.models.application import Application
-from app.models.college import College
-from app.models.interview import Interview
-from app.models.job import Job
-from app.models.placement import Placement
-from app.models.student import Student
-from app.models.user import User
+from app.models import (
+    Application,
+    College,
+    Interview,
+    Job,
+    Placement,
+    Role,
+    Student,
+    TPOProfile,
+    User,
+)
 from app.schemas.tpo import (
     TPOApplicationSummary,
     TPODashboardResponse,
@@ -24,10 +28,11 @@ from app.schemas.tpo import (
 router = APIRouter(prefix="/api/tpo/dashboard", tags=["TPO Dashboard"])
 
 
-def _college_id(user: User) -> int:
-    if user.college_id is None:
-        raise HTTPException(status_code=404, detail="No college is linked to this TPO account")
-    return user.college_id
+def _college_id(db: Session, user: User) -> int:
+    profile = db.query(TPOProfile).filter_by(user_id=user.id).first()
+    if profile is None:
+        raise HTTPException(status_code=403, detail="TPO account has no assigned college")
+    return profile.college_id
 
 
 def _college_application_query(db: Session, college_id: int):
@@ -42,8 +47,8 @@ def _interview_summary(interview: Interview) -> dict:
         "id": interview.id,
         "student_name": student.full_name,
         "roll_number": student.roll_number,
-        "job_title": job.job_title,
-        "company_name": job.company.company_name,
+        "job_title": job.title,
+        "company_name": job.company_name or "Company",
         "round_name": interview.round_name,
         "starts_at": interview.starts_at,
         "ends_at": interview.ends_at,
@@ -56,10 +61,10 @@ def _interview_summary(interview: Interview) -> dict:
 
 @router.get("/", response_model=TPODashboardResponse)
 def get_tpo_dashboard(
-    current_user: User = Depends(require_roles("TPO")),
+    current_user: User = Depends(require_roles(Role.TPO)),
     db: Session = Depends(get_db),
 ):
-    college_id = _college_id(current_user)
+    college_id = _college_id(db, current_user)
     college = db.query(College).filter(College.id == college_id).first()
     if college is None:
         raise HTTPException(status_code=404, detail="College not found")
@@ -116,7 +121,7 @@ def get_tpo_dashboard(
     )
 
     return {
-        "college_name": college.name,
+        "college_name": college.college_name,
         "total_students": total_students,
         "active_jobs": active_jobs,
         "total_applications": total_applications,
@@ -126,8 +131,8 @@ def get_tpo_dashboard(
         "recent_jobs": [
             {
                 "id": job.id,
-                "job_title": job.job_title,
-                "company_name": job.company.company_name,
+                "job_title": job.title,
+                "company_name": job.company_name or "Company",
                 "location": job.location,
                 "is_active": job.is_active,
             }
@@ -138,8 +143,8 @@ def get_tpo_dashboard(
                 "id": application.id,
                 "student_name": application.student.full_name,
                 "roll_number": application.student.roll_number,
-                "job_title": application.job.job_title,
-                "company_name": application.job.company.company_name,
+                "job_title": application.job.title,
+                "company_name": application.job.company_name or "Company",
                 "status": application.status,
                 "applied_at": application.applied_at,
             }
@@ -151,8 +156,8 @@ def get_tpo_dashboard(
                 "id": placement.id,
                 "student_name": placement.application.student.full_name,
                 "roll_number": placement.application.student.roll_number,
-                "company_name": placement.application.job.company.company_name,
-                "job_title": placement.application.job.job_title,
+                "company_name": placement.application.job.company_name or "Company",
+                "job_title": placement.application.job.title,
                 "placed_at": placement.placed_at,
             }
             for placement in placement_activity

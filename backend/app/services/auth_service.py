@@ -145,7 +145,6 @@ def register_user(
             if not all([
                 college_name,
                 college_type,
-                website,
                 university_name,
                 address,
                 city,
@@ -180,7 +179,7 @@ def register_user(
                 college_name=college_name,
                 college_code=college_code or None,
                 college_type=college_type.strip(),
-                website=website.strip(),
+                website=website.strip() if website else None,
                 university_name=university_name.strip(),
                 address=address.strip(),
                 city=city.strip(),

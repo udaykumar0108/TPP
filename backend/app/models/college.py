@@ -11,7 +11,7 @@ from sqlalchemy import (
     JSON
 )
 
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
@@ -118,4 +118,9 @@ class College(Base):
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
         nullable=False
+    )
+
+    students: Mapped[list["Student"]] = relationship(
+        "Student",
+        back_populates="college",
     )

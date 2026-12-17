@@ -6,7 +6,7 @@ This guide covers opportunity participation, opportunity discovery and notificat
 
 ### Preconfigured local PostgreSQL setup
 
-The local development machine uses PostgreSQL at `127.0.0.1:5433`, database `tpp`. From the project root, start the API and database in a PowerShell terminal:
+The local development machine uses PostgreSQL at `127.0.0.1:5434`, database `tpp`. From the project root, start the API and database in a PowerShell terminal:
 
 ```powershell
 Set-Location .\backend
@@ -38,15 +38,14 @@ Set-Location .\backend
 Copy-Item .env.example .env
 ```
 
-Edit `backend\.env` for the Docker database (`postgresql+psycopg://tpp:tpp@localhost:5432/tpp`) and replace `JWT_SECRET_KEY` with a private random value of at least 32 characters. Then install backend dependencies, migrate, seed, and run:
+Edit `backend\.env` for the Docker database (`postgresql+psycopg://tpp:tpp@localhost:5432/tpp`) and replace `JWT_SECRET_KEY` with a private random value of at least 32 characters. Then install backend dependencies, initialize active tables and demo data, and run:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python -m alembic upgrade head
 python -m app.seed_demo
-python -m uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 In another terminal, install and start the frontend:
@@ -75,10 +74,9 @@ Run backend tests from `backend`:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m alembic check
 ```
 
-The API tests use an isolated in-memory SQLite database and do not alter the configured PostgreSQL data.
+The API tests use an isolated in-memory SQLite database and do not alter the configured PostgreSQL data. The checked-in Alembic revisions target a legacy schema; do not run them against the active app database.
 
 Run frontend checks from `frontend`:
 

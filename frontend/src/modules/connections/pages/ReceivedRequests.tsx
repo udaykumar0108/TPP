@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import { API_BASE_URL } from '../../../config/apiBase'
 
 interface BackendConnection {
   id: number
@@ -29,7 +30,7 @@ type StatusFilter =
   | 'Cancelled'
   | 'Inactive'
 
-const API_URL = 'http://127.0.0.1:8000/api'
+const API_URL = `${API_BASE_URL}/api`
 
 const COLLEGE_ID = 1
 const USER_ID = 1

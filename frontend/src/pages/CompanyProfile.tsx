@@ -12,18 +12,12 @@ type Company = {
   size: string
   headquarters: string
   country: string
-  state: string
-  city: string
-  location: string
   email: string
   contactName: string
   phone: string
   designation: string
-  recruitmentTeam: string
-  hiringDomains: string
-  hiringLocations: string
-  description: string
   verificationStatus: string
+  hasVerificationDocument: boolean
 }
 
 type CompanyApiResponse = {
@@ -34,18 +28,12 @@ type CompanyApiResponse = {
   company_size: string | null
   headquarters: string | null
   country: string
-  state: string | null
-  city: string | null
-  location: string | null
-  description: string | null
   hr_contact_name: string
-  hr_designation: string
-  hr_contact_email: string
+  hr_designation: string | null
+  hr_contact_email: string | null
   hr_contact_phone: string | null
-  recruitment_team: string | null
-  hiring_domains: string | null
-  hiring_locations: string | null
   verification_status: string
+  has_verification_document: boolean
   created_at: string
   updated_at: string
 }
@@ -58,17 +46,10 @@ type CompanyUpdatePayload = Pick<
   | 'company_size'
   | 'headquarters'
   | 'country'
-  | 'state'
-  | 'city'
-  | 'location'
-  | 'description'
   | 'hr_contact_name'
   | 'hr_designation'
   | 'hr_contact_email'
   | 'hr_contact_phone'
-  | 'recruitment_team'
-  | 'hiring_domains'
-  | 'hiring_locations'
 >
 
 function fromApiCompany(data: CompanyApiResponse): Company {
@@ -79,18 +60,12 @@ function fromApiCompany(data: CompanyApiResponse): Company {
     size: data.company_size ?? '',
     headquarters: data.headquarters ?? '',
     country: data.country,
-    state: data.state ?? '',
-    city: data.city ?? '',
-    location: data.location ?? '',
-    description: data.description ?? '',
     contactName: data.hr_contact_name,
-    designation: data.hr_designation,
-    email: data.hr_contact_email,
+    designation: data.hr_designation ?? '',
+    email: data.hr_contact_email ?? '',
     phone: data.hr_contact_phone ?? '',
-    recruitmentTeam: data.recruitment_team ?? '',
-    hiringDomains: data.hiring_domains ?? '',
-    hiringLocations: data.hiring_locations ?? '',
     verificationStatus: data.verification_status,
+    hasVerificationDocument: data.has_verification_document,
   }
 }
 
@@ -102,17 +77,10 @@ function toApiCompany(company: Company): CompanyUpdatePayload {
     company_size: company.size.trim(),
     headquarters: company.headquarters.trim(),
     country: company.country.trim(),
-    state: company.state.trim(),
-    city: company.city.trim(),
-    location: company.location.trim(),
-    description: company.description.trim(),
     hr_contact_name: company.contactName.trim(),
     hr_designation: company.designation.trim(),
     hr_contact_email: company.email.trim(),
     hr_contact_phone: company.phone.trim(),
-    recruitment_team: company.recruitmentTeam.trim(),
-    hiring_domains: company.hiringDomains.trim(),
-    hiring_locations: company.hiringLocations.trim(),
   }
 }
 
@@ -152,11 +120,12 @@ function formatVerificationStatus(status: string): string {
 function CompanyProfile() {
   const [company, setCompany] = useState<Company | null>(null)
   const [savedCompany, setSavedCompany] = useState<Company | null>(null)
-  const [logoPreview, setLogoPreview] = useState('')
-  const [savedLogo, setSavedLogo] = useState('')
   const [isEditing, setIsEditing] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+  const [verificationFile, setVerificationFile] = useState<File | null>(null)
+  const [isUploadingVerification, setIsUploadingVerification] = useState(false)
+  const [verificationMessage, setVerificationMessage] = useState('')
   const [loadError, setLoadError] = useState('')
   const [saveError, setSaveError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
@@ -175,8 +144,6 @@ function CompanyProfile() {
         const loadedCompany = fromApiCompany(data)
         setCompany(loadedCompany)
         setSavedCompany(loadedCompany)
-        setLogoPreview('')
-        setSavedLogo('')
       })
       .catch((error: unknown) => {
         if (isCurrent) setLoadError(getCompanyErrorMessage(error))
@@ -203,34 +170,30 @@ function CompanyProfile() {
     setSuccessMessage('')
   }
 
-  const handleLogoChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
+  const handleVerificationUpload = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!verificationFile || isUploadingVerification) return
 
-    if (!file) return
+    setIsUploadingVerification(true)
+    setVerificationMessage('')
 
-    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp']
-
-    if (!allowedTypes.includes(file.type)) {
-      alert('Please select a PNG, JPG, or WEBP image.')
-      event.target.value = ''
-      return
+    try {
+      const formData = new FormData()
+      formData.append('verification_document', verificationFile)
+      const updatedData = await requestJson<CompanyApiResponse>(
+        '/api/hr/company/verification-document',
+        { method: 'PUT', body: formData },
+      )
+      const updatedCompany = fromApiCompany(updatedData)
+      setCompany(updatedCompany)
+      setSavedCompany(updatedCompany)
+      setVerificationFile(null)
+      setVerificationMessage('Company verification document uploaded.')
+    } catch (error) {
+      setVerificationMessage(getCompanyErrorMessage(error))
+    } finally {
+      setIsUploadingVerification(false)
     }
-
-    if (file.size > 2 * 1024 * 1024) {
-      alert('Logo size must be 2 MB or less.')
-      event.target.value = ''
-      return
-    }
-
-    const reader = new FileReader()
-
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setLogoPreview(reader.result)
-      }
-    }
-
-    reader.readAsDataURL(file)
   }
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
@@ -253,13 +216,8 @@ function CompanyProfile() {
 
       setCompany(updatedCompany)
       setSavedCompany(updatedCompany)
-      setSavedLogo(logoPreview)
       setIsEditing(false)
-      setSuccessMessage(
-        logoPreview
-          ? 'Company profile updated. The logo preview is not saved by the backend.'
-          : 'Company profile updated successfully.',
-      )
+      setSuccessMessage('Company profile updated successfully.')
     } catch (error) {
       setSaveError(getCompanyErrorMessage(error))
     } finally {
@@ -271,7 +229,6 @@ function CompanyProfile() {
     if (!savedCompany) return
 
     setCompany({ ...savedCompany })
-    setLogoPreview(savedLogo)
     setIsEditing(false)
     setSaveError('')
     setSuccessMessage('')
@@ -345,13 +302,7 @@ function CompanyProfile() {
         <section className="company-card">
           <div className="company-card-heading">
             <div className="company-identity">
-              <div className="company-logo-preview">
-                {savedLogo ? (
-                  <img src={savedLogo} alt="Company logo" />
-                ) : (
-                  <span>{logoFallback}</span>
-                )}
-              </div>
+              <div className="company-logo-preview"><span>{logoFallback}</span></div>
 
               <div>
                 <h2>{savedCompany.name}</h2>
@@ -364,46 +315,6 @@ function CompanyProfile() {
             <p className="required-note">
               <span className="required-star">*</span> Required fields
             </p>
-
-            {isEditing && (
-              <div className="company-logo-upload">
-                <label>Company Logo</label>
-
-                <div className="company-logo-upload-row">
-                  <div className="company-logo-preview">
-                    {logoPreview ? (
-                      <img src={logoPreview} alt="Selected company logo" />
-                    ) : (
-                      <span>{logoFallback}</span>
-                    )}
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="companyLogo"
-                      className="company-button company-upload-label"
-                    >
-                      {logoPreview ? 'Replace Logo' : 'Upload Logo'}
-                    </label>
-
-                    <input
-                      id="companyLogo"
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      onChange={handleLogoChange}
-                      className="company-file-input"
-                    />
-
-                    <p className="company-help-text">
-                      PNG, JPG or WEBP. Maximum size: 2 MB.
-                    </p>
-                    <p className="company-help-text">
-                      Logo upload is preview-only and is not saved to the backend.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
 
             <h3>Company Information</h3>
 
@@ -450,29 +361,6 @@ function CompanyProfile() {
                   onChange={handleChange} disabled={!isEditing || isSaving} required />
               </div>
 
-              <div className="company-field">
-                <label>State</label>
-                <input type="text" name="state" value={company.state}
-                  onChange={handleChange} disabled={!isEditing || isSaving} />
-              </div>
-
-              <div className="company-field">
-                <label>City</label>
-                <input type="text" name="city" value={company.city}
-                  onChange={handleChange} disabled={!isEditing || isSaving} />
-              </div>
-
-              <div className="company-field">
-                <label>Office Location</label>
-                <input type="text" name="location" value={company.location}
-                  onChange={handleChange} disabled={!isEditing || isSaving} />
-              </div>
-
-              <div className="company-field">
-                <label>Company Description</label>
-                <textarea name="description" value={company.description}
-                  onChange={handleChange} disabled={!isEditing || isSaving} rows={4} />
-              </div>
             </div>
 
             <h3>Recruitment Information</h3>
@@ -506,27 +394,7 @@ function CompanyProfile() {
                 <label>Recruitment Contact Number</label>
                 <input type="tel" name="phone" value={company.phone}
                   onChange={handleChange} disabled={!isEditing || isSaving}
-                  pattern="[0-9]{10}" maxLength={10} minLength={10}
-                  title="Enter a 10-digit phone number" />
-              </div>
-
-              <div className="company-field">
-                <label>Recruitment Team</label>
-                <input type="text" name="recruitmentTeam"
-                  value={company.recruitmentTeam}
-                  onChange={handleChange} disabled={!isEditing || isSaving} />
-              </div>
-
-              <div className="company-field">
-                <label>Hiring Domains</label>
-                <textarea name="hiringDomains" value={company.hiringDomains}
-                  onChange={handleChange} disabled={!isEditing || isSaving} rows={3} />
-              </div>
-
-              <div className="company-field company-full-width">
-                <label>Hiring Locations</label>
-                <textarea name="hiringLocations" value={company.hiringLocations}
-                  onChange={handleChange} disabled={!isEditing || isSaving} rows={3} />
+                  maxLength={20} />
               </div>
             </div>
 
@@ -555,6 +423,49 @@ function CompanyProfile() {
               </p>
             )}
           </form>
+        </section>
+
+        <section className="company-card">
+          <div className="company-card-heading">
+            <h2>Company Verification</h2>
+            <p>
+              {savedCompany.hasVerificationDocument
+                ? 'A verification document has been submitted.'
+                : 'Upload a PDF document for administrator review.'}
+            </p>
+          </div>
+          {!savedCompany.hasVerificationDocument && (
+            <form onSubmit={handleVerificationUpload}>
+              <label className="company-field">
+                Verification document (PDF, max 5 MB)
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  required
+                  onChange={(event) => {
+                    setVerificationFile(event.target.files?.[0] ?? null)
+                    setVerificationMessage('')
+                  }}
+                  disabled={isUploadingVerification}
+                />
+              </label>
+              <button
+                type="submit"
+                className="company-button"
+                disabled={!verificationFile || isUploadingVerification}
+              >
+                {isUploadingVerification ? 'Uploading...' : 'Upload Document'}
+              </button>
+            </form>
+          )}
+          {verificationMessage && (
+            <p
+              className={`company-feedback ${verificationMessage.includes('uploaded') ? 'company-feedback-success' : 'company-feedback-error'}`}
+              role={verificationMessage.includes('uploaded') ? 'status' : 'alert'}
+            >
+              {verificationMessage}
+            </p>
+          )}
         </section>
           </>
         )}

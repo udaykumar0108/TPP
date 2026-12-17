@@ -5,13 +5,13 @@ const registrationOptions = [
     title: 'Student',
     description: 'Find opportunities and manage your placement profile.',
     path: '/student/register',
-    icon: '≡ƒÄô',
+    icon: '🎓',
   },
   {
     title: 'TPO / College',
     description: 'Register your college and manage placement activities.',
     path: '/tpo/register',
-    icon: '≡ƒÅ½',
+    icon: '🏫',
   },
   {
     title: 'HR / Company',
@@ -54,7 +54,7 @@ export default function Register() {
               <h2 className="mt-4 text-xl font-semibold text-slate-900">{option.title}</h2>
               <p className="mt-2 flex-1 text-sm leading-6 text-slate-600">{option.description}</p>
               <span className="mt-5 font-semibold text-blue-700 group-hover:text-blue-800">
-                Continue <span aria-hidden="true">ΓåÆ</span>
+                Continue <span aria-hidden="true">→</span>
               </span>
             </Link>
           ))}

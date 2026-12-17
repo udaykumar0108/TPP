@@ -10,7 +10,11 @@ def allow_roles(*allowed_roles: UserRole):
         current_user: User = Depends(get_current_user)
     ):
 
-        if current_user.role not in allowed_roles:
+        is_platform_admin_alias = (
+            current_user.role == UserRole.ADMIN
+            and UserRole.PLATFORM_ADMIN in allowed_roles
+        )
+        if current_user.role not in allowed_roles and not is_platform_admin_alias:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You do not have permission"

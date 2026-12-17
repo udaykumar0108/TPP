@@ -23,10 +23,28 @@ export default function Notifications() {
     setError('')
     try {
       const [records, count] = await Promise.all([
-        apiFetch<Notification[]>('/api/notifications'),
+        apiFetch<{ items: Array<{
+          id: number
+          title: string
+          message: string
+          notification_type: string
+          link_type: string | null
+          link_id: number | null
+          read_at: string | null
+          created_at: string
+        }> }>('/api/notifications'),
         apiFetch<{ count: number }>('/api/notifications/unread-count'),
       ])
-      setItems(records)
+      setItems(records.items.map((item) => ({
+        id: item.id,
+        title: item.title,
+        message: item.message,
+        type: item.notification_type,
+        linkedType: item.link_type,
+        linkedId: item.link_id,
+        isRead: item.read_at !== null,
+        createdAt: item.created_at,
+      })))
       setUnread(count.count)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Unable to load notifications')

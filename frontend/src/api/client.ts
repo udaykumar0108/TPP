@@ -1,6 +1,4 @@
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
-).replace(/\/+$/, '')
+import { API_BASE_URL } from '../config/apiBase'
 
 const SESSION_KEY = 'tpp.auth.session'
 
@@ -158,7 +156,10 @@ export async function requestJson<T>(
   }
 
   const headers = new Headers(requestHeaders)
-  if (body !== undefined) headers.set('Content-Type', 'application/json')
+  const isFormData = body instanceof FormData
+  if (body !== undefined && !isFormData) {
+    headers.set('Content-Type', 'application/json')
+  }
   if (session) {
     headers.set('Authorization', `Bearer ${session.access_token}`)
   }
@@ -169,7 +170,11 @@ export async function requestJson<T>(
     response = await fetch(url, {
       ...requestOptions,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined
+        ? undefined
+        : isFormData
+          ? body
+          : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(

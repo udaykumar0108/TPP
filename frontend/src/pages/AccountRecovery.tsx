@@ -21,28 +21,28 @@ export default function AccountRecovery({ mode }: { mode: RecoveryMode }) {
     try {
       if (mode === 'verify') {
         if (token) {
-          await apiFetch('/api/auth/verify-email', {
+          await apiFetch('/api/v1/auth/verify-email', {
             method: 'POST',
             body: JSON.stringify({ token }),
           })
           setMessage('Email verified. You can now sign in when your account is active.')
         } else {
-          const result = await apiFetch<{ message: string }>('/api/auth/resend-verification', {
+          const result = await apiFetch<{ message: string }>('/api/v1/auth/resend-verification', {
             method: 'POST',
             body: JSON.stringify({ email }),
           })
           setMessage(result.message)
         }
       } else if (mode === 'forgot') {
-        const result = await apiFetch<{ message: string }>('/api/auth/forgot-password', {
+        const result = await apiFetch<{ message: string }>('/api/v1/auth/forgot-password', {
           method: 'POST',
           body: JSON.stringify({ email }),
         })
         setMessage(result.message)
       } else {
-        await apiFetch('/api/auth/reset-password', {
+        await apiFetch('/api/v1/auth/reset-password', {
           method: 'POST',
-          body: JSON.stringify({ token, newPassword: password }),
+          body: JSON.stringify({ token, new_password: password }),
         })
         setMessage('Password reset successfully. Please sign in with your new password.')
       }

@@ -10,12 +10,24 @@ type HRDashboardData = {
   total_recruiters: number
   active_recruiters: number
   inactive_recruiters: number
+  total_jobs: number
+  active_jobs: number
+  total_applications: number
+  shortlisted_applications: number
+  upcoming_interviews: number
   recent_recruiters: {
     id: number
     full_name: string
     designation: string
     is_active: boolean
     created_at: string | null
+  }[]
+  recent_applications: {
+    id: number
+    student_name: string
+    job_title: string
+    status: string
+    applied_at: string
   }[]
 }
 
@@ -111,6 +123,31 @@ function HRDashboard() {
       label: 'Inactive Recruiters',
       value: dashboard.inactive_recruiters,
       description: 'Currently inactive',
+    },
+    {
+      label: 'Total Jobs',
+      value: dashboard.total_jobs,
+      description: 'Company job postings',
+    },
+    {
+      label: 'Active Jobs',
+      value: dashboard.active_jobs,
+      description: 'Currently open',
+    },
+    {
+      label: 'Applications',
+      value: dashboard.total_applications,
+      description: 'Across company jobs',
+    },
+    {
+      label: 'Shortlisted',
+      value: dashboard.shortlisted_applications,
+      description: 'Applications shortlisted',
+    },
+    {
+      label: 'Upcoming Interviews',
+      value: dashboard.upcoming_interviews,
+      description: 'Scheduled or rescheduled',
     },
   ] : []
 
@@ -253,11 +290,34 @@ function HRDashboard() {
               )}
             </div>
           </div>
-            </section>
 
-            <p className="hr-dashboard-data-note">
-              Job, application, interview and college metrics are unavailable until their backend modules provide company-scoped data.
-            </p>
+          <div className="hr-dashboard-card">
+            <div className="hr-section-heading">
+              <h2>Recent Applications</h2>
+              <p>Latest applications for {dashboard.company_name} jobs</p>
+            </div>
+
+            <div className="hr-activity-list">
+              {dashboard.recent_applications.map((application) => (
+                <div className="hr-activity-item" key={application.id}>
+                  <span className="hr-activity-dot" />
+                  <div>
+                    <strong>{application.student_name}</strong>
+                    <p>{application.job_title}</p>
+                    <p>
+                      {formatStatus(application.status)} · Applied {formatDate(application.applied_at)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+              {dashboard.recent_applications.length === 0 && (
+                <p className="hr-dashboard-empty">
+                  No applications have been received yet.
+                </p>
+              )}
+            </div>
+          </div>
+            </section>
           </>
         )}
       </main>

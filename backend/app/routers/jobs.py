@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.jobs import Job, JobStatus
 from app.schemas.job import JobCreate, JobUpdate, JobResponse
+from app.schemas.job_compat import JobOpportunityRead
 
 
 router = APIRouter(
@@ -47,6 +48,149 @@ def save_job(db: Session, job: Job, error_message: str) -> Job:
             status_code=500,
             detail=error_message,
         ) from exc
+
+
+def _normalized_work_mode(value: str | None) -> str | None:
+    if not value:
+        return None
+    normalized = value.strip().casefold().replace("_", "-")
+    if normalized in {"onsite", "on-site", "office", "in-person"}:
+        return "On-site"
+    if normalized == "hybrid":
+        return "Hybrid"
+    if normalized == "remote":
+        return "Remote"
+    return None
+
+
+def _experience_level(value: str | None) -> str:
+    normalized = (value or "").casefold()
+    if "fresher" in normalized or "entry" in normalized:
+        return "Fresher"
+    if "experience" in normalized or "experienced" in normalized:
+        return "Experienced"
+    return "Any"
+
+
+def _job_opportunity_read(job: Job) -> JobOpportunityRead:
+    status_label = {
+        JobStatus.DRAFT: "Draft",
+        JobStatus.OPEN: "Active",
+        JobStatus.CLOSED: "Closed",
+        JobStatus.EXPIRED: "Expired",
+        JobStatus.ARCHIVED: "Closed",
+    }.get(job.status, "Closed")
+    eligibility = []
+    if job.degree:
+        eligibility.append(job.degree)
+    if job.branches:
+        eligibility.append("Branches: " + ", ".join(job.branches))
+    if job.graduation_years:
+        eligibility.append("Graduation years: " + ", ".join(job.graduation_years))
+    if job.cgpa is not None:
+        eligibility.append(f"Minimum CGPA: {job.cgpa}")
+    if job.backlogs:
+        eligibility.append(f"Backlogs: {job.backlogs}")
+    salary = None
+    if job.salary_min is not None or job.salary_max is not None:
+        low = str(job.salary_min) if job.salary_min is not None else None
+        high = str(job.salary_max) if job.salary_max is not None else None
+        salary = f"{low} - {high}" if low and high and low != high else low or high
+    return JobOpportunityRead(
+        id=job.id,
+        college_id=None,
+        recruiter_id=job.recruiter_id,
+        title=job.title,
+        company=job.company_name or "Company",
+        location=job.location,
+        job_type=job.employment_type,
+        salary=salary,
+        salary_currency=job.currency,
+        eligibility="; ".join(eligibility) or None,
+        description=job.description,
+        deadline=job.application_deadline.date().isoformat(),
+        status=status_label,
+        category=job.category,
+        work_mode=_normalized_work_mode(job.work_mode),
+        required_skills=job.required_skills or [],
+        degree=job.degree,
+        required_branches=job.branches or [],
+        graduation_years=job.graduation_years or [],
+        min_cgpa=float(job.cgpa) if job.cgpa is not None else None,
+        max_backlogs=int(job.backlogs) if job.backlogs and job.backlogs.isdecimal() else None,
+        min_experience_years=None,
+        max_experience_years=None,
+        experience_level=_experience_level(job.experience),
+        recruitment_type="Both",
+        is_walk_in=False,
+        application_url=None,
+        recruitment_stages=[],
+        contact_information=None,
+        target_college_ids=[],
+        created_at=job.created_at,
+    )
+
+
+@router.get("/active", response_model=list[JobOpportunityRead])
+def get_active_job_opportunities(
+    search: str | None = Query(default=None, max_length=200),
+    location: str | None = Query(default=None, max_length=200),
+    job_type: str | None = Query(default=None, alias="jobType", max_length=50),
+    category: str | None = Query(default=None, max_length=100),
+    work_mode: str | None = Query(default=None, alias="workMode", max_length=50),
+    experience_level: str | None = Query(default=None, alias="experienceLevel", max_length=30),
+    recruitment_type: str | None = Query(default=None, alias="recruitmentType", max_length=30),
+    walk_in: bool | None = Query(default=None, alias="walkIn"),
+    skill: str | None = Query(default=None, max_length=100),
+    eligibility: str | None = Query(default=None, max_length=200),
+    branch: str | None = Query(default=None, max_length=150),
+    graduation_year: str | None = Query(default=None, alias="graduationYear", max_length=10),
+    page_size: int = Query(default=100, alias="pageSize", ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    query = select(Job).where(
+        Job.status == JobStatus.OPEN,
+        Job.application_deadline > datetime.now(timezone.utc),
+    ).order_by(Job.created_at.desc())
+    records = db.scalars(query).all()
+
+    def contains(value: str | None, needle: str | None) -> bool:
+        return not needle or (value or "").casefold().find(needle.strip().casefold()) >= 0
+
+    filtered = []
+    for job in records:
+        item = _job_opportunity_read(job)
+        if search and not any(
+            contains(value, search)
+            for value in (job.title, job.company_name, job.location, job.category)
+        ):
+            continue
+        if not contains(job.location, location):
+            continue
+        if job_type and (job.employment_type or "").casefold() != job_type.casefold():
+            continue
+        if not contains(job.category, category):
+            continue
+        if work_mode and item.work_mode != _normalized_work_mode(work_mode):
+            continue
+        if experience_level and item.experience_level.casefold() != experience_level.casefold():
+            continue
+        if recruitment_type and item.recruitment_type not in {"Both", recruitment_type}:
+            continue
+        if walk_in is True:
+            continue
+        if skill and not any(skill.casefold() in entry.casefold() for entry in item.required_skills):
+            continue
+        if not contains(item.eligibility, eligibility):
+            continue
+        if branch and item.required_branches and not any(
+            branch.casefold() == entry.casefold() for entry in item.required_branches
+        ):
+            continue
+        if graduation_year and item.graduation_years and graduation_year not in item.graduation_years:
+            continue
+        filtered.append(item)
+    return filtered[:page_size]
 
 
 # 1. CREATE JOB

@@ -1,16 +1,19 @@
 
 from pydantic import (
     BaseModel,
+    ConfigDict,
     EmailStr,
     Field,
     field_validator
 )
+from pydantic.alias_generators import to_camel
 
 from app.models.user import UserRole
 
 
 # Common Registration
 class BaseRegisterRequest(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     full_name: str = Field(
         min_length=2,
@@ -105,10 +108,7 @@ class TPORegisterRequest(BaseRegisterRequest):
         max_length=100
     )
 
-    website: str = Field(
-        min_length=5,
-        max_length=255
-    )
+    website: str | None = Field(default=None, max_length=255)
 
     college_code: str | None = Field(
         default=None,
@@ -158,7 +158,6 @@ class TPORegisterRequest(BaseRegisterRequest):
     @field_validator(
         "college_name",
         "college_type",
-        "website",
         "university_name",
         "address",
         "city",
@@ -173,6 +172,15 @@ class TPORegisterRequest(BaseRegisterRequest):
             raise ValueError("This field cannot be empty")
 
         return value
+
+    @field_validator("website")
+    @classmethod
+    def validate_website(cls, value):
+        if value is None:
+            return None
+
+        value = value.strip()
+        return value or None
 
     @field_validator("college_code")
     @classmethod
@@ -265,6 +273,42 @@ class HRRegisterRequest(BaseRegisterRequest):
         return value
 
 
+class HRRegistrationCompany(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    company_name: str = Field(min_length=2, max_length=255)
+    website: str = Field(min_length=5, max_length=255)
+    industry: str = Field(min_length=2, max_length=150)
+    company_size: str | None = Field(default=None, max_length=100)
+    headquarters: str = Field(min_length=2, max_length=255)
+    country: str = Field(min_length=2, max_length=100)
+    recruitment_email: EmailStr
+
+    @field_validator("company_name", "website", "industry", "headquarters", "country")
+    @classmethod
+    def validate_company_fields(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("This field cannot be empty")
+        return value
+
+
+class HRRegistrationRequest(BaseRegisterRequest):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    phone: str = Field(min_length=7, max_length=20)
+    designation: str = Field(min_length=2, max_length=150)
+    company: HRRegistrationCompany
+
+    @field_validator("designation")
+    @classmethod
+    def validate_designation(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("Designation cannot be empty")
+        return value
+
+
 # Student Registration
 class StudentRegisterRequest(BaseRegisterRequest):
 
@@ -312,10 +356,20 @@ class StudentRegisterRequest(BaseRegisterRequest):
 
 # Login Request
 class LoginRequest(BaseModel):
-
-    email: EmailStr
-
+    email: str
     password: str
+
+
+# Login Response
+class LoginResponse(BaseModel):
+
+    access_token: str
+
+    token_type: str = "bearer"
+
+    role: UserRole
+
+    full_name: str
 
 
 # Login Response

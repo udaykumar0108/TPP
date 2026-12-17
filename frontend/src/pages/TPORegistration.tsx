@@ -1,8 +1,7 @@
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { apiFetch, apiUpload } from '../services/api'
-import type { AuthToken } from '../auth/types'
+import { Link, useNavigate } from 'react-router-dom'
+import { apiFetch } from '../services/api'
 
 // Collects the TPO account and college details across registration steps.
 function TPORegistration() {
@@ -26,14 +25,11 @@ function TPORegistration() {
   const [city, setCity] = useState('')
   const [university, setUniversity] = useState('')
   const [collegeCode, setCollegeCode] = useState('')
-  const [institutionEmail, setInstitutionEmail] = useState('')
   const [departments, setDepartments] = useState('')
   const [graduationYears, setGraduationYears] = useState('')
-  const [placementContact, setPlacementContact] = useState('')
   const [placementEmail, setPlacementEmail] = useState('')
   const [placementPhone, setPlacementPhone] = useState('')
   const [verificationDocument, setVerificationDocument] = useState<File | null>(null)
-  const [registrationKey, setRegistrationKey] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -54,63 +50,52 @@ function TPORegistration() {
   const handleCollegeSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError('')
+    const departmentList = departments.split(',').map((item) => item.trim()).filter(Boolean)
+    const yearList = graduationYears.split(',').map((item) => item.trim()).filter(Boolean)
+    const parsedYears = yearList.map(Number)
+    if (!departmentList.length) {
+      setError('Enter at least one department.')
+      return
+    }
+    if (!parsedYears.length || parsedYears.some((year) => !Number.isInteger(year) || year < 2000 || year > 2100)) {
+      setError('Enter valid graduation years between 2000 and 2100.')
+      return
+    }
     if (verificationDocument && (
       verificationDocument.type !== 'application/pdf'
-      || verificationDocument.size > 10 * 1024 * 1024
+      || verificationDocument.size > 5 * 1024 * 1024
     )) {
-      setError('Verification documents must be PDF files no larger than 10 MB.')
+      setError('Verification documents must be PDF files no larger than 5 MB.')
       return
     }
     setSaving(true)
     try {
-      await apiFetch('/api/auth/register', {
+      const formData = new FormData()
+      formData.append('full_name', fullName.trim())
+      formData.append('email', email.trim())
+      formData.append('phone', phone.trim())
+      formData.append('password', password)
+      formData.append('college_name', collegeName.trim())
+      formData.append('college_type', collegeType)
+      if (website.trim()) formData.append('website', website.trim())
+      if (collegeCode.trim()) formData.append('college_code', collegeCode.trim())
+      formData.append('university_name', university.trim())
+      formData.append('address', address.trim())
+      formData.append('city', city.trim())
+      formData.append('state', state.trim())
+      formData.append('designation', designation.trim())
+      departmentList.forEach((department) => formData.append('departments', department))
+      parsedYears.forEach((year) => formData.append('graduation_years', String(year)))
+      formData.append('placement_office_email', placementEmail.trim())
+      formData.append('placement_office_phone', placementPhone.trim())
+      if (verificationDocument) formData.append('verification_document', verificationDocument)
+
+      await apiFetch('/api/v1/auth/register/tpo', {
         method: 'POST',
-        body: JSON.stringify({
-          fullName,
-          email,
-          phone,
-          password,
-          role: 'TPO',
-          designation,
-          registrationKey,
-          college: {
-            collegeName,
-            website: website || undefined,
-            collegeType,
-            address,
-            state,
-            city,
-            university: university || undefined,
-            collegeCode,
-            institutionEmail: institutionEmail || undefined,
-            departments,
-            graduationYears,
-            placementContact,
-            placementEmail,
-            placementPhone,
-          },
-        }),
+        body: formData,
       })
-      let documentUploadError = ''
-      if (verificationDocument) {
-        try {
-          const session = await apiFetch<AuthToken>('/api/auth/login', {
-            method: 'POST',
-            body: JSON.stringify({ email, password }),
-          })
-          await apiUpload(
-            '/api/colleges/me/verification-document',
-            verificationDocument,
-            session.accessToken,
-          )
-        } catch (caught) {
-          documentUploadError = caught instanceof Error
-            ? caught.message
-            : 'Could not upload the verification document'
-        }
-      }
       navigate('/login', {
-        state: { registered: true, pendingVerification: true, documentUploadError },
+        state: { registered: true, pendingVerification: true },
       })
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Registration failed')
@@ -171,7 +156,8 @@ function TPORegistration() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 required
-                maxLength={30}
+                minLength={7}
+                maxLength={20}
                 placeholder="Enter your phone number"
                 className="w-full border rounded-lg px-4 py-3"
               />
@@ -198,6 +184,8 @@ function TPORegistration() {
                 required
                 minLength={8}
                 maxLength={128}
+                pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,128}"
+                title="Use 8-128 characters with uppercase and lowercase letters, a number, and a symbol."
                 placeholder="Create a password"
                 className="w-full border rounded-lg px-4 py-3"
               />
@@ -229,18 +217,6 @@ function TPORegistration() {
         {step === 2 && (
           <form onSubmit={handleCollegeSubmit} className="space-y-5">
             {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-            <label className="block text-sm font-semibold">
-              TPO Registration Key *
-              <input
-                type="password"
-                value={registrationKey}
-                onChange={(e) => setRegistrationKey(e.target.value)}
-                required
-                autoComplete="off"
-                placeholder="Request the registration key from the portal administrator"
-                className="mt-2 w-full rounded-lg border px-4 py-3"
-              />
-            </label>
             <div>
               <label className="block text-sm font-semibold mb-2">College Name *</label>
               <input
@@ -339,18 +315,6 @@ function TPORegistration() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold mb-2">Institution Email</label>
-              <input
-                type="email"
-                value={institutionEmail}
-                onChange={(e) => setInstitutionEmail(e.target.value)}
-                placeholder="Enter institution email (optional)"
-                maxLength={254}
-                className="w-full border rounded-lg px-4 py-3"
-              />
-            </div>
-
-            <div>
               <label className="block text-sm font-semibold mb-2">Departments *</label>
               <input
                 value={departments}
@@ -368,18 +332,6 @@ function TPORegistration() {
                 onChange={(e) => setGraduationYears(e.target.value)}
                 required
                 placeholder="2027, 2028"
-                className="w-full border rounded-lg px-4 py-3"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold mb-2">Placement Office Contact *</label>
-              <input
-                value={placementContact}
-                onChange={(e) => setPlacementContact(e.target.value)}
-                required
-                maxLength={150}
-                placeholder="Placement Officer"
                 className="w-full border rounded-lg px-4 py-3"
               />
             </div>
@@ -410,7 +362,7 @@ function TPORegistration() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold mb-2">Verification Document (PDF, max 10 MB)</label>
+              <label className="block text-sm font-semibold mb-2">Verification Document (PDF, max 5 MB)</label>
               <input
                 type="file"
                 accept="application/pdf,.pdf"
@@ -441,9 +393,9 @@ function TPORegistration() {
 
         <p className="mt-6 text-center text-sm text-slate-500">
           Already have an account?{' '}
-          <a href="/login.html" className="font-semibold text-blue-700 hover:underline">
+          <Link to="/login" className="font-semibold text-blue-700 hover:underline">
             Sign in
-          </a>
+          </Link>
         </p>
 
       </div>

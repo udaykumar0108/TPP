@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react'
-import { apiFetch, apiUpload } from '../../services/api'
+import { apiFetch, apiFetchBlob, apiUpload } from '../../services/api'
 
 type StudentProfileData = {
   id: number
@@ -11,20 +11,26 @@ type StudentProfileData = {
   gender: string | null
   address: string | null
   college: string | null
+  rollNumber: string | null
   department: string
   graduationYear: string
+  degree: string | null
   cgpa: string | null
   skills: string | null
   projects: string | null
   certifications: string | null
   internship: string | null
+  resumeFileName: string | null
 }
 
-// Collects student profile details, resume selection, and completion progress.
+type ApprovedCollege = { id: number; college_name: string }
+
 function StudentProfile() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [colleges, setColleges] = useState<ApprovedCollege[]>([])
+  const [resumeFileName, setResumeFileName] = useState('')
 
   const [profile, setProfile] = useState({
     fullName: '',
@@ -34,8 +40,10 @@ function StudentProfile() {
     gender: '',
     address: '',
     college: '',
+    rollNumber: '',
     department: '',
     graduationYear: '',
+    degree: '',
     cgpa: '',
     skills: '',
     projects: '',
@@ -47,24 +55,32 @@ function StudentProfile() {
 
   useEffect(() => {
     apiFetch<StudentProfileData>('/api/students/me/profile')
-      .then((data) => setProfile({
-        fullName: data.fullName,
-        email: data.email,
-        phone: data.phone ?? '',
-        dateOfBirth: data.dateOfBirth ?? '',
-        gender: data.gender ?? '',
-        address: data.address ?? '',
-        college: data.college ?? '',
-        department: data.department ?? '',
-        graduationYear: data.graduationYear ?? '',
-        cgpa: data.cgpa ?? '',
-        skills: data.skills ?? '',
-        projects: data.projects ?? '',
-        certifications: data.certifications ?? '',
-        internship: data.internship ?? '',
-      }))
+      .then((data) => {
+        setResumeFileName(data.resumeFileName ?? '')
+        setProfile({
+          fullName: data.fullName,
+          email: data.email,
+          phone: data.phone ?? '',
+          dateOfBirth: data.dateOfBirth ?? '',
+          gender: data.gender ?? '',
+          address: data.address ?? '',
+          college: data.college ?? '',
+          rollNumber: data.rollNumber ?? '',
+          department: data.department ?? '',
+          graduationYear: data.graduationYear ?? '',
+          degree: data.degree ?? '',
+          cgpa: data.cgpa ?? '',
+          skills: data.skills ?? '',
+          projects: data.projects ?? '',
+          certifications: data.certifications ?? '',
+          internship: data.internship ?? '',
+        })
+      })
       .catch((caught) => setError(caught instanceof Error ? caught.message : 'Unable to load profile'))
       .finally(() => setLoading(false))
+    apiFetch<ApprovedCollege[]>('/api/v1/colleges/approved')
+      .then(setColleges)
+      .catch((caught) => setError(caught instanceof Error ? caught.message : 'Unable to load approved colleges'))
   }, [])
 
   // Updates one profile field while preserving the other entered values.
@@ -79,17 +95,34 @@ function StudentProfile() {
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
+    setMessage('')
     try {
       await apiFetch<StudentProfileData>('/api/students/me/profile', {
         method: 'PUT',
         body: JSON.stringify(profile),
       })
       if (resume) {
-        await apiUpload('/api/students/me/resume', resume)
+        const uploaded = await apiUpload<{ resumeFileName: string }>('/api/students/me/resume', resume)
+        setResumeFileName(uploaded.resumeFileName)
       }
       setMessage(resume ? 'Profile and resume saved successfully.' : 'Profile saved successfully.')
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Unable to save profile')
+    }
+  }
+
+  async function downloadResume() {
+    setError('')
+    try {
+      const blob = await apiFetchBlob('/api/students/me/resume')
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = resumeFileName || 'resume.pdf'
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Unable to download resume')
     }
   }
 
@@ -211,11 +244,31 @@ function StudentProfile() {
           </h3>
 
           <div className="grid gap-4 md:grid-cols-2">
+            <label className="text-sm text-slate-600">
+              College
+              <select
+                name="college"
+                value={profile.college}
+                onChange={handleChange}
+                disabled={Boolean(profile.college)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 disabled:bg-slate-50"
+              >
+                <option value="">Select an approved college</option>
+                {profile.college && !colleges.some((college) => college.college_name === profile.college) && (
+                  <option value={profile.college}>{profile.college} (assigned)</option>
+                )}
+                {colleges.map((college) => (
+                  <option key={college.id} value={college.college_name}>{college.college_name}</option>
+                ))}
+              </select>
+            </label>
+
             <input
-              name="college"
-              value={profile.college}
+              name="rollNumber"
+              value={profile.rollNumber}
               onChange={handleChange}
-              placeholder="College Name"
+              placeholder="College roll number"
+              required={Boolean(profile.college)}
               className="rounded-lg border border-slate-300 p-3"
             />
 
@@ -224,6 +277,15 @@ function StudentProfile() {
               value={profile.department}
               onChange={handleChange}
               placeholder="Department"
+              required={Boolean(profile.college)}
+              className="rounded-lg border border-slate-300 p-3"
+            />
+
+            <input
+              name="degree"
+              value={profile.degree}
+              onChange={handleChange}
+              placeholder="Degree"
               className="rounded-lg border border-slate-300 p-3"
             />
 
@@ -232,6 +294,7 @@ function StudentProfile() {
               value={profile.graduationYear}
               onChange={handleChange}
               placeholder="Graduation Year"
+              required={Boolean(profile.college)}
               className="rounded-lg border border-slate-300 p-3"
             />
 
@@ -323,6 +386,11 @@ function StudentProfile() {
             <p className="mt-3 text-sm text-green-700">
               Selected file: {resume.name}
             </p>
+          )}
+          {resumeFileName && (
+            <button type="button" onClick={() => void downloadResume()} className="mt-3 block text-sm text-blue-700 hover:underline">
+              Download current resume ({resumeFileName})
+            </button>
           )}
         </section>
 

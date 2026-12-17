@@ -5,14 +5,24 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import require_roles
+from app.auth import require_roles
 from app.database import get_db
-from app.models.application import Application
-from app.models.interview import Interview
-from app.models.job import Job
-from app.models.user import User
-from app.models.student import Student
-from app.schemas.applications import ApplicationStatus, ApplicationStatusUpdate, HRApplicationResponse
+from app.models import (
+    Application,
+    College,
+    HRProfile,
+    Interview,
+    InterviewDetails,
+    Job,
+    Role,
+    Student,
+    User,
+)
+from app.schemas.applications import (
+    ApplicationStatus,
+    ApplicationStatusUpdate,
+    HRApplicationResponse,
+)
 
 router = APIRouter(prefix="/api/hr/applications", tags=["HR Job Applications"])
 
@@ -35,6 +45,10 @@ def _to_response(application: Application, db: Session) -> dict:
         .order_by(Interview.starts_at.desc(), Interview.id.desc())
         .first()
     )
+    interview_details = (
+        db.get(InterviewDetails, interview.id) if interview is not None else None
+    )
+    college = db.get(College, student.college_id) if student.college_id else None
 
     return {
         "id": application.id,
@@ -43,18 +57,24 @@ def _to_response(application: Application, db: Session) -> dict:
         "phone": student.phone,
         "branch": student.branch,
         "graduation_year": student.graduation_year,
-        "college": student.college.name,
+        "college": college.college_name if college else "College not listed",
         "skills": student.skills or [],
         "job_title": job.job_title,
         "company": job.company.company_name,
         "location": job.location,
         "applied_date": application.applied_at,
         "status": application.status,
-        "interview": (
-            f"{interview.round_name} · {interview.status}"
-            if interview is not None
-            else None
-        ),
+        "interview": {
+            "id": interview.id,
+            "round_name": interview.round_name,
+            "starts_at": interview.starts_at,
+            "ends_at": interview.ends_at,
+            "mode": interview.mode,
+            "meeting_details": interview.meeting_details,
+            "interviewer": interview.interviewer,
+            "notes": interview_details.notes if interview_details else None,
+            "status": interview.status,
+        } if interview is not None else None,
         "resume_name": None,
         "resume_available": False,
     }
@@ -86,7 +106,7 @@ def list_applications(
     applied_to: Optional[date] = None,
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
-    current_user: User = Depends(require_roles("HR")),
+    current_user: User = Depends(require_roles(Role.HR)),
     db: Session = Depends(get_db),
 ):
     query = _company_application_query(db, _company_id(current_user))
@@ -121,7 +141,7 @@ def list_applications(
 @router.get("/{application_id}", response_model=HRApplicationResponse)
 def get_application(
     application_id: int,
-    current_user: User = Depends(require_roles("HR")),
+    current_user: User = Depends(require_roles(Role.HR)),
     db: Session = Depends(get_db),
 ):
     application = _get_company_application(db, _company_id(current_user), application_id)
@@ -132,7 +152,7 @@ def get_application(
 def update_application_status(
     application_id: int,
     status_data: ApplicationStatusUpdate,
-    current_user: User = Depends(require_roles("HR")),
+    current_user: User = Depends(require_roles(Role.HR)),
     db: Session = Depends(get_db),
 ):
     application = _get_company_application(db, _company_id(current_user), application_id)

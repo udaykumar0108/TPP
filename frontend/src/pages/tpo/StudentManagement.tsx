@@ -181,13 +181,13 @@ function StudentManagement() {
   }
 
   async function handleDeleteStudent(id: number) {
-    if (!window.confirm('Remove this student permanently? This also removes the matching student login account.')) return
+    if (!window.confirm('Remove this student from the college roster? Their login account will not be deleted.')) return
     setError('')
     try {
       await apiFetch(`/api/students/${id}`, { method: 'DELETE' })
       setStudents((current) => current.filter((student) => student.id !== id))
       setTotal((current) => Math.max(0, current - 1))
-      setMessage('Student record and matching login account removed.')
+      setMessage('Student removed from the college roster.')
       setSelectedStudent(null)
       if (students.length === 1 && page > 1) setPage((current) => current - 1)
     } catch (caught) {
