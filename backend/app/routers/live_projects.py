@@ -22,6 +22,7 @@ from app.models import (
     StudentProfileDetails,
     TPOProfile,
     User,
+    UserRole,
 )
 from app.schemas.live_projects import (
     LiveProjectCreate,
@@ -49,11 +50,13 @@ router = APIRouter(tags=["Live industry projects"])
 Db = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 PartnerUser = Annotated[
-    User, Depends(require_roles(Role.HR, Role.TPO, Role.ADMIN))
+    User, Depends(require_roles(Role.HR, Role.TPO, Role.ADMIN, UserRole.PLATFORM_ADMIN))
 ]
 
 
 def _role(user: User) -> str:
+    if user.role == UserRole.PLATFORM_ADMIN:
+        return Role.ADMIN.value
     return str(getattr(user.role, "value", user.role))
 
 

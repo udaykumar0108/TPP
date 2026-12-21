@@ -74,7 +74,7 @@ function StudentRegistration() {
     <main className="min-h-screen flex items-center justify-center bg-slate-100 px-4 py-10">
       <form onSubmit={handleSubmit} className="w-full max-w-md space-y-5 rounded-2xl bg-white p-8 shadow-xl">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Student Registration</h1>
+          <h2 className="text-2xl font-bold text-slate-800">Student Registration</h2>
           <p className="mt-2 text-sm text-slate-500">Use your college roster details and academic information.</p>
         </div>
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}

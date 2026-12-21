@@ -11,6 +11,26 @@ from app.models.student_profile import StudentProfile
 from app.models.tpo_profile import TPOProfile
 
 
+def test_hr_registration_form(test_client):
+    payload = {
+        "fullName": "Registration Tester", "email": "hr-check@example.com",
+        "phone": "+919876543210", "designation": "HR", "password": "weak",
+        "company": {
+            "companyName": "Wipro", "website": "https://wipro.com",
+            "industry": "IT", "companySize": "100", "headquarters": "Hyderabad",
+            "country": "India", "recruitmentEmail": "recruiting@example.com",
+        },
+    }
+    path = "/api/auth/register/hr"
+    rejected = test_client.post(path, json=payload)
+    assert rejected.status_code == 422
+    assert rejected.json()["detail"][0]["loc"][-1] == "password"
+    payload["password"] = "Registration!123"
+    accepted = test_client.post(path, json=payload)
+    assert accepted.status_code == 201, accepted.text
+    assert accepted.json()["role"] == "HR"
+
+
 def create_test_client():
     test_engine = create_engine(
         "sqlite://",

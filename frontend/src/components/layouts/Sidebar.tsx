@@ -11,7 +11,7 @@ const menuItems = [
   { name: 'Events & Workshops', path: '/events', icon: '📅', roles: ['TPO'] },
   { name: 'Career Opportunities', path: '/careers', icon: '💼', roles: ['TPO', 'HR'] },
   { name: 'Live Industry Projects', path: '/live-projects', icon: '🚀', roles: ['TPO', 'HR', 'Student'] },
-  { name: 'Notifications', path: '/notifications', icon: '🔔', roles: ['TPO', 'HR', 'Student', 'Provider'] },
+  { name: 'Notifications', path: '/notifications', icon: '🔔', roles: ['TPO', 'HR', 'Student', 'Provider', 'PlatformAdmin'] },
   { name: 'Student Job Opportunities', path: '/student/jobs', icon: '💼', roles: ['Student'] },
   { name: 'College Events', path: '/student/events', icon: '📅', roles: ['Student'] },
   { name: 'My Interviews', path: '/student/interviews', icon: '🎤', roles: ['Student'] },

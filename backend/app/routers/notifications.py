@@ -8,9 +8,12 @@ from app.auth import get_current_user
 from app.database import get_db
 from app.models import Notification, NotificationPreference, User
 from app.schemas import NotificationRead, Page
+from app.services.notification import sync_user_notifications
+from app.services.notification_stream import stream_notifications
 
 
 router = APIRouter(prefix="/api/notifications", tags=["Module 24 - Notifications"])
+router.add_api_websocket_route("/stream", stream_notifications)
 Db = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
@@ -28,7 +31,7 @@ def list_notifications(
         query = query.filter(Notification.read_at.is_(None))
     total = query.count()
     items = (
-        query.order_by(Notification.created_at.desc())
+        query.order_by(Notification.created_at.desc(), Notification.id.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
         .all()
@@ -44,6 +47,14 @@ def unread_count(db: Db, user: CurrentUser):
         .count()
     )
     return {"count": count}
+
+
+@router.post("/sync")
+def sync_notifications(db: Db, user: CurrentUser):
+    db.info["inbox_sync"] = True
+    sync_user_notifications(db, user)
+    db.commit()
+    return unread_count(db, user)
 
 
 @router.patch("/{notification_id}/read", response_model=NotificationRead)
@@ -69,6 +80,8 @@ def mark_all_read(db: Db, user: CurrentUser):
         .filter(Notification.recipient_id == user.id, Notification.read_at.is_(None))
         .update({Notification.read_at: datetime.now(timezone.utc)}, synchronize_session=False)
     )
+    if updated:
+        db.info["activity_changed"] = True
     db.commit()
     return {"updated": updated}
 

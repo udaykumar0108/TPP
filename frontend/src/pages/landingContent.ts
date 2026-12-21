@@ -1,0 +1,160 @@
+export const tools = [
+  [
+    'fi fi-rr-link',
+    'Smart Drive Links',
+    'One link handles eligibility, scheduling, RSVP and real-time notifications for students and HR teams alike.',
+    'Used by colleges',
+  ],
+  [
+    'fi fi-rr-building',
+    'Employer Discovery',
+    'Browse verified employers seeking campus talent. Filter by sector, package, location and drive frequency.',
+    'employers',
+  ],
+  [
+    'fi fi-rr-chart-pie-alt',
+    'Owners Dashboard',
+    'Real-time placement analytics for principals. Live offers, department breakdowns and trend graphs — no more weekly reports.',
+    'Live data',
+  ],
+  [
+    'fi fi-rr-clipboard-list',
+    'NAAC Auto-Reports',
+    'Generate NAAC, NIRF and IQAC placement reports instantly. Two weeks of work now done in seconds — fully formatted.',
+    '2 weeks → seconds',
+  ],
+  [
+    'fi fi-rr-smartphone',
+    'Student Mobile App',
+    'Students register, apply, track shortlists and receive offer letters from their phone. Zero paperwork, zero manual coordination.',
+    'Zero paperwork',
+  ],
+  [
+    'fi fi-rr-bell',
+    'Smart Notifications',
+    'Automated WhatsApp, email and in-app alerts for every drive milestone — reminders, interview calls, selection announcements.',
+    'Multi-channel',
+  ],
+  [
+    'fi fi-rr-folder-open',
+    'Student Database',
+    'Centralized, filterable student database with academic records, certifications, projects and resume versions — all verified.',
+    'students',
+  ],
+  [
+    'fi fi-rr-handshake',
+    'College Network',
+    'Access colleges in one click. Employers can discover, connect and schedule drives across multiple campuses simultaneously.',
+    'colleges',
+  ],
+  [
+    'fi fi-rr-pencil',
+    'Offer Letter Hub',
+    'Issue, track and confirm offer letters digitally. Full audit trail, e-signatures and automated follow-up — placement closed in minutes.',
+    '100% digital',
+  ],
+] as const
+export const features = [
+  [
+    'fi fi-rr-link',
+    'Outbound Promo Link',
+    "Your college's dynamic placement profile — stats, batch info, contact — shared with a single link.",
+    'outbound',
+  ],
+  [
+    'fi fi-rr-inbox-in',
+    'Inbound Request Link',
+    'Employers submit structured drive requests through your link — you review, accept, or propose changes in one click.',
+    'inbound',
+  ],
+  [
+    'fi fi-rr-rocket',
+    'Campus Drive Link',
+    'Full drive automation — student registration, round management, shortlists, and offer letters from one link.',
+    'campus',
+  ],
+  [
+    'fi fi-rr-wifi',
+    'Network Feed',
+    'Live updates from across the TPO Bridge employer network — new job postings, drive announcements, and more.',
+    'feed',
+  ],
+  [
+    'fi fi-rr-chart-pie-alt',
+    'Owners Dashboard',
+    'Real-time placement visibility for college management — live stats, batch outcomes, and employer reports.',
+    'dashboard',
+  ],
+  [
+    'fi fi-rr-folder',
+    'NAAC-Ready Reports',
+    'Auto-generated placement data formatted for NAAC, NBA, and NIRF accreditation submissions.',
+    'dashboard',
+  ],
+  [
+    'fi fi-rr-paper-plane',
+    'Employer Outreach Link',
+    'Share one link with any TPO — your company profile, open roles, and drive request attached automatically.',
+    'employers',
+  ],
+  [
+    'fi fi-rr-building',
+    'Free Company Profile',
+    'Create your employer profile once — TPOs across India can discover your company and proactively reach out.',
+    'employers',
+  ],
+  [
+    'fi fi-rr-clipboard-list',
+    'Unlimited Job Postings',
+    'Post as many job openings as you need to the full TPO Bridge college network — zero per-post charges.',
+    'employers',
+  ],
+  [
+    'fi fi-rr-calendar',
+    'Drive Scheduling',
+    'Schedule campus drives across multiple colleges simultaneously with automated notifications to students.',
+    'campus',
+  ],
+  [
+    'fi fi-rr-chart-pie-alt',
+    'Recruitment Analytics',
+    'Real-time data on applications, shortlist ratios, and offer acceptance rates across all your active drives.',
+    'dashboard',
+  ],
+  [
+    'fi fi-rr-bolt',
+    'Verified TPO Directory',
+    'Browse and connect with verified Training & Placement Officers from colleges across India.',
+    'employers',
+  ],
+] as const
+export const institutions = [
+  [
+    'fi fi-rr-settings',
+    'Engineering & Tech',
+    'B.Tech, M.Tech, MCA',
+    'inst-engineering',
+  ],
+  ['fi fi-rr-briefcase', 'MBA & Management', 'MBA, PGDM, BBA', 'inst-mba'],
+  [
+    'fi fi-rr-laptop',
+    'Polytechnic & Diploma',
+    'Diploma, ITI',
+    'inst-polytechnic',
+  ],
+  [
+    'fi fi-rr-palette',
+    'Arts, Science & Commerce',
+    'BA, B.Sc, B.Com',
+    'inst-arts-science',
+  ],
+  ['fi fi-rr-book', 'Law Colleges', 'LLB, LLM', 'inst-law'],
+  ['fi fi-rr-flask', 'Pharmacy', 'B.Pharm, M.Pharm', 'inst-pharmacy'],
+  ['fi fi-rr-hospital', 'Nursing', 'B.Sc Nursing, GNM', 'inst-nursing'],
+  [
+    'fi fi-rr-plus',
+    'All Institutions',
+    'Every college type welcome',
+    'institutions',
+  ],
+] as const

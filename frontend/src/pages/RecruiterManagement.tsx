@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { ApiError, requestJson } from '../api/client'
-import HRSidebar from './HRSidebar'
 import './RecruiterManagement.css'
 
 type Recruiter = {
@@ -318,11 +317,6 @@ function RecruiterManagement() {
 
   return (
     <div className="recruiter-page">
-      <HRSidebar
-        activePage="recruiters"
-        className="recruiter-sidebar"
-      />
-
       <main className="recruiter-main">
         <header className="recruiter-header">
           <div>

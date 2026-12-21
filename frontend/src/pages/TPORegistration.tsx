@@ -108,9 +108,9 @@ function TPORegistration() {
     <div className="min-h-screen bg-slate-100 flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-xl bg-white rounded-2xl shadow-xl p-8">
 
-        <h1 className="text-2xl font-bold text-slate-800">
+        <h2 className="text-2xl font-bold text-slate-800">
           TPO Registration
-        </h1>
+        </h2>
 
         <p className="text-slate-500 mt-2">
           Step {step} of 2 — {step === 1 ? 'Account Information' : 'College Information'}

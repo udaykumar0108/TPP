@@ -1,4 +1,6 @@
 from fastapi import FastAPI
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.endpoints.admin import router as admin_router
@@ -6,7 +8,10 @@ from app.api.v1.endpoints.auth import router as auth_v1_router
 from app.api.v1.endpoints.college import router as college_options_router
 from app.routers.college_profile import router as college_profile_router
 from app.routers.connections_management import router as connections_router
+from app.routers.contact import router as contact_router
 from app.routers.dashboard import router as dashboard_router
+import routes as learning
+from app.routers import providers
 from app.routers.jobs import router as jobs_router
 
 from app.routers.company import router as company_router
@@ -37,25 +42,52 @@ app = FastAPI(
     title="TPP Backend API",
     description="Training and Placement Platform Backend",
     version="1.0.0",
-    docs_url="/docs",
+    docs_url=None,
     redoc_url="/redoc",
 )
+
+@app.get("/docs", include_in_schema=False)
+async def swagger_docs():
+    # Keep the original lowercase authentication bookmark working after restarts.
+    page = get_swagger_ui_html(openapi_url=app.openapi_url, title=f"{app.title} - Swagger UI")
+    bookmark = """<script>
+    if (location.hash === '#/authentication/login_api_auth_login_post') {
+        location.replace('#/Authentication/login_api_auth_login_post');
+    }
+    </script>"""
+    return HTMLResponse(page.body.decode().replace("<body>", "<body>" + bookmark, 1))
+
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "http://127.0.0.1:5180",
+        "http://127.0.0.1:5182",
     ],
+    expose_headers=["X-Total-Count", "X-Page", "X-Page-Size", "Content-Disposition"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 app.include_router(connections_router)
+app.include_router(contact_router)
 app.include_router(organizations_router)
 app.include_router(dashboard_router)
 app.include_router(jobs_router)
+for router in (
+    learning.academic_project_router,
+    learning.training_router,
+    learning.training_enrollment_router,
+    learning.training_certificate_router,
+    learning.mentor_router,
+    learning.overseas_router,
+):
+    app.include_router(router)
+app.include_router(providers.router)
+app.include_router(providers.admin_router)
 
 app.include_router(company_router)
 app.include_router(auth_router, prefix="/api")

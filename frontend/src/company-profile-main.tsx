@@ -1,3 +1,4 @@
+import { StandaloneWorkspace } from './components/layouts/StandaloneWorkspace'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -8,7 +9,9 @@ import './index.css'
 if (guardPageForRole('HR')) {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <CompanyProfile />
+      <StandaloneWorkspace role="HR">
+        <CompanyProfile />
+      </StandaloneWorkspace>
     </StrictMode>,
   )
 }

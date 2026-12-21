@@ -5,9 +5,9 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
+from app.core.security import decode_access_token
 from app.database import get_db
-from app.models import Role, User
+from app.models import Role, User, UserRole
 
 
 bearer = HTTPBearer(auto_error=False)
@@ -25,21 +25,17 @@ def get_current_user(
     if credentials is None:
         raise unauthorized
     try:
-        payload = jwt.decode(
-            credentials.credentials,
-            get_settings().jwt_secret_key,
-            algorithms=[get_settings().jwt_algorithm],
-        )
+        payload = decode_access_token(credentials.credentials)
         user_id = int(payload["sub"])
     except (jwt.PyJWTError, KeyError, TypeError, ValueError):
         raise unauthorized from None
     user = db.get(User, user_id)
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or payload.get("token_version", 0) != user.token_version:
         raise unauthorized
     return user
 
 
-def require_roles(*roles: Role):
+def require_roles(*roles: Role | UserRole):
     def dependency(user: Annotated[User, Depends(get_current_user)]) -> User:
         if user.role not in {role.value for role in roles}:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")

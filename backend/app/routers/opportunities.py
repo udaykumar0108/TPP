@@ -6,6 +6,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.exc import IntegrityError
 
+from app.models.provider import ProviderOpportunity
 from app.auth import get_current_user, require_roles
 from app.database import get_db
 from app.models import Notification, Opportunity, OpportunityType, Participation, ParticipationStatus, Role, User
@@ -107,6 +108,8 @@ def publish_opportunity(
         raise HTTPException(status_code=403, detail="Provider approval is required to publish opportunities")
     if opportunity.is_published:
         return opportunity
+    if db.get(ProviderOpportunity, opportunity.id):
+        raise HTTPException(409, "Use the provider dashboard to publish this listing")
     opportunity.is_published = True
     notify_students(
         db,

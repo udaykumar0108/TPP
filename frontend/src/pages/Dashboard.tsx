@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import Activity from './DashboardActivity'
 import { apiFetch } from '../services/api'
 
 type DashboardStats = {
@@ -13,7 +14,6 @@ type DashboardStats = {
 }
 type Job = { id: number; title: string; company_name: string | null; location: string | null; application_deadline: string }
 type DashboardCard = { title: string; value: number; icon: string; detail: string; tone: string }
-type DashboardAction = { title: string; detail: string; icon: string; to: string }
 
 function Dashboard() {
   const { user } = useAuth()
@@ -44,16 +44,6 @@ function Dashboard() {
       setLoading(false)
     }
   }
-
-  const firstName = user?.fullName?.trim().split(/\s+/)[0] || 'there'
-  const description = role === 'TPO'
-    ? 'Keep your college community, opportunities, and placement activity moving forward.'
-    : role === 'Student'
-      ? 'Discover opportunities that match your profile and keep track of your progress.'
-      : 'Manage global opportunities and follow candidate progress from one place.'
-  const primaryAction = role === 'Student'
-    ? { label: 'Explore opportunities', to: '/student/jobs', icon: '↗' }
-    : { label: 'Manage opportunities', to: '/careers', icon: '↗' }
 
   useEffect(() => {
     let active = true
@@ -93,44 +83,9 @@ function Dashboard() {
       ]
     : []
 
-  const actions: DashboardAction[] = role === 'Student'
-    ? [
-      { title: 'Browse jobs', detail: 'Find roles that fit your profile', icon: '💼', to: '/student/jobs' },
-      { title: 'College events', detail: 'See upcoming workshops and events', icon: '📅', to: '/student/events' },
-      { title: 'Update profile', detail: 'Keep your academic details current', icon: '👤', to: '/student/profile' },
-    ]
-    : role === 'TPO'
-      ? [
-        { title: 'Manage students', detail: 'Review your college roster', icon: '🎓', to: '/tpo/students' },
-        { title: 'College placements', detail: 'Monitor applications and outcomes', icon: '📊', to: '/tpo/college-jobs' },
-        { title: 'Manage events', detail: 'Create college activities', icon: '📅', to: '/events' },
-      ]
-      : [
-        { title: 'Manage opportunities', detail: 'Create and review global jobs', icon: '💼', to: '/careers' },
-      ]
-
   return (
     <div className="space-y-7">
-      <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-800 p-6 text-white shadow-lg shadow-blue-950/10 sm:p-8">
-        <div aria-hidden="true" className="absolute -right-12 -top-24 -z-10 h-64 w-64 rounded-full bg-blue-400/20 blur-3xl" />
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl">
-            <p className="mb-3 inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-blue-100">
-              {role === 'TPO' ? 'College workspace' : role === 'HR' ? 'Company workspace' : 'Student workspace'}
-            </p>
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Welcome back, {firstName}</h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100 sm:text-base">{description}</p>
-          </div>
-          <Link
-            to={primaryAction.to}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-blue-950 shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-blue-900"
-          >
-            {primaryAction.label}
-            <span aria-hidden="true">{primaryAction.icon}</span>
-          </Link>
-        </div>
-      </section>
-
+      <h2 className="desk-heading">{role==='Student'?'My activity':'Placement overview'}</h2>
       {error && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
           <p>{error}</p>
@@ -157,7 +112,7 @@ function Dashboard() {
       )}
 
       {stats && (
-        <section aria-label="Dashboard statistics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <section aria-label="Dashboard statistics" className="desk-metrics grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {cards.map((stat) => (
             <article key={stat.title} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md sm:p-6">
               <div className="flex items-start justify-between gap-3">
@@ -172,35 +127,6 @@ function Dashboard() {
               <p className="mt-4 text-xs text-slate-500">{stat.detail}</p>
             </article>
           ))}
-        </section>
-      )}
-
-      {stats && (
-        <section aria-labelledby="quick-actions-heading">
-          <div className="mb-3 flex items-end justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-blue-700">Get things done</p>
-              <h3 id="quick-actions-heading" className="mt-1 text-lg font-bold text-slate-900">Quick actions</h3>
-            </div>
-          </div>
-          <div className={`grid gap-3 ${actions.length > 1 ? 'sm:grid-cols-2 xl:grid-cols-3' : 'max-w-xl'}`}>
-            {actions.map((action) => (
-              <Link
-                key={action.to}
-                to={action.to}
-                className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-              >
-                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-lg text-blue-800 transition group-hover:bg-blue-100">
-                  {action.icon}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-slate-900">{action.title}</span>
-                  <span className="mt-1 block text-sm text-slate-500">{action.detail}</span>
-                </span>
-                <span aria-hidden="true" className="text-lg text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-700">→</span>
-              </Link>
-            ))}
-          </div>
         </section>
       )}
 
@@ -244,11 +170,7 @@ function Dashboard() {
         </section>
       )}
 
-      {!loading && role === 'TPO' && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
-          A recent activity feed is not available in the backend yet. Application and accepted-placement statistics above are live database counts.
-        </p>
-      )}
+      {!loading && stats && <Activity student={role === 'Student'} />}
     </div>
   )
 }

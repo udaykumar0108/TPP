@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError, requestJson } from '../api/client'
-import HRSidebar from './HRSidebar'
 import './RecruitmentActivity.css'
 
 type InterviewStatus = 'SCHEDULED' | 'RESCHEDULED' | 'COMPLETED' | 'CANCELLED'
@@ -184,7 +183,6 @@ function RecruitmentActivity() {
 
   return (
     <div className="recruitment-activity-page">
-      <HRSidebar activePage="activity" className="recruitment-activity-sidebar" />
       <main className="recruitment-activity-main">
         <header className="recruitment-activity-header">
           <div>

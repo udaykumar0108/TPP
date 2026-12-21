@@ -71,7 +71,7 @@ def my_participations(
     return {"items": items, "page": page, "page_size": page_size, "total": total}
 
 
-@router.get("/api/providers/me/participants", response_model=dict)
+@router.get("/api/participations/managed", response_model=dict)
 def provider_participants(
     db: Db,
     user: Annotated[User, Depends(require_roles(Role.PROVIDER, Role.ADMIN))],

@@ -1,11 +1,11 @@
+import { readSession } from '../auth/session'
+import { learningFetch } from '../services/learningApi'
 
 
 import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config/apiBase'
 
 const API_BASE = `${API_BASE_URL}/api/overseas-education`
-const STUDENT_ID = 102
-const PROVIDER_ID = 1
 
 type Opportunity = {
   id: number
@@ -74,7 +74,11 @@ function getErrorMessage(data: any, fallback: string): string {
 }
 
 function OverseasEducation() {
-  const [activeView, setActiveView] = useState('student')
+  const account = readSession()!
+  const STUDENT_ID = account.id
+  const PROVIDER_ID = account.id
+
+  const activeView = account.role === 'Student' ? 'student' : 'provider'
 
   const [selectedOpportunity, setSelectedOpportunity] =
     useState<Opportunity | null>(null)
@@ -174,8 +178,8 @@ function OverseasEducation() {
     setOpportunityError('')
 
     try {
-      const response = await fetch(
-        `${API_BASE}/opportunities?include_unpublished=false`
+      const response = await learningFetch(
+        `${API_BASE}/opportunities?include_unpublished=${activeView === 'provider'}`
       )
 
       const data = await response.json().catch(() => ({}))
@@ -239,7 +243,7 @@ function OverseasEducation() {
     setEnquiryError('')
 
     try {
-      const response = await fetch(
+      const response = await learningFetch(
         `${API_BASE}/enquiries?student_id=${STUDENT_ID}`
       )
 
@@ -266,7 +270,7 @@ function OverseasEducation() {
   // Load provider enquiries.
   async function loadProviderEnquiries() {
     try {
-      const response = await fetch(
+      const response = await learningFetch(
         `${API_BASE}/enquiries?provider_id=${PROVIDER_ID}`
       )
 
@@ -320,7 +324,7 @@ function OverseasEducation() {
   // Load counselling requests.
   async function loadCounsellingRequests() {
     try {
-      const response = await fetch(`${API_BASE}/counselling-requests`)
+      const response = await learningFetch(`${API_BASE}/counselling-requests`)
       const data = await response.json().catch(() => ({}))
 
       if (!response.ok) {
@@ -398,7 +402,7 @@ function OverseasEducation() {
     setSavingEnquiryId(enquiryId)
 
     try {
-      const response = await fetch(
+      const response = await learningFetch(
         `${API_BASE}/enquiries/${enquiryId}/reply?provider_id=${PROVIDER_ID}`,
         {
           method: 'PATCH',
@@ -443,7 +447,7 @@ function OverseasEducation() {
     setSavingCounsellingId(requestId)
 
     try {
-      const response = await fetch(
+      const response = await learningFetch(
         `${API_BASE}/counselling-requests/${requestId}`,
         {
           method: 'PATCH',
@@ -499,7 +503,7 @@ function OverseasEducation() {
     setEnquirySubmitting(true)
 
     try {
-      const response = await fetch(`${API_BASE}/enquiries`, {
+      const response = await learningFetch(`${API_BASE}/enquiries`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -565,7 +569,7 @@ function OverseasEducation() {
     setCounsellingSubmitting(true)
 
     try {
-      const response = await fetch(`${API_BASE}/counselling-requests`, {
+      const response = await learningFetch(`${API_BASE}/counselling-requests`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -629,7 +633,7 @@ function OverseasEducation() {
     setOpportunitySubmitting(true)
 
     try {
-      const response = await fetch(`${API_BASE}/opportunities`, {
+      const response = await learningFetch(`${API_BASE}/opportunities`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -698,7 +702,7 @@ function OverseasEducation() {
     if (!confirmed) return
 
     try {
-      const response = await fetch(
+      const response = await learningFetch(
         `${API_BASE}/opportunities/${id}?provider_id=${PROVIDER_ID}`,
         {
           method: 'DELETE',
@@ -755,36 +759,6 @@ function OverseasEducation() {
         </div>
       </div>
 
-      {/* View Buttons */}
-      <div className="mb-7 flex flex-wrap gap-3">
-        <button
-          onClick={() => {
-            setActiveView('student')
-            setSelectedOpportunity(null)
-          }}
-          className={`rounded-xl px-6 py-3 text-sm font-semibold transition ${
-            activeView === 'student'
-              ? 'bg-blue-700 text-white shadow-md'
-              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          🎓 Student View
-        </button>
-
-        <button
-          onClick={() => {
-            setActiveView('provider')
-            setSelectedOpportunity(null)
-          }}
-          className={`rounded-xl px-6 py-3 text-sm font-semibold transition ${
-            activeView === 'provider'
-              ? 'bg-blue-700 text-white shadow-md'
-              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          🛠️ Provider View
-        </button>
-      </div>
 
       {activeView === 'student' ? (
         <div className="space-y-7">

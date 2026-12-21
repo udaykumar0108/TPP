@@ -114,9 +114,9 @@ export default function ProviderRegistration() {
               <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
                 Training Partner &amp; Opportunity Provider Onboarding
               </p>
-              <h1 className="mt-1 text-2xl font-bold text-slate-900">
+              <h2 className="mt-1 text-2xl font-bold text-slate-900">
                 Provider Organization Registration
-              </h1>
+              </h2>
             </div>
             <Link
               to="/register"

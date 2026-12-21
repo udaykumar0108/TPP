@@ -96,8 +96,21 @@ def test_student_registration_is_scoped_and_provider_ownership_is_enforced(api_c
     )
     assert duplicate.status_code == 409
 
-    forbidden_list = client.get(
+    # The organization endpoint requires a linked Provider profile.
+    missing_profile = client.get(
         "/api/providers/me/participants",
+        headers=bearer(ids["other_provider"]),
+    )
+    assert missing_profile.status_code == 403
+
+    # These opportunities are owned by user ID, as in the workspace client.
+    owner_list = client.get(
+        "/api/participations/managed", headers=bearer(ids["provider"])
+    )
+    assert owner_list.status_code == 200
+    assert owner_list.json()["total"] == 1
+    forbidden_list = client.get(
+        "/api/participations/managed",
         headers=bearer(ids["other_provider"]),
     )
     assert forbidden_list.status_code == 200

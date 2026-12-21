@@ -1,12 +1,11 @@
+import { readSession } from '../auth/session'
+import { learningFetch } from '../services/learningApi'
 
 
 import { useCallback, useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config/apiBase'
 
 const API_URL = `${API_BASE_URL}/api/academic-projects`
-const STUDENT_ID = 102
-const STUDENT_EMAIL = 'test.student@example.com'
-const OWNER_ID = 1
 
 type Project = {
   id: number
@@ -94,7 +93,7 @@ const emptyProjectForm: ProjectForm = {
 }
 
 async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await learningFetch(`${API_URL}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -113,12 +112,17 @@ async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T
 }
 
 function AcademicProjects() {
-  const [activeTab, setActiveTab] = useState('Student')
+  const account = readSession()!
+  const STUDENT_ID = account.id
+  const STUDENT_EMAIL = account.email
+  const OWNER_ID = account.id
+
+  const activeTab = account.role
   const [projects, setProjects] = useState<Project[]>([])
   const [applications, setApplications] = useState<Application[]>([])
   const [submissions, setSubmissions] = useState<Submission[]>([])
   const [search, setSearch] = useState('')
-  const [studentName, setStudentName] = useState('Test Student')
+  const studentName = account.fullName
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
   const [submissionProject, setSubmissionProject] = useState('')
   const [submissionDescription, setSubmissionDescription] = useState('')
@@ -139,7 +143,7 @@ function AcademicProjects() {
 
     try {
       const apiProjects = await apiRequest<ApiProject[]>(
-        `/?include_unpublished=true&owner_id=${OWNER_ID}`
+        activeTab === 'Student' ? '/' : `/?include_unpublished=true&owner_id=${OWNER_ID}`
       )
 
       const participantResults = await Promise.all(
@@ -514,32 +518,6 @@ function AcademicProjects() {
 
       <div className="mb-7 flex flex-wrap gap-3">
         <button
-          onClick={() => {
-            setActiveTab('Student')
-            setSelectedProject(null)
-          }}
-          className={`rounded-xl px-6 py-3 text-sm font-semibold ${
-            activeTab === 'Student'
-              ? 'bg-blue-700 text-white shadow-md'
-              : 'border border-slate-200 bg-white text-slate-600'
-          }`}
-        >
-          🎓 Student View
-        </button>
-        <button
-          onClick={() => {
-            setActiveTab('TPO')
-            setSelectedProject(null)
-          }}
-          className={`rounded-xl px-6 py-3 text-sm font-semibold ${
-            activeTab === 'TPO'
-              ? 'bg-blue-700 text-white shadow-md'
-              : 'border border-slate-200 bg-white text-slate-600'
-          }`}
-        >
-          🛠️ TPO View
-        </button>
-        <button
           onClick={() => setRefreshKey((value) => value + 1)}
           className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-600"
         >
@@ -558,12 +536,12 @@ function AcademicProjects() {
             </label>
             <input
               value={studentName}
-              onChange={(event) => setStudentName(event.target.value)}
+              readOnly
               className={`${inputClass} max-w-xl`}
               placeholder="Enter your full name"
             />
             <p className="mt-2 text-xs text-slate-500">
-              Temporary integration account: student ID {STUDENT_ID}
+              {account.email}
             </p>
           </div>
 

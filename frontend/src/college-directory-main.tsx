@@ -1,3 +1,4 @@
+import { StandaloneWorkspace } from './components/layouts/StandaloneWorkspace'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { guardPageForRole } from './auth/pageGuard'
@@ -7,7 +8,9 @@ import './index.css'
 if (guardPageForRole('HR')) {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
-      <CollegeDirectory />
+      <StandaloneWorkspace role="HR">
+        <CollegeDirectory />
+      </StandaloneWorkspace>
     </React.StrictMode>,
   )
 }

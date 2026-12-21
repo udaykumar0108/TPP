@@ -1,3 +1,4 @@
+import { StandaloneWorkspace } from './components/layouts/StandaloneWorkspace'
 
 import React from 'react'
 import ReactDOM from 'react-dom/client'
@@ -7,7 +8,9 @@ import TPOInterviewList from './pages/TPOInterviewList'
 if (guardPageForRole('TPO')) {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
-      <TPOInterviewList />
+      <StandaloneWorkspace role="TPO">
+        <TPOInterviewList />
+      </StandaloneWorkspace>
     </React.StrictMode>,
   )
 }

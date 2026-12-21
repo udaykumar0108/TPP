@@ -122,3 +122,17 @@ class User(Base):
     @property
     def company_id(self) -> int | None:
         return self.hr_profile.company_id if self.hr_profile else None
+
+    provider = relationship("Provider", uselist=False)
+
+    @property
+    def provider_id(self) -> int | None:
+        return self.provider.id if self.provider else None
+
+    tpo_profile = relationship("TPOProfile", uselist=False)
+    student_profile = relationship("StudentProfile", uselist=False)
+
+    @property
+    def college_id(self) -> int | None:
+        profile = self.tpo_profile if self.role == UserRole.TPO else self.student_profile
+        return profile.college_id if profile else None

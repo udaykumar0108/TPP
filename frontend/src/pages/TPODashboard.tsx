@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ApiError, getAuthSession, requestJson } from '../api/client'
-import LogoutButton from '../components/LogoutButton'
+import { ApiError, requestJson } from '../api/client'
 import './TPODashboard.css'
 
 type Job = {
@@ -48,7 +47,9 @@ type TPODashboardResponse = {
   total_applications: number
   shortlisted_applications: number
   placements: number
-  connected_companies: number | null
+  connected_companies: number
+  pending_connections: number
+  student_profiles: number
   recent_jobs: {
     id: number
     job_title: string
@@ -96,7 +97,9 @@ type DashboardData = {
   totalApplications: number
   shortlistedApplications: number
   placements: number
-  connectedCompanies: number | null
+  connectedCompanies: number
+  pendingConnections: number
+  studentProfiles: number
   recentJobs: Job[]
   recentApplications: Application[]
   upcomingInterviews: Interview[]
@@ -112,6 +115,8 @@ function mapDashboard(data: TPODashboardResponse): DashboardData {
     shortlistedApplications: data.shortlisted_applications,
     placements: data.placements,
     connectedCompanies: data.connected_companies,
+    pendingConnections: data.pending_connections,
+    studentProfiles: data.student_profiles,
     recentJobs: data.recent_jobs.map((job) => ({
       id: job.id,
       title: job.job_title,
@@ -176,7 +181,6 @@ function formatDateTime(value: string): string {
 }
 
 function TPODashboard() {
-  const session = getAuthSession()
   const [dashboard, setDashboard] = useState<DashboardData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
@@ -218,14 +222,10 @@ function TPODashboard() {
     <div className="tpo-dashboard">
       <header className="tpo-dashboard-header">
         <div>
-          <h1>TPO Dashboard</h1>
+          <h2 className="desk-heading">Placement overview</h2>
           <p>{dashboard?.collegeName || 'Training and Placement overview'}</p>
         </div>
-        <div className="tpo-dashboard-user-actions">
-          <span className="tpo-dashboard-role">{session?.full_name || 'TPO Panel'}</span>
-          <a className="tpo-dashboard-interviews-link" href="/tpo-interview-list.html">Interviews</a>
-          <LogoutButton className="tpo-dashboard-logout" />
-        </div>
+
       </header>
 
       {isLoading && <p className="tpo-dashboard-section" role="status">Loading college dashboard...</p>}
@@ -300,9 +300,12 @@ function TPODashboard() {
             </div>
           </section>
 
-          <section className="tpo-dashboard-section tpo-dashboard-unavailable" role="status">
-            <h2>Other metrics unavailable</h2>
-            <p>Student profile completion and pending company-connection data are not included in the available backend contract.</p>
+          <section className="tpo-dashboard-section">
+            <div className="tpo-dashboard-section-header">
+              <h2>College network</h2>
+              <a href="/tpo/hr-connections">{dashboard.pendingConnections} pending connection requests</a>
+            </div>
+            <a href="/tpo/students">{dashboard.studentProfiles} student profiles</a>
           </section>
         </>
       )}

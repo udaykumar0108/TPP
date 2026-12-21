@@ -94,7 +94,7 @@ export default function CompanyVerification() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
       <section className="w-full max-w-2xl rounded-2xl bg-white p-8 shadow-xl">
-        <h1 className="text-2xl font-bold text-slate-800">Company verification</h1>
+        <h2 className="text-2xl font-bold text-slate-800">Verification details</h2>
         <p className="mt-2 text-sm text-slate-600">
           Your HR account can only upload a private PDF for its associated company while verification is pending.
         </p>

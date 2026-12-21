@@ -9,6 +9,7 @@ from app.database import get_db
 from app.models import (
     Application,
     College,
+    Connection, ConnectionStatus, StudentProfile,
     Interview,
     Job,
     Placement,
@@ -127,7 +128,13 @@ def get_tpo_dashboard(
         "total_applications": total_applications,
         "shortlisted_applications": shortlisted_applications,
         "placements": placements.count(),
-        "connected_companies": None,
+        "connected_companies": db.query(Connection.company_id).filter_by(
+            college_id=college_id, status=ConnectionStatus.ACCEPTED
+        ).distinct().count(),
+        "pending_connections": db.query(Connection).filter_by(
+            college_id=college_id, status=ConnectionStatus.PENDING
+        ).count(),
+        "student_profiles": db.query(StudentProfile).filter_by(college_id=college_id).count(),
         "recent_jobs": [
             {
                 "id": job.id,

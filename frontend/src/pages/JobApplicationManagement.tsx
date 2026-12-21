@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { ApiError, requestJson } from '../api/client'
-import HRSidebar from './HRSidebar'
 import './JobApplicationManagement.css'
 
 type ApplicationStatus =
@@ -414,11 +413,6 @@ function JobApplicationManagement() {
 
   return (
     <div className="application-page">
-      <HRSidebar
-        activePage="applications"
-        className="application-sidebar"
-      />
-
       <main className="application-main">
         <header className="application-header">
           <div>

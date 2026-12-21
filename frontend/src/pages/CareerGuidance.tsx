@@ -1,3 +1,5 @@
+import { readSession } from '../auth/session'
+import { learningFetch } from '../services/learningApi'
 
 
 import { useEffect, useState } from 'react'
@@ -61,7 +63,7 @@ type ApiFeedback = {
 }
 
 async function api<T = any>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await learningFetch(`${API_URL}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -86,14 +88,16 @@ async function api<T = any>(path: string, options: RequestInit = {}): Promise<T>
 }
 
 function CareerGuidance() {
-  const [activeTab, setActiveTab] = useState('Student')
+  const account = readSession()!
+
+  const activeTab = account.role
   const [mentors, setMentors] = useState<Mentor[]>([])
   const [sessions, setSessions] = useState<Session[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   const [search, setSearch] = useState('')
-  const [studentName, setStudentName] = useState('')
+  const studentName = account.fullName
   const [selectedMentor, setSelectedMentor] = useState('')
   const [sessionDate, setSessionDate] = useState('')
   const [sessionTime, setSessionTime] = useState('')
@@ -495,6 +499,22 @@ function CareerGuidance() {
     }
   }
 
+  async function addSlot(id: number, form: HTMLFormElement) {
+    const slot = new FormData(form).get('slot')
+    try {
+      const saved = await api<{ slot_time: string }>('/mentors/' + id + '/availability', {
+        method: 'POST',
+        body: JSON.stringify({ slot_time: slot }),
+      })
+      setMentors(current => current.map(mentor => mentor.id === id
+        ? { ...mentor, availability: [...mentor.availability, saved.slot_time].sort() }
+        : mentor))
+      form.reset()
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Unable to add availability.')
+    }
+  }
+
   async function deleteMentor(id: number) {
     if (!window.confirm('Are you sure you want to delete this mentor?')) return
 
@@ -708,35 +728,13 @@ function CareerGuidance() {
         </p>
       </header>
 
-      <nav className="bg-white px-6 py-4 flex flex-wrap gap-3 border-b border-slate-200">
-        <button
-          onClick={() => setActiveTab('Student')}
-          className={`px-6 py-3 rounded-lg font-semibold ${
-            activeTab === 'Student'
-              ? 'bg-blue-950 text-white'
-              : 'bg-slate-100 text-slate-700'
-          }`}
-        >
-          🎓 Student View
-        </button>
-        <button
-          onClick={() => setActiveTab('TPO')}
-          className={`px-6 py-3 rounded-lg font-semibold ${
-            activeTab === 'TPO'
-              ? 'bg-blue-950 text-white'
-              : 'bg-slate-100 text-slate-700'
-          }`}
-        >
-          🏢 TPO View
-        </button>
-      </nav>
 
       <main className="max-w-7xl mx-auto p-5 md:p-8">
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 mb-6">
             <strong>Backend connection error:</strong> {error}
             <p className="mt-1 text-sm">
-              Check that the backend is running on port 8000.
+              Please retry in a moment.
             </p>
           </div>
         )}
@@ -868,7 +866,7 @@ function CareerGuidance() {
                   <label className="block text-sm font-semibold mb-2">Your Name</label>
                   <input
                     value={studentName}
-                    onChange={(event) => setStudentName(event.target.value)}
+                    readOnly
                     placeholder="Enter your name"
                     className="w-full border rounded-xl p-3"
                   />
@@ -1293,6 +1291,16 @@ function CareerGuidance() {
                     <p className="text-slate-600 mt-2">{mentor.experience} experience</p>
                     <p className="text-sm text-slate-500 mt-2 break-all">{mentor.email}</p>
                     <p className="text-sm text-slate-600 mt-3">{mentor.services}</p>
+                    <p className="mt-4 text-sm" aria-live="polite">
+                      {mentor.availability.join(', ') || 'No availability yet'}
+                    </p>
+                    <form className="mt-2 flex flex-wrap gap-2" onSubmit={event => {
+                      event.preventDefault()
+                      void addSlot(mentor.id, event.currentTarget)
+                    }}>
+                      <input aria-label={'Available time for ' + mentor.name} type="time" name="slot" required className="rounded-lg border p-2" />
+                      <button className="rounded-lg bg-slate-900 px-3 py-2 text-white hover:bg-slate-700">Add time slot</button>
+                    </form>
                     <button
                       onClick={() => deleteMentor(mentor.id)}
                       className="mt-5 w-full bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 px-4 py-3 rounded-xl font-semibold"

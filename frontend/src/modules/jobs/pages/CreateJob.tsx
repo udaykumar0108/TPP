@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../auth/useAuth'
 import { apiFetch } from '../../../services/api'
-import { createJob, type JobWritePayload } from '../../../services/jobsApi'
+import { createJob, publishJob, type JobWritePayload } from '../../../services/jobsApi'
 import {
   EMPTY_JOB_FORM,
   JobFormEditor,
@@ -40,7 +40,12 @@ export default function CreateJob() {
     try {
       const created = await createJob(payload)
       if (intent === 'Active') {
-        navigate(`/jobs/${created.id}/published`, { state: { job: created } })
+        try {
+          const published = await publishJob(created.id)
+          navigate(`/jobs/${created.id}/published`, { state: { job: published } })
+        } catch (failure) {
+          setError(`Job #${created.id} was saved. Check its status in Job Management before retrying. ${failure instanceof Error ? failure.message : ''}`)
+        }
       } else {
         navigate(`/jobs/${created.id}`)
       }

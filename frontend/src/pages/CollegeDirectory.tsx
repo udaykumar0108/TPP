@@ -22,7 +22,6 @@ import {
   type ConnectionStatus,
   type OrganizationCollege,
 } from '../services/connectionsApi'
-import HRSidebar from './HRSidebar'
 import './CollegeDirectory.css'
 
 type TabKey = 'directory' | 'sent' | 'connected'
@@ -264,8 +263,6 @@ function CollegeDirectory() {
 
   return (
     <div className="college-directory-page">
-      <HRSidebar activePage="colleges" className="college-sidebar" />
-
       <main className="college-main space-y-6">
         <header className="college-header">
           <div>

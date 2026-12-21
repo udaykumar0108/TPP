@@ -1,0 +1,1148 @@
+.desk {
+  --ink: #112b3b;
+  --slate: #294c5e;
+  --line: #d8e3e8;
+  --mist: #eff5f7;
+  --bar: 42px;
+  --rail: 248px;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  grid-template-rows: var(--bar) 1fr;
+  min-height: 100dvh;
+  background: white;
+  color: #11222d;
+  font:
+    400 15px/1.5 LandingGeist,
+    Arial,
+    sans-serif;
+  transition: grid-template-columns 0.25s;
+}
+.desk :is(button, a, input, textarea, select) {
+  font-family: inherit;
+}
+.desk :is(button, a, select):not(:disabled) {
+  cursor: pointer;
+}
+.desk :is(button, a) {
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s,
+    border-color 0.2s;
+}
+.desk :is(button, a, input, textarea, select):focus-visible {
+  outline: 3px solid #5ca5c2;
+  outline-offset: 2px;
+}
+.desk :is(button, select):disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.desk-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #030303;
+  color: white;
+  padding: 0 16px;
+  grid-column: 1/-1;
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  font-size: 13px;
+  font-weight: 600;
+}
+.desk-bar svg {
+  width: 17px;
+  height: 17px;
+}
+.desk-site,
+.desk-tools,
+.desk-popup :is(a, button),
+.desk-nav nav a,
+.desk-brand,
+.desk-logout,
+.desk-footer,
+.desk-shortcuts > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.desk-tools {
+  margin-left: auto;
+  gap: 20px;
+}
+.desk-tools a:hover,
+.desk-site:hover {
+  color: #acdceb;
+}
+.desk-bar .desk-avatar {
+  width: 28px;
+  height: 28px;
+  background: #d6e9ef;
+  color: var(--ink);
+  border-radius: 50%;
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+}
+.desk-search {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(37vw, 420px);
+  color: #294c5e;
+}
+.desk-search input {
+  background: #fafafa;
+  border-radius: 5px;
+  padding: 0 12px 0 34px;
+  width: 100%;
+  font-size: 12px;
+  height: 28px;
+  font-weight: 400;
+}
+.desk-search > svg {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  pointer-events: none;
+}
+.desk-popup {
+  position: absolute;
+  top: calc(100% + 6px);
+  border-radius: 12px;
+  background: white;
+  color: var(--ink);
+  padding: 7px;
+  box-shadow: 0 12px 36px #00172329;
+  border: 1px solid var(--line);
+  animation: desk-in 0.2s both;
+  max-height: 65dvh;
+  overflow-y: auto;
+}
+.desk-tools .desk-popup {
+  right: 12px;
+  min-width: 218px;
+  max-width: 95vw;
+}
+.desk-search .desk-popup {
+  left: 0;
+  right: 0;
+}
+.desk-popup :is(a, button, p) {
+  width: 100%;
+  text-align: left;
+  border-radius: 7px;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+.desk-popup :is(a, button):hover {
+  background: var(--mist);
+}
+.desk-popup svg,
+.desk-nav svg {
+  flex: none;
+}
+.desk-nav {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 13px 14px;
+  overflow-y: auto;
+  height: calc(100dvh - var(--bar));
+  position: sticky;
+  top: var(--bar);
+  background: var(--ink);
+  color: #f5fcff;
+  scrollbar-width: thin;
+  scrollbar-color: #496371 transparent;
+}
+.desk-brand {
+  justify-content: space-between;
+  padding: 0 10px;
+}
+.desk-brand a {
+  font-size: 26px;
+  line-height: 40px;
+  letter-spacing: -0.04em;
+  font-weight: 900;
+  color: white;
+  white-space: nowrap;
+}
+.desk-brand button,
+.desk-toggle {
+  padding: 6px;
+  border-radius: 7px;
+}
+.desk-nav svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.7;
+}
+.desk-role {
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: #bbd2df;
+  padding: 2px 11px 20px;
+}
+.desk-nav nav {
+  display: grid;
+  gap: 4px;
+  padding: 14px 0 22px;
+  border-top: 1px solid #ffffff24;
+}
+.desk-nav nav a,
+.desk-logout {
+  font-weight: 500;
+  line-height: 1.35;
+  font-size: 13px;
+  padding: 11px;
+  border-radius: 10px;
+  min-height: 42px;
+}
+.desk-nav nav a:hover,
+.desk-brand button:hover,
+.desk-logout:hover {
+  background: #274756;
+}
+.desk-nav nav a[aria-current] {
+  background: #d9edf4;
+  color: var(--ink);
+  font-weight: 700;
+}
+.desk-nav nav a:hover svg {
+  transform: translateX(2px);
+}
+.desk-nav svg {
+  transition: transform 0.2s;
+}
+.desk-logout {
+  margin-top: auto;
+  border: 1px solid #446170;
+}
+.desk-mini {
+  --rail: 72px;
+}
+.desk-mini > aside :is(.desk-brand a, .desk-role, span) {
+  display: none;
+}
+.desk-mini > aside :is(.desk-brand, nav a, .desk-logout) {
+  justify-content: center;
+  padding-inline: 0;
+}
+.desk-mini > aside .desk-brand {
+  margin-bottom: 16px;
+}
+.desk > dialog {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(298px, 90vw);
+  max-height: none;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--ink);
+}
+.desk > dialog[open] {
+  animation: desk-drawer 0.24s ease-out;
+}
+.desk > dialog::backdrop {
+  background: #03152099;
+  backdrop-filter: blur(3px);
+}
+.desk > dialog .desk-nav {
+  position: static;
+  height: 100dvh;
+}
+body:has(.desk > dialog[open]) {
+  overflow: hidden;
+}
+.desk-toggle {
+  display: none;
+}
+.desk-page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.desk-view {
+  min-width: 0;
+  flex: 1;
+  animation: desk-in 0.36s ease-out;
+}
+.desk-cover {
+  position: relative;
+  background:
+    linear-gradient(100deg, #041721dc, #05192278),
+    url('/landing/slide2.jpg') center 47% / cover;
+  border-radius: 14px 14px 0 0;
+  margin: 10px;
+  color: white;
+  display: grid;
+  place-items: center;
+  min-height: 114px;
+  padding: 24px;
+  text-align: center;
+}
+.desk-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 16px;
+}
+.desk-caption strong {
+  font-size: 23px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.desk-caption a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.desk-welcome {
+  min-height: clamp(290px, 24vw, 380px);
+  background:
+    linear-gradient(#03111b73, #040f18a3),
+    url('/landing/hub-hero.png') center 45% / cover;
+}
+.desk-welcome .desk-caption {
+  display: block;
+  width: min(100%, 580px);
+  animation: desk-in 0.55s 0.05s backwards;
+}
+.desk-caption h1 {
+  font-size: clamp(30px, 3vw, 45px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.desk-caption p {
+  font-size: clamp(16px, 1.25vw, 19px);
+  max-width: 490px;
+  margin: 12px auto 22px;
+  line-height: 1.42;
+  text-wrap: balance;
+}
+.desk-welcome a {
+  border-radius: 30px;
+  border: 1.5px solid white;
+  display: inline-block;
+  padding: 8px 24px;
+  background: #0001;
+}
+.desk-welcome a:hover {
+  background: white;
+  color: var(--ink);
+  text-decoration: none;
+}
+.desk-inner {
+  width: min(93%, 1440px);
+  margin: 30px auto 48px;
+  min-width: 0;
+}
+.desk-shortcuts {
+  margin-bottom: 32px;
+}
+.desk-shortcuts > div {
+  gap: 9px;
+}
+.desk-shortcuts h2,
+.desk .desk-content .desk-heading {
+  font-size: clamp(22px, 2vw, 30px);
+  color: #0c161d;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+.desk .desk-content .desk-heading {
+  margin-bottom: 17px;
+}
+.desk-shortcuts h2 {
+  margin-right: auto;
+}
+.desk-shortcuts button {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  background: #eff2f4;
+  color: var(--ink);
+}
+.desk-shortcuts button:hover:not(:disabled) {
+  background: #cce0e8;
+}
+.desk-shortcuts button svg {
+  width: 17px;
+}
+.desk-track {
+  margin-top: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  container-type: inline-size;
+}
+.desk-track a {
+  position: relative;
+  flex: 0 0 max(178px, calc((100% - 36px) / 5));
+  min-height: 160px;
+  aspect-ratio: 1.05;
+  scroll-snap-align: start;
+  isolation: isolate;
+  overflow: hidden;
+  background: #183442;
+  border-radius: 13px;
+  color: white;
+}
+.desk-track a:focus-visible {
+  outline-offset: -4px;
+}
+.desk-track a span,
+.desk-track a:after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.desk-track a span {
+  background: url('/landing/hub-cards.png') center/500% auto no-repeat;
+  transition: transform 0.5s ease;
+}
+.desk-track a:after {
+  content: '';
+  background: linear-gradient(transparent 27%, #02091138 49%, #030a0feb);
+}
+.desk-track a:hover span,
+.desk-track a:focus-visible span {
+  transform: scale(1.07);
+}
+.desk-track strong {
+  position: absolute;
+  left: 15px;
+  right: 30px;
+  bottom: 20px;
+  line-height: 1.25;
+  font-size: clamp(14px, 1.15vw, 17px);
+}
+.desk-track a svg {
+  position: absolute;
+  bottom: 12px;
+  right: 10px;
+  border-radius: 50%;
+  background: white;
+  color: var(--ink);
+  padding: 2px;
+  transition: transform 0.25s;
+}
+.desk-track a:hover svg {
+  transform: rotate(90deg);
+}
+.desk-footer {
+  background: #030303;
+  color: white;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 12px;
+  padding: 17px 4%;
+}
+.desk-footer span {
+  margin-right: auto;
+}
+.desk-footer a:hover {
+  text-decoration: underline;
+}
+.desk-content {
+  --color-blue-950: #112b3b;
+  --color-blue-900: #183948;
+  --color-blue-800: #244d61;
+  --color-blue-700: #25586d;
+  --color-blue-600: #306980;
+  --color-blue-500: #387387;
+  --color-blue-400: #74aabe;
+  --color-blue-300: #a5cbd9;
+  --color-blue-200: #c3dde7;
+  --color-blue-100: #dfedf3;
+  --color-blue-50: #eef5f7;
+  --color-indigo-800: #214354;
+  --color-indigo-700: #27596e;
+  --color-indigo-600: #286075;
+  --color-indigo-100: #daeaf1;
+  --color-indigo-50: #eff6f8;
+  --color-purple-700: #143744;
+  --color-purple-800: #2b5264;
+  --color-slate-900: #102532;
+  --color-slate-100: #edf3f6;
+  --color-slate-50: #f6f9fa;
+  --color-slate-200: #dce5e9;
+  --color-slate-500: #536b76;
+  --color-slate-600: #405b68;
+  --color-slate-800: #162e3b;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+}
+.desk-content :is(.min-h-screen, .min-h-dvh) {
+  min-height: 0;
+}
+.desk-content :is(h1, h2, h3) {
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.desk-content h1 {
+  font-size: clamp(23px, 2vw, 30px);
+  font-weight: 700;
+  line-height: 1.24;
+}
+.desk-content :is(.shadow-sm, .shadow-md, .shadow-lg) {
+  box-shadow: none;
+}
+.desk-content .bg-gradient-to-br.text-white {
+  background: var(--ink);
+}
+.desk-content :is(input, textarea, select) {
+  accent-color: #18465a;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+  max-width: 100%;
+}
+.desk-content
+  :is(input, select, textarea):not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='file']
+  ):focus {
+  border-color: #39728a;
+  outline: 0;
+  box-shadow: 0 0 0 3px #2a6c881f;
+}
+.desk-content
+  :is(button, a):is(
+    .bg-blue-950,
+    .bg-blue-700,
+    .bg-blue-600,
+    .bg-indigo-600,
+    .bg-purple-700,
+    .bg-slate-900
+  ) {
+  border-radius: 28px;
+  background-color: var(--ink);
+  color: white;
+}
+.desk-content
+  :is(button, a):is(
+    .bg-blue-950,
+    .bg-blue-700,
+    .bg-blue-600,
+    .bg-indigo-600,
+    .bg-purple-700,
+    .bg-slate-900
+  ):hover {
+  background-color: var(--slate);
+  transform: translateY(-1px);
+}
+.desk-content table {
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.desk-content table thead :is(th, td) {
+  background: #eaf2f5;
+  color: #193746;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+}
+.desk-content tbody tr {
+  transition: background-color 0.2s;
+}
+.desk-content tbody tr:hover {
+  background: #f1f7f9;
+}
+.desk-content .overflow-x-auto {
+  scrollbar-width: thin;
+  scrollbar-color: #8baab8 transparent;
+}
+.desk-content :is(.rounded-2xl, .rounded-xl).border.bg-white {
+  border-color: var(--line);
+}
+.desk-content
+  :is(
+    .desk-metrics,
+    .hr-dashboard-stats,
+    .tpo-dashboard-stats,
+    .tpo-interview-stats,
+    .company-stats,
+    .recruiter-stats,
+    .application-stats,
+    .recruitment-activity-stats
+  ) {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+.desk-content .desk-metrics:has(> :nth-child(6)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.desk-content
+  :is(
+    .desk-metrics,
+    .hr-dashboard-stats,
+    .tpo-dashboard-stats,
+    .tpo-interview-stats,
+    .company-stats,
+    .recruiter-stats,
+    .application-stats,
+    .recruitment-activity-stats
+  )
+  > :is(a, article, div, button) {
+  display: block;
+  background: var(--ink);
+  color: white;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  box-shadow: none;
+  padding: 20px;
+  min-width: 0;
+  animation: desk-in 0.42s backwards;
+  transition:
+    background-color 0.25s,
+    transform 0.25s;
+}
+.desk-content
+  :is(
+    .desk-metrics,
+    .hr-dashboard-stats,
+    .tpo-dashboard-stats,
+    .tpo-interview-stats,
+    .company-stats,
+    .recruiter-stats,
+    .application-stats,
+    .recruitment-activity-stats
+  )
+  > :nth-child(even) {
+  background: var(--slate);
+}
+.desk-content
+  :is(
+    .desk-metrics,
+    .hr-dashboard-stats,
+    .tpo-dashboard-stats,
+    .tpo-interview-stats,
+    .company-stats,
+    .recruiter-stats,
+    .application-stats,
+    .recruitment-activity-stats
+  )
+  > *
+  :is(p, h2, h3, strong, span) {
+  color: white;
+}
+.desk-content
+  :is(
+    .desk-metrics,
+    .hr-dashboard-stats,
+    .tpo-dashboard-stats,
+    .tpo-interview-stats,
+    .company-stats,
+    .recruiter-stats,
+    .application-stats,
+    .recruitment-activity-stats
+  )
+  > *
+  :is(.text-xs, small, h2 + p) {
+  color: #c1dbe5;
+}
+.desk-content .desk-metrics button[aria-pressed='true'] {
+  outline: 3px solid #68aabd;
+  outline-offset: 2px;
+}
+.desk-content .desk-metrics :is(a, button):hover {
+  transform: translateY(-3px);
+  background: #315c71;
+}
+.desk-metrics [aria-hidden='true'] {
+  display: none;
+}
+.desk-content
+  :is(
+    .hr-dashboard-page,
+    .company-page,
+    .recruiter-page,
+    .application-page,
+    .college-directory-page,
+    .recruitment-activity-page,
+    .tpo-dashboard,
+    .tpo-interviews-page
+  ) {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  background: white;
+  max-width: none;
+  width: 100%;
+  color: var(--ink);
+  font-family: inherit;
+}
+.desk-content
+  :is(
+    .hr-dashboard-main,
+    .company-main,
+    .recruiter-main,
+    .application-main,
+    .college-main,
+    .recruitment-activity-main
+  ) {
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+}
+.desk-content
+  :is(
+    .company-header,
+    .recruiter-header,
+    .application-header,
+    .college-header,
+    .recruitment-activity-header,
+    .tpo-interviews-header,
+    .tpo-dashboard-header
+  ) {
+  background: none;
+  border: none;
+  padding: 0 0 18px;
+  box-shadow: none;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.desk-content
+  :is(
+    .company-header,
+    .recruiter-header,
+    .application-header,
+    .college-header,
+    .recruitment-activity-header,
+    .tpo-interviews-header
+  )
+  h1 {
+  color: var(--ink);
+}
+.desk-content
+  :is(
+    .company-button,
+    .recruiter-primary-button,
+    .hr-dashboard-retry,
+    .tpo-dashboard-retry,
+    .tpo-interview-dashboard-link,
+    .tpo-dashboard-interviews-link
+  ) {
+  border-radius: 24px;
+  background: var(--ink);
+  color: white;
+  padding: 10px 19px;
+}
+.desk-content
+  :is(
+    .company-button,
+    .recruiter-primary-button,
+    .hr-dashboard-retry,
+    .tpo-dashboard-retry
+  ):hover {
+  background: var(--slate);
+}
+.desk-content
+  :is(
+    .company-card,
+    .recruiter-card,
+    .hr-dashboard-card,
+    .tpo-dashboard-section,
+    .application-card,
+    .recruitment-activity-panel,
+    .tpo-interviews-card
+  ) {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: white;
+  box-shadow: none;
+}
+.desk-content .hr-dashboard-content {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.desk-modules nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding-bottom: 20px;
+}
+.desk-modules nav button {
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  padding: 9px 16px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.desk-modules nav button[aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
+}
+.desk-modules main {
+  animation: desk-in 0.26s ease-out;
+}
+@keyframes desk-in {
+  from {
+    opacity: 0;
+    translate: 0 9px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes desk-drawer {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@media (max-width: 1120px) {
+  .desk:not(.desk-mini) {
+    --rail: 218px;
+  }
+  .desk-nav nav a {
+    font-size: 12px;
+    gap: 9px;
+  }
+  .desk-inner {
+    width: 95%;
+  }
+  .desk-welcome {
+    min-height: 270px;
+  }
+  .desk-caption p {
+    max-width: 390px;
+  }
+}
+@media (max-width: 900px) {
+  .desk,
+  .desk:not(.desk-mini) {
+    --rail: 0px;
+    display: flex;
+    flex-direction: column;
+  }
+  .desk-bar {
+    height: var(--bar);
+    flex: none;
+    padding: 0 10px;
+    gap: 8px;
+  }
+  .desk-page {
+    flex: 1;
+  }
+  .desk > aside {
+    display: none;
+  }
+  .desk-toggle {
+    display: flex;
+  }
+  .desk-tools {
+    gap: 13px;
+  }
+  .desk-view {
+    width: 100%;
+  }
+  .desk-content .hr-dashboard-content {
+    grid-template-columns: 1fr;
+  }
+  .desk-search {
+    width: 40vw;
+  }
+  .desk-search .desk-popup {
+    min-width: min(330px, 87vw);
+    left: 50%;
+    translate: -50% 0;
+  }
+}
+@media (max-width: 640px) {
+  .desk-site svg,
+  .desk-tools > a[title='Contact support'] {
+    display: none;
+  }
+  .desk-site {
+    font-size: 12px;
+  }
+  .desk-search {
+    left: 55%;
+    width: 40%;
+  }
+  .desk-search input {
+    font-size: 11px;
+    padding-left: 26px;
+    padding-right: 4px;
+  }
+  .desk-search > svg {
+    left: 6px;
+  }
+  .desk-tools {
+    gap: 10px;
+  }
+  .desk-cover {
+    min-height: 96px;
+    margin: 6px;
+    padding: 18px 12px;
+  }
+  .desk-caption {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .desk-caption strong {
+    font-size: 18px;
+  }
+  .desk-welcome {
+    min-height: 310px;
+    background:
+      linear-gradient(#10243022, #10243055 20%, #102430 53%),
+      url('/landing/hub-hero.png') center top/auto 53% no-repeat,
+      #102430;
+    align-items: end;
+  }
+  .desk-caption h1 {
+    font-size: 25px;
+  }
+  .desk-caption p {
+    font-size: 14px;
+    margin: 7px auto 13px;
+    max-width: 340px;
+  }
+  .desk-welcome a {
+    font-size: 14px;
+    padding: 7px 20px;
+  }
+  .desk-inner {
+    width: 91%;
+    margin: 24px auto 36px;
+  }
+  .desk-track a {
+    flex-basis: 46%;
+    min-height: 176px;
+  }
+  .desk-shortcuts {
+    margin-bottom: 24px;
+  }
+  .desk-content .desk-metrics:has(> :nth-child(6)),
+  .desk-content
+    :is(
+      .desk-metrics,
+      .hr-dashboard-stats,
+      .tpo-dashboard-stats,
+      .tpo-interview-stats,
+      .company-stats,
+      .recruiter-stats,
+      .application-stats,
+      .recruitment-activity-stats
+    ) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .desk-content
+    :is(
+      .desk-metrics,
+      .hr-dashboard-stats,
+      .tpo-dashboard-stats,
+      .tpo-interview-stats,
+      .company-stats,
+      .recruiter-stats,
+      .application-stats,
+      .recruitment-activity-stats
+    )
+    > :is(a, article, div, button) {
+    padding: 15px;
+  }
+  .desk-content
+    :is(
+      .desk-metrics,
+      .hr-dashboard-stats,
+      .tpo-dashboard-stats,
+      .tpo-interview-stats,
+      .company-stats,
+      .recruiter-stats,
+      .application-stats,
+      .recruitment-activity-stats
+    )
+    > :last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .desk-footer {
+    justify-content: start;
+    gap: 10px 15px;
+  }
+  .desk-footer span {
+    width: 100%;
+  }
+  .desk-content .grid > * {
+    min-width: 0;
+  }
+  .desk-content :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  .desk-content :is(.table-wrapper, .overflow-x-auto) {
+    max-width: 100%;
+  }
+}
+@media (max-width: 370px) {
+  .desk-site {
+    font-size: 0;
+  }
+  .desk-site svg {
+    display: block;
+  }
+  .desk-search {
+    left: 49%;
+    width: 46%;
+  }
+  .desk-track a {
+    flex-basis: 57%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk *,
+  .desk *::before,
+  .desk *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.desk-content :is(.application-welcome, .college-summary) {
+  background: #eaf3f6;
+  border-radius: 14px;
+  border: 1px solid #d3e3ea;
+  box-shadow: none;
+  color: #16384a;
+}
+.desk-content .application-welcome :is(p, h2, .application-welcome-tag) {
+  color: #16384a;
+}
+.desk-content .application-welcome-tag {
+  background: white;
+}
+.desk-content
+  .application-stats
+  .application-stat-card
+  :is(strong, small, span) {
+  display: block;
+}
+.desk-content
+  :is(
+    .company-card,
+    .recruiter-card,
+    .hr-dashboard-card,
+    .tpo-dashboard-section,
+    .application-card,
+    .recruitment-activity-panel,
+    .tpo-interviews-card
+  )
+  h2 {
+  color: #112b3b;
+}
+.desk-content
+  :is(.hr-dashboard-stats, .desk-metrics, .tpo-dashboard-stats)
+  > *:nth-child(2) {
+  animation-delay: 0.055s;
+}
+.desk-content
+  :is(.hr-dashboard-stats, .desk-metrics, .tpo-dashboard-stats)
+  > *:nth-child(3) {
+  animation-delay: 0.11s;
+}
+.desk-content
+  :is(.hr-dashboard-stats, .desk-metrics, .tpo-dashboard-stats)
+  > *:nth-child(n + 4) {
+  animation-delay: 0.165s;
+}
+.desk-content .desk-table {
+  overflow: auto;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.desk-table td,
+.desk-table th {
+  padding: 14px;
+  text-align: left;
+}
+.desk-table tr + tr {
+  border-top: 1px solid var(--line);
+}
+.desk-content .desk-table button {
+  color: #24546a;
+  font-weight: 600;
+}
+.desk-content .desk-table button:hover {
+  text-decoration: underline;
+}
+@media (min-width: 901px) and (max-width: 1119px) {
+  .desk-content .desk-metrics:has(> :nth-child(6)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.desk-content .desk-metrics button:not([aria-pressed='true']):hover {
+  background: #315669;
+}
+.desk-content .desk-metrics > button :is(span, p) {
+  color: white;
+}
+.desk-content
+  .desk-metrics
+  > div
+  > div
+  > div:is(
+    .bg-blue-50,
+    .bg-purple-50,
+    .bg-indigo-50,
+    .bg-orange-50,
+    .bg-green-50,
+    .bg-emerald-50
+  ) {
+  background: #ffffff19;
+  color: #def4ff;
+}
+
+.desk-content .desk-metrics button[aria-pressed='true'] {
+  background: #28596c;
+}
+.desk-content
+  :is(
+    .desk-metrics,
+    .hr-dashboard-stats,
+    .tpo-dashboard-stats,
+    .company-stats,
+    .recruiter-stats,
+    .application-stats,
+    .recruitment-activity-stats
+  )
+  > * {
+  overflow-wrap: anywhere;
+}
+.desk-content
+  :is(
+    .application-table-wrapper,
+    .company-table-wrapper,
+    .recruiter-table-wrapper,
+    .tpo-dashboard-table-wrapper,
+    .recruitment-activity-table-wrapper
+  ) {
+  overflow-x: auto;
+}
+.desk-content .desk-metrics > button:focus-visible {
+  outline-color: #368ca7;
+}

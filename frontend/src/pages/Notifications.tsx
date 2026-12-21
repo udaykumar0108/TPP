@@ -1,5 +1,37 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { apiFetch } from '../services/api'
+
+const destinations: Record<string, string> = {
+  admin_college: '/admin/colleges',
+  admin_company: '/admin/companies',
+  admin_provider: '/admin/providers',
+  admin_user: '/admin/users',
+  hr_profile: '/company-profile.html',
+  hr_connection: '/college-directory.html',
+  hr_job: '/careers',
+  hr_job_application: '/job-application-management.html',
+  hr_internship: '/internships/hr',
+  hr_internship_application: '/internships/hr',
+  college_profile: '/tpo/college',
+  college_student: '/tpo/students',
+  college_event: '/events',
+  college_placement: '/tpo/college-jobs',
+  college_interview: '/tpo-interview-list.html',
+  tpo_connection: '/tpo/hr-connections',
+  provider_listing: '/provider/opportunities',
+  participation: '/provider/opportunities',
+  verification: '/provider/verification',
+  student_event: '/student/events',
+  training: '/new-modules',
+  job: '/student/jobs',
+  job_application: '/student/jobs',
+  internship: '/student/internships',
+  internship_application: '/student/internships/applications',
+  interview: '/student/interviews',
+  live_project: '/live-projects',
+  project_application: '/live-projects',
+}
 
 type Notification = {
   id: number
@@ -18,12 +50,15 @@ export default function Notifications() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  async function load() {
-    setLoading(true)
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
+  const request = useRef(0)
+  const load = useCallback(async () => {
+    const id = ++request.current
     setError('')
     try {
-      const [records, count] = await Promise.all([
-        apiFetch<{ items: Array<{
+      const count = await apiFetch<{ count: number }>('/api/notifications/sync', { method: 'POST' })
+      const records = await apiFetch<{ total: number; items: Array<{
           id: number
           title: string
           message: string
@@ -32,9 +67,9 @@ export default function Notifications() {
           link_id: number | null
           read_at: string | null
           created_at: string
-        }> }>('/api/notifications'),
-        apiFetch<{ count: number }>('/api/notifications/unread-count'),
-      ])
+        }> }>(`/api/notifications?page=${page}`)
+      if (id !== request.current) return
+      setTotal(records.total)
       setItems(records.items.map((item) => ({
         id: item.id,
         title: item.title,
@@ -46,25 +81,37 @@ export default function Notifications() {
         createdAt: item.created_at,
       })))
       setUnread(count.count)
+      window.dispatchEvent(new CustomEvent('tpp:unread', { detail: count.count }))
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Unable to load notifications')
+      if (id === request.current) setError(caught instanceof Error ? caught.message : 'Unable to load notifications')
     } finally {
-      setLoading(false)
+      if (id === request.current) setLoading(false)
     }
-  }
+  }, [page])
 
   useEffect(() => {
     void load()
-  }, [])
+    const refresh = () => { if (!document.hidden) void load() }
+    const timer = window.setInterval(refresh, 30000)
+    window.addEventListener('focus', refresh)
+    window.addEventListener('tpp:notifications-updated', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      request.current++
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('tpp:notifications-updated', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [load])
 
-  async function markRead(id: number) {
-    await apiFetch(`/api/notifications/${id}/read`, { method: 'PATCH' })
-    await load()
-  }
-
-  async function markAllRead() {
-    await apiFetch('/api/notifications/read-all', { method: 'PATCH' })
-    await load()
+  async function markRead(id?: number) {
+    try {
+      await apiFetch(id ? `/api/notifications/${id}/read` : '/api/notifications/read-all', { method: 'PATCH' })
+      await load()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Unable to update notifications')
+    }
   }
 
   return (
@@ -74,13 +121,13 @@ export default function Notifications() {
           <h1 className="text-2xl font-bold text-slate-900">Notifications</h1>
           <p className="mt-1 text-slate-600">{unread} unread notification{unread === 1 ? '' : 's'}</p>
         </div>
-        <button type="button" disabled={unread === 0} onClick={() => void markAllRead()} className="rounded-lg border border-blue-200 px-4 py-2 font-semibold text-blue-800 disabled:opacity-50">
+        <button type="button" disabled={unread === 0} onClick={() => void markRead()} className="rounded-lg border border-blue-200 px-4 py-2 font-semibold text-blue-800 disabled:opacity-50">
           Mark all read
         </button>
       </header>
       {error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
       {loading && <p>Loading notifications...</p>}
-      {!loading && items.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-5 text-slate-600">You have no notifications.</p>}
+      {!error && !loading && items.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-5 text-slate-600">You have no notifications.</p>}
       <div className="space-y-3">
         {items.map((item) => (
           <article key={item.id} className={`rounded-xl border p-4 ${item.isRead ? 'border-slate-200 bg-white' : 'border-blue-200 bg-blue-50'}`}>
@@ -88,6 +135,9 @@ export default function Notifications() {
               <div>
                 <h2 className="font-semibold text-slate-900">{item.title}</h2>
                 <p className="mt-1 text-sm text-slate-600">{item.message}</p>
+                {item.linkedType && destinations[item.linkedType] && (
+                  <Link className="text-sm font-semibold text-blue-700" reloadDocument={destinations[item.linkedType].endsWith('.html')} to={destinations[item.linkedType]}>View details</Link>
+                )}
               </div>
               {!item.isRead && (
                 <button type="button" onClick={() => void markRead(item.id)} className="text-sm font-semibold text-blue-700">
@@ -99,6 +149,11 @@ export default function Notifications() {
           </article>
         ))}
       </div>
+      {total > 20 && <nav aria-label="Notification pages" className="flex justify-between">
+        <button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+        <span>{page} / {Math.ceil(total / 20)}</span>
+        <button disabled={page * 20 >= total} onClick={() => setPage(page + 1)}>Next</button>
+      </nav>}
     </section>
   )
 }

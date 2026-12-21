@@ -1,5 +1,14 @@
 
-import api from './authService'
+import axios from 'axios'
+import { API_BASE_URL } from '../config/apiBase'
+import { getAccessToken } from '../auth/session'
+
+const api = axios.create({ baseURL: API_BASE_URL + '/api' })
+api.interceptors.request.use((config) => {
+  const token = getAccessToken()
+  if (token) config.headers.Authorization = 'Bearer ' + token
+  return config
+})
 
 // Dashboard statistics
 export const getDashboardStats = async () => {

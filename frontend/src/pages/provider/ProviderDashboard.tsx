@@ -52,9 +52,9 @@ export default function ProviderDashboard() {
       <div className="space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">
+            <h2 className="text-2xl font-bold text-slate-900">
               {provider ? provider.organizationName : 'Provider Dashboard'}
-            </h1>
+            </h2>
             <p className="text-sm text-slate-600">
               Manage your organization profile, verification status, and permitted opportunities.
             </p>
@@ -116,7 +116,7 @@ export default function ProviderDashboard() {
               </div>
             </section>
 
-            <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <section className="desk-metrics grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-xl border border-slate-200 bg-white p-5">
                 <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
                   Provider Type
