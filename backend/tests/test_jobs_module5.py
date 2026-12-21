@@ -5,6 +5,7 @@ import unittest
 from datetime import date, timedelta
 from uuid import uuid4
 
+import pytest
 from fastapi import Response
 from sqlalchemy.orm import sessionmaker
 
@@ -27,6 +28,9 @@ from backend.database import engine
 from backend.models import College, Company, Student, User
 from backend.schemas import JobApplicationCreate, JobCreate
 from backend.security import hash_password
+
+
+pytestmark = pytest.mark.usefixtures("postgres_schema")
 
 
 class JobModule5Tests(unittest.TestCase):

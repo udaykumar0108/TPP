@@ -9,6 +9,7 @@ from uuid import uuid4
 from unittest.mock import patch
 
 import jwt
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
@@ -26,7 +27,7 @@ os.environ.setdefault("TPO_REGISTRATION_KEY", "test-only-registration-key-not-fo
 from backend.api.dependencies import get_db
 from backend.auth_services import clear_rate_limits_for_tests
 from backend.database import engine
-from backend.main import app
+from backend.api.application import app
 from backend.models import (
     College,
     Company,
@@ -39,6 +40,9 @@ from backend.models import (
     User,
 )
 from backend.security import create_access_token, hash_password
+
+
+pytestmark = pytest.mark.usefixtures("postgres_schema")
 
 
 class APIBehaviorTests(unittest.TestCase):

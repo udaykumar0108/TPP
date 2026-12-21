@@ -5,6 +5,7 @@ import unittest
 from types import SimpleNamespace
 from uuid import uuid4
 
+import pytest
 from fastapi import HTTPException, Response
 from sqlalchemy.orm import sessionmaker
 
@@ -29,6 +30,9 @@ from backend.database import engine
 from backend.models import College, Company, User
 from backend.schemas import ConnectionCreate, ConnectionDecision
 from backend.security import hash_password
+
+
+pytestmark = pytest.mark.usefixtures("postgres_schema")
 
 
 class ConnectionModuleTests(unittest.TestCase):

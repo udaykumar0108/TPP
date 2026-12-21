@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from uuid import uuid4
 
+import pytest
 from fastapi import HTTPException, Response, UploadFile
 from sqlalchemy import event
 from sqlalchemy.orm import sessionmaker
@@ -43,6 +44,9 @@ from backend.schemas import (
     ProviderRegistrationCreate,
     ProviderUpdate,
 )
+
+
+pytestmark = pytest.mark.usefixtures("postgres_schema")
 
 
 class Module22ProviderIntegrationTests(unittest.IsolatedAsyncioTestCase):

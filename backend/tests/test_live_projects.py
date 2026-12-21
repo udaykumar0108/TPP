@@ -5,6 +5,7 @@ import unittest
 from datetime import date, timedelta
 from uuid import uuid4
 
+import pytest
 from fastapi import HTTPException
 from sqlalchemy.orm import sessionmaker
 
@@ -38,6 +39,9 @@ from backend.schemas import (
     ProjectTeamSelectionRequest,
 )
 from backend.security import hash_password
+
+
+pytestmark = pytest.mark.usefixtures("postgres_schema")
 
 
 class LiveProjectsModule17Tests(unittest.TestCase):
