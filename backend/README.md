@@ -232,17 +232,18 @@ implemented.
 
 Integration tests require a **dedicated PostgreSQL test database**. Create a
 separate database (for example, `CREATE DATABASE tpp_test OWNER tpp_user;`);
-never reuse the application database. Set
-`TPP_TEST_DATABASE_URL` to that database's URL; the test module refuses to run
-against the application's configured database. Apply migrations to the test
-database, then run:
+never reuse the application database. From the repository root, set
+`TPP_TEST_DATABASE_URL` and run the full suite with pytest.
 
 ```powershell
 $env:TPP_TEST_DATABASE_URL = "postgresql+psycopg://<user>:<password>@<host>:<port>/<test_database>"
-$env:DATABASE_URL = $env:TPP_TEST_DATABASE_URL
-backend\.venv\Scripts\python.exe -m alembic -c alembic.ini upgrade head
-backend\.venv\Scripts\python.exe -m unittest discover -s backend\tests -v
+backend\.venv\Scripts\python.exe -m pytest -q
 ```
+
+The PostgreSQL fixture creates missing original API tables on a fresh test
+database. It does not upgrade existing tables. The dashboard tests use separate
+SQLite fixtures. The two API versions have independent SQLAlchemy registries
+because their table names overlap and their columns differ.
 
 For an existing database, inspect `backend\.venv\Scripts\python.exe -m alembic -c alembic.ini heads` and review revisions before applying
 `backend\.venv\Scripts\python.exe -m alembic -c alembic.ini upgrade head`.
