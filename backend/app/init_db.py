@@ -1,20 +1,8 @@
-
+"""Create missing tables for the active app without replacing existing data."""
 from app.database import Base, engine
+from app import models  # Register mapped tables.
 
-# Import all models
-from app.models.company import Company
-from app.models.user import User
-from app.models.recruiter import Recruiter
-from app.models.college import College
-from app.models.student import Student
-from app.models.job import Job
-from app.models.application import Application
-from app.models.interview import Interview
-from app.models.placement import Placement
 
-from app.models.internship import Internship, InternshipApplication
-
-# Create database tables
-Base.metadata.create_all(bind=engine)
-
-print("TPP database tables created successfully!")
+if __name__ == "__main__":
+    Base.metadata.create_all(bind=engine)
+    print("TPP database tables ready.")

@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { ApiError, requestJson } from '../api/client'
-import HRSidebar from './HRSidebar'
 import './CompanyProfile.css'
 
 type Company = {
@@ -238,11 +237,6 @@ function CompanyProfile() {
 
   return (
     <div className="company-page">
-      <HRSidebar
-        activePage="company"
-        className="company-sidebar"
-      />
-
       <main className="company-main">
         <header className="company-header">
           <div>

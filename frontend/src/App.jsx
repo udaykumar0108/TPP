@@ -1,10 +1,10 @@
-
 import {
   HashRouter,
   Routes,
   Route,
   Navigate,
   useNavigate,
+  useLocation,
 } from 'react-router-dom'
 import VerifyEmail from './pages/auth/VerifyEmail'
 import ForgotPassword from './pages/auth/ForgotPassword'
@@ -16,79 +16,78 @@ import ProtectedRoute from './components/auth/ProtectedRoute'
 
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
-import AdminDashboard from './pages/admin/AdminDashboard'
+import AdminDashboard from './pages/admin/AdminDashboard.jsx'
+import { HubHeader, HubFooter } from './pages/Hub'
+import { menus } from './pages/navigation'
+import './pages/HubFrame.css'
 
-// Temporary dashboard until individual dashboards are developed.
 function RoleDashboard() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
   const handleLogout = async () => {
-  try {
-    await logout()
-  } finally {
-    navigate('/', { replace: true })
+    try {
+      await logout()
+    } finally {
+      navigate('/', { replace: true })
+    }
   }
-}
 
+  const resources = user.role === 'TPO' ? menus.Institutions : menus.Features
   return (
-    <div className="min-h-screen bg-slate-100">
-
-      <nav className="bg-slate-950 text-white px-8 py-5 flex justify-between items-center">
-        <h1 className="text-xl font-bold">
-          TPP Platform
-        </h1>
-
-        <button
-          onClick={handleLogout}
-          className="bg-red-600 hover:bg-red-700 px-5 py-2 rounded-lg"
-        >
-          Logout
-        </button>
-      </nav>
-
-      <main className="max-w-6xl mx-auto p-8">
-
-        <div className="bg-white rounded-2xl shadow-sm p-8">
-
-          <h2 className="text-3xl font-bold text-slate-900">
-            Welcome, {user?.full_name}
-          </h2>
-
-          <p className="text-slate-500 mt-3">
-            You have successfully logged in to the
-            Training and Placement Platform.
-          </p>
-
-          <div className="mt-8 bg-blue-50 border border-blue-100 rounded-xl p-6">
-
-            <p className="text-sm text-blue-600 font-semibold">
-              YOUR ACCOUNT ROLE
-            </p>
-
-            <h3 className="text-2xl font-bold text-blue-900 mt-2">
-              {user?.role}
-            </h3>
-
+    <div className="hub-frame">
+      <div className="hub hub-head">
+        <HubHeader photo="hub-hero.png">
+          <div className="hub-caption">
+            <div className="hub-caption-text">
+              <h1>Welcome back, {user.full_name}</h1>
+              <p>
+                {user.role === 'TPO'
+                  ? 'Placement office'
+                  : user.role === 'HR'
+                    ? 'Recruitment'
+                    : 'Student'}{' '}
+                dashboard
+              </p>
+              <a href="/?page=platform">Explore the platform</a>
+            </div>
           </div>
-
-          <p className="text-slate-500 mt-6">
-            Your role-specific dashboard will be developed
-            in the next implementation stage.
-          </p>
-
+        </HubHeader>
+      </div>
+      <main className="hub hub-choice">
+        <div className="hub-width">
+          <div className="hub-pick">
+            <h2>Placement resources</h2>
+            <button onClick={handleLogout}>Sign out</button>
+          </div>
+          <div className="hub-options">
+            {resources.slice(0, 4).map((item, i) => (
+              <a key={item.href} className="hub-option" href={item.href}>
+                <div
+                  className="hub-image"
+                  style={{ backgroundPosition: i * 25 + '% 20%' }}
+                />
+                <div className="hub-option-copy">
+                  <h3>{item.text}</h3>
+                  <p>{item.description}</p>
+                  <span>View details →</span>
+                </div>
+              </a>
+            ))}
+          </div>
         </div>
-
       </main>
+      <div className="hub">
+        <HubFooter />
+      </div>
     </div>
   )
 }
 
-
 function AppRoutes() {
+  const { pathname } = useLocation()
   return (
     <Routes>
-
       {/* Public routes */}
       <Route path="/" element={<Login />} />
 
@@ -99,10 +98,10 @@ function AppRoutes() {
 
       {/* Platform Admin */}
       <Route
-        path="/admin/dashboard"
+        path="/admin/dashboard/:section?"
         element={
           <ProtectedRoute allowedRoles={['PLATFORM_ADMIN']}>
-            <AdminDashboard  />
+            <AdminDashboard key={pathname} />
           </ProtectedRoute>
         }
       />
@@ -139,12 +138,9 @@ function AppRoutes() {
 
       {/* Unknown routes */}
       <Route path="*" element={<Navigate to="/" replace />} />
-      
-
     </Routes>
   )
 }
-
 
 function App() {
   return (

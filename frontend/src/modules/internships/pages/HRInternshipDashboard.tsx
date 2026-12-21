@@ -61,7 +61,7 @@ export default function HRInternshipDashboard() {
 
       {error && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="desk-metrics grid gap-4 sm:grid-cols-3">
         {[
           { label: 'Draft', value: count('DRAFT') },
           { label: 'Published', value: count('OPEN') },

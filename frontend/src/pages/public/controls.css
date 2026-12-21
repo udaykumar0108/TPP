@@ -1,0 +1,208 @@
+html:has(.bridge-page) {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #24546a transparent;
+}
+.bridge-page {
+  --accent: #24546a;
+  --grad: var(--grad-primary);
+  &[data-page='company'] .hero {
+    padding-top: 80px;
+  }
+  .fcard.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .college-options a:hover {
+    color: var(--accent);
+  }
+  [id] {
+    scroll-margin-top: 84px;
+  }
+  :is(h1, h2, h3, h4, h5, h6) {
+    font-family: Inter, Arial, sans-serif !important;
+  }
+  .top-bar {
+    display: none;
+  }
+  .page-theme {
+    position: fixed;
+    right: 20px;
+    top: 78px;
+    z-index: 10;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    width: 38px;
+    height: 38px;
+    background: var(--card);
+    color: var(--tx);
+    border: 1px solid var(--border);
+    box-shadow: 0 3px 14px #0001;
+    transition: transform 0.25s;
+  }
+  .page-theme:hover {
+    transform: rotate(20deg);
+  }
+  &[data-theme='dark'] {
+    background: #0b1530;
+    color: #f1f5f9;
+  }
+  &[data-theme='dark'] :is(h1, h2, h3, h4, h5) {
+    color: #f1f5f9;
+  }
+  .policy-back {
+    display: block;
+    padding: 76px 44px 12px;
+    font-size: 13px;
+    background: #f8fafc;
+    color: #24546a;
+  }
+  .policy-back:hover {
+    text-decoration: underline;
+  }
+  .tc-tab[aria-pressed='true'],
+  .pp-tab[aria-pressed='true'] {
+    background: #163848;
+    color: white;
+  }
+  .college-options {
+    max-height: min(62vh, 540px);
+    overflow-y: auto !important;
+    animation: public-fadeUp 0.2s ease;
+  }
+  .inst-card:hover > div:nth-child(2) {
+    transform: scaleX(1) !important;
+  }
+  .inst-card:hover > div:last-child {
+    color: #24546a !important;
+  }
+  .inst-card:hover > div:last-child svg {
+    transform: translateX(4px) !important;
+  }
+  .inst-card:hover {
+    box-shadow: 0 14px 36px #1e40af20 !important;
+  }
+  .form-submit-wrap [role='status'] {
+    text-align: center;
+    font-size: 14px;
+    color: #1e40af;
+  }
+  .form-submit-wrap button:disabled {
+    cursor: default;
+    opacity: 0.8;
+  }
+  .profile-preview {
+    width: min(400px, 100%);
+    padding: 28px;
+    border-radius: 16px;
+    box-shadow: 0 20px 40px #0001;
+    background: white;
+    border: 1px solid #dfedf2;
+  }
+  .profile-preview div,
+  .profile-preview a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 0;
+    justify-content: space-between;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .profile-preview div:first-child {
+    color: #163848;
+    justify-content: start;
+    margin-bottom: 24px;
+  }
+  .profile-preview small {
+    color: #64748b;
+  }
+  .profile-preview a {
+    margin-top: 24px;
+    color: white;
+    background: #24546a;
+    border-radius: 9px;
+    justify-content: center;
+  }
+  .rv-scale:not(.on) {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  .rv-scale.on {
+    opacity: 1;
+    transform: none;
+  }
+  .hiw-card,
+  .hiw-row,
+  .hiw-pill,
+  .feat-card,
+  .hl-row {
+    transition-delay: var(--delay, 0s);
+  }
+  @media (max-width: 760px) {
+    &[data-page='institutions'] section {
+      padding: 94px 20px 60px !important;
+    }
+    &[data-page='institutions'] div:has(> .inst-card) {
+      grid-template-columns: 1fr !important;
+    }
+    .page-theme {
+      right: 10px;
+      top: 70px;
+    }
+    .contact-hero,
+    .form-grid,
+    .cis-grid,
+    .ctas-inner,
+    .feat-hero-inner,
+    .gains-inner,
+    .probs-inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .contact-hero :is(.ch-left, .ch-right) {
+      padding: 48px 22px;
+    }
+    .contact-hero .ch-left {
+      padding-top: 90px;
+    }
+    .role-tabs {
+      gap: 5px;
+    }
+    .role-tabs .role-tab {
+      padding: 10px 4px;
+      min-width: 0;
+    }
+    .role-tab-lbl {
+      white-space: normal;
+    }
+    .cta-strip .ctas-btns,
+    .fh-btns,
+    .cta-btns {
+      flex-wrap: wrap;
+    }
+    .page,
+    .page-wrap,
+    .wrap,
+    .tc-page,
+    .pp-page {
+      overflow-wrap: anywhere;
+    }
+    .fh-url-bar {
+      white-space: normal;
+      word-break: break-word;
+    }
+    .policy-back {
+      padding-left: 20px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.bridge-page) {
+    scroll-behavior: auto;
+  }
+  .bridge-page * {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition: none !important;
+  }
+}

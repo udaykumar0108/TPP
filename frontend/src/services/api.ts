@@ -6,6 +6,7 @@ const PUBLIC_AUTH_PATHS = new Set([
   '/api/auth/login',
   '/api/auth/token',
   '/api/auth/register',
+  '/api/auth/register/hr',
   '/api/auth/refresh',
   '/api/auth/verify-email',
   '/api/auth/resend-verification',
@@ -85,6 +86,20 @@ async function fetchApiResponse(
     try {
       const body = await response.json() as { detail?: unknown }
       if (typeof body.detail === 'string') detail = body.detail
+      else if (Array.isArray(body.detail)) {
+        // FastAPI returns one entry per invalid field. Never display the input value.
+        const messages = body.detail.flatMap(issue => {
+          if (typeof issue?.msg !== 'string') return []
+          const field = Array.isArray(issue.loc) ? issue.loc.at(-1) : null
+          const label = typeof field === 'string' && field !== 'body'
+            ? field.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2')
+                .toLowerCase().replace(/^./, c => c.toUpperCase())
+            : ''
+          const message = issue.msg.replace(/^Value error, /, '')
+          return [label ? `${label}: ${message}` : message]
+        })
+        if (messages.length) detail = messages.join(' • ')
+      }
     } catch {
       // Keep the HTTP status fallback when the server has no JSON response.
     }

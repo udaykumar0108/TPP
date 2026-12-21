@@ -52,7 +52,9 @@ class TPODashboardResponse(BaseModel):
     total_applications: int
     shortlisted_applications: int
     placements: int
-    connected_companies: int | None
+    connected_companies: int
+    pending_connections: int
+    student_profiles: int
     recent_jobs: list[TPOJobSummary]
     recent_applications: list[TPOApplicationSummary]
     upcoming_interviews: list[TPOInterviewResponse]

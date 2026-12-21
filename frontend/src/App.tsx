@@ -1,3 +1,11 @@
+import ProviderOpportunities from './pages/provider/ProviderOpportunities'
+import ProviderVerificationStatus from './pages/provider/ProviderVerificationStatus'
+import EditProviderDetails from './pages/provider/EditProviderDetails'
+import ProviderProfile from './pages/provider/ProviderProfile'
+import ProviderDashboard from './pages/provider/ProviderDashboard'
+import AdminProviderDetail from './pages/admin/AdminProviderDetail'
+import AdminProvidersQueue from './pages/admin/AdminProvidersQueue'
+import StudentInterviews from './pages/student/StudentInterviews'
 
 
 import { useEffect, useState } from 'react'
@@ -6,7 +14,11 @@ import {
   Routes,
   Route,
   Navigate,
+  useSearchParams,
 } from 'react-router-dom'
+import Landing from './pages/Landing'
+import { AccountLayout, HubFrame } from './pages/HubFrame'
+import { isPage } from './pages/public/directory'
 
 import AcademicProjects from './pages/AcademicProjects'
 import TrainingManagement from './pages/TrainingManagement'
@@ -52,6 +64,7 @@ import { AuthProvider } from './auth/AuthContext'
 import { useAuth } from './auth/useAuth'
 
 import Register from './pages/Register'
+import ProviderRegistration from './pages/provider/ProviderRegistration'
 import StudentEvents from './pages/student/StudentEvents'
 import Notifications from './pages/Notifications'
 
@@ -85,38 +98,14 @@ function NewModulesDashboard() {
   ] as const
 
   return (
-    <div className="min-h-screen flex bg-slate-100">
-      <aside className="w-64 min-h-screen bg-blue-950 text-white shadow-lg flex flex-col shrink-0">
-        <div className="px-6 py-7 border-b border-blue-900">
-          <h1 className="text-2xl font-bold tracking-wide">TPP</h1>
-          <p className="text-sm text-blue-200 mt-1">
-            Training & Placement Portal
-          </p>
-        </div>
-
-        <nav className="flex-1 px-3 py-6 space-y-2">
-          {menuItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setActiveModule(item.id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left font-medium transition-all ${
-                activeModule === item.id
-                  ? 'bg-blue-600 text-white shadow-md'
-                  : 'text-blue-100 hover:bg-blue-900 hover:text-white'
-              }`}
-            >
-              <span className="text-lg">{item.icon}</span>
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </nav>
-
-        <div className="px-5 py-5 border-t border-blue-900 text-xs text-blue-300">
-          © 2026 TPP Platform
-        </div>
-      </aside>
-
-      <main className="flex-1 min-w-0 overflow-x-hidden">
+    <div className="desk-modules">
+      <nav aria-label="Learning and guidance">
+        {menuItems.map(item => (
+          <button key={item.id} aria-pressed={item.id===activeModule}
+            onClick={()=>setActiveModule(item.id)}>{item.label}</button>
+        ))}
+      </nav>
+      <main key={activeModule}>
         {activeModule === 'projects' && <AcademicProjects />}
         {activeModule === 'training' && <TrainingManagement />}
         {activeModule === 'career' && <CareerGuidance />}
@@ -138,6 +127,14 @@ function HRPortalRedirect() {
 // Redirect users according to their role.
 function HomeRedirect() {
   const { user } = useAuth()
+  const [params] = useSearchParams()
+  const page = params.get('page') || params.get('view')
+  if (page === 'platform') return <Landing platform />
+  if (isPage(page)) return <Landing page={page} />
+  if (page === 'signup-college') return <Navigate to="/tpo/register" replace />
+  if (page === 'signup-employer') return <Navigate to="/hr/register" replace />
+  if (!user) return <Landing />
+  if (user.role === 'Provider') return <Navigate to="/provider/dashboard" replace />
 
   if (user?.role === 'HR') {
     if (user.accountStatus === 'PendingVerification') {
@@ -173,32 +170,35 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/tpo/register" element={<TPORegistration />} />
-          <Route path="/student/register" element={<StudentRegistration />} />
-          <Route path="/hr/register" element={<HRRegistration />} />
+          <Route path="/" element={<HomeRedirect />} />
+          <Route element={<AccountLayout />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/tpo/register" element={<TPORegistration />} />
+            <Route path="/student/register" element={<StudentRegistration />} />
+            <Route path="/hr/register" element={<HRRegistration />} />
+            <Route path="/provider/register" element={<ProviderRegistration />} />
 
-          <Route
-            path="/verify-email"
-            element={<AccountRecovery mode="verify" />}
-          />
+            <Route
+              path="/verify-email"
+              element={<AccountRecovery mode="verify" />}
+            />
 
-          <Route
-            path="/forgot-password"
-            element={<AccountRecovery mode="forgot" />}
-          />
+            <Route
+              path="/forgot-password"
+              element={<AccountRecovery mode="forgot" />}
+            />
 
-          <Route
-            path="/reset-password"
-            element={<AccountRecovery mode="reset" />}
-          />
-
+            <Route
+              path="/reset-password"
+              element={<AccountRecovery mode="reset" />}
+            />
+          </Route>
           <Route
             path="/hr/company-verification"
             element={
               <ProtectedRoute roles={['HR']}>
-                <CompanyVerification />
+                <HubFrame route="/hr/company-verification"><CompanyVerification /></HubFrame>
               </ProtectedRoute>
             }
           />
@@ -219,7 +219,53 @@ function App() {
               </ProtectedRoute>
             }
           >
-            <Route path="/" element={<HomeRedirect />} />
+            <Route path="/student/interviews" element={
+              <ProtectedRoute roles={['Student']}>
+                <StudentInterviews />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/providers" element={
+              <ProtectedRoute roles={['PlatformAdmin']}>
+                <AdminProvidersQueue />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/admin/providers/:providerId" element={
+              <ProtectedRoute roles={['PlatformAdmin']}>
+                <AdminProviderDetail />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/provider/dashboard" element={
+              <ProtectedRoute roles={['Provider']}>
+                <ProviderDashboard />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/provider/profile" element={
+              <ProtectedRoute roles={['Provider']}>
+                <ProviderProfile />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/provider/profile/edit" element={
+              <ProtectedRoute roles={['Provider']}>
+                <EditProviderDetails />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/provider/verification" element={
+              <ProtectedRoute roles={['Provider']}>
+                <ProviderVerificationStatus />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/provider/opportunities" element={
+              <ProtectedRoute roles={['Provider']}>
+                <ProviderOpportunities />
+              </ProtectedRoute>
+            } />
 
             <Route
               path="/dashboard"

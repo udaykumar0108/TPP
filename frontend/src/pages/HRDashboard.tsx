@@ -1,7 +1,6 @@
 
 import { useEffect, useState } from 'react'
-import { ApiError, getAuthSession, requestJson } from '../api/client'
-import HRSidebar from './HRSidebar'
+import { ApiError, requestJson } from '../api/client'
 import './HRDashboard.css'
 
 type HRDashboardData = {
@@ -75,7 +74,6 @@ function formatDate(date: string | null): string {
 }
 
 function HRDashboard() {
-  const session = getAuthSession()
   const [dashboard, setDashboard] = useState<HRDashboardData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
@@ -84,8 +82,6 @@ function HRDashboard() {
   useEffect(() => {
     let isCurrent = true
 
-    setIsLoading(true)
-    setErrorMessage('')
 
     requestJson<HRDashboardData>('/api/hr/dashboard/')
       .then((data) => {
@@ -153,40 +149,8 @@ function HRDashboard() {
 
   return (
     <div className="hr-dashboard-page">
-      <HRSidebar
-        activePage="dashboard"
-        className="hr-dashboard-sidebar"
-      />
-
       <main className="hr-dashboard-main">
-        <header className="hr-dashboard-header">
-          <div>
-            <h1>HR Dashboard</h1>
-            <p>
-              Welcome to your Training &amp; Placement Platform
-            </p>
-          </div>
-
-          <div className="hr-dashboard-user">
-            <div className="hr-user-avatar">HR</div>
-            <div>
-              <strong>{session?.full_name || 'HR User'}</strong>
-              <span>{session?.role || 'HR'}</span>
-            </div>
-          </div>
-        </header>
-
-        <section className="hr-welcome-card">
-          <div>
-            <h2>Welcome Back!</h2>
-            <p>
-              Manage your company profile and recruiter team from one place.
-            </p>
-          </div>
-
-          <span className="hr-welcome-icon">TPP</span>
-        </section>
-
+        <h2 className="desk-heading">Recruitment overview</h2>
         {isLoading && (
           <p className="hr-dashboard-feedback" role="status">
             Loading company dashboard...
@@ -199,7 +163,7 @@ function HRDashboard() {
             <button
               type="button"
               className="hr-dashboard-retry"
-              onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+              onClick={() => {setIsLoading(true);setErrorMessage('');setLoadAttempt((attempt) => attempt + 1)}}
             >
               Retry
             </button>
@@ -219,51 +183,6 @@ function HRDashboard() {
             </section>
 
             <section className="hr-dashboard-content">
-          <div className="hr-dashboard-card">
-            <div className="hr-section-heading">
-              <h2>Quick Actions</h2>
-              <p>Access your frequently used modules</p>
-            </div>
-
-            <div className="hr-quick-actions">
-              <a
-                href="/company-profile.html"
-                className="hr-action-item"
-              >
-                <span className="hr-action-icon">CP</span>
-                <div>
-                  <strong>Company Profile</strong>
-                  <p>View and update company information</p>
-                </div>
-                <span>→</span>
-              </a>
-
-              <a
-                href="/recruiter-management.html"
-                className="hr-action-item"
-              >
-                <span className="hr-action-icon">RC</span>
-                <div>
-                  <strong>Recruiter Management</strong>
-                  <p>Add, edit and manage recruiters</p>
-                </div>
-                <span>→</span>
-              </a>
-
-              <a
-                href="/job-application-management.html"
-                className="hr-action-item"
-              >
-                <span className="hr-action-icon">AP</span>
-                <div>
-                  <strong>Job Applications</strong>
-                  <p>View and manage candidate applications</p>
-                </div>
-                <span>→</span>
-              </a>
-            </div>
-          </div>
-
           <div className="hr-dashboard-card">
             <div className="hr-section-heading">
               <h2>Recent Recruiters</h2>

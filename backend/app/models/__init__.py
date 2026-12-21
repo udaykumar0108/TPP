@@ -93,3 +93,28 @@ __all__ = [
     "ProjectTask",
     "ProjectTeamMember",
 ]
+from app.models.provider import Provider, ProviderOpportunity, ProviderVerificationHistory
+from app.models import learning
+from app.models.contact import ContactSubmission
+
+
+def _use_dashboard_tables():
+    """Keep legacy public tables intact on a shared PostgreSQL installation."""
+    from sqlalchemy import Enum
+    from app.database import Base
+
+    # Resolve string references against the original metadata keys before
+    # changing physical SQL identifiers. ORM attribute names stay unchanged.
+    for table in Base.metadata.sorted_tables:
+        for fk in table.foreign_keys:
+            _ = fk.column
+    for table in Base.metadata.tables.values():
+        table.name = "dashboard_" + table.name
+        for column in table.columns:
+            if isinstance(column.type, Enum) and column.type.name and not column.type.name.startswith("dashboard_"):
+                column.type.name = "dashboard_" + column.type.name
+
+
+import os
+if os.getenv("TPP_DASHBOARD_TABLES") == "1":
+    _use_dashboard_tables()

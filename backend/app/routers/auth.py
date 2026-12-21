@@ -69,7 +69,7 @@ def login(
         "ADMIN": "PlatformAdmin",
         "PLATFORM_ADMIN": "PlatformAdmin",
     }
-    access_token = create_access_token(user.id, role_value)
+    access_token = create_access_token(user.id, role_value, user.token_version)
 
     return {
         "accessToken": access_token,
@@ -81,9 +81,9 @@ def login(
             "email": user.email,
             "phone": user.phone,
             "role": role_map.get(role_value, role_value),
-            "collegeId": None,
-            "companyId": None,
-            "providerId": None,
+            "collegeId": user.college_id,
+            "companyId": user.company_id,
+            "providerId": user.provider_id if role_value == "PROVIDER" else None,
             "accountStatus": user.account_status.value if hasattr(user.account_status, "value") else str(user.account_status),
             "isActive": user.is_active,
             "emailVerificationStatus": "Verified" if user.email_verified else "Pending",

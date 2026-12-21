@@ -1,7 +1,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
-import { ApiError, getAuthSession, requestJson } from '../api/client'
-import LogoutButton from '../components/LogoutButton'
+import { ApiError, requestJson } from '../api/client'
 import './TPOInterviewList.css'
 
 type Interview = {
@@ -79,7 +78,6 @@ function TPOInterviewList() {
   const [loadError, setLoadError] = useState('')
   const [isLoadingDetails, setIsLoadingDetails] = useState(false)
   const [detailError, setDetailError] = useState('')
-  const session = getAuthSession()
 
   useEffect(() => {
     let active = true
@@ -141,11 +139,7 @@ function TPOInterviewList() {
           <h1>Interview Management</h1>
           <p>View interview schedules and updates for your students.</p>
         </div>
-        <div className="tpo-interviews-user-actions">
-          <span>{session?.full_name || 'TPO Panel'}</span>
-          <a className="tpo-interview-dashboard-link" href="/tpo-dashboard.html">Dashboard</a>
-          <LogoutButton className="tpo-interview-logout" />
-        </div>
+
       </div>
 
       <div className="tpo-interview-stats">

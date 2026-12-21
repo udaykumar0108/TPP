@@ -1,11 +1,11 @@
+import { readSession } from '../auth/session'
+import { learningFetch } from '../services/learningApi'
 
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { API_BASE_URL } from '../config/apiBase'
 
 const API_URL = `${API_BASE_URL}/api`
-const STUDENT_ID = 102
-const PROVIDER_ID = 1
 
 type Course = {
   id: number
@@ -75,7 +75,7 @@ async function apiRequest<T = any>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await learningFetch(`${API_URL}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -149,7 +149,11 @@ function mapEnrollment(item: any, attendance: AttendanceRecord[]): Enrollment {
 }
 
 function TrainingManagement() {
-  const [activeView, setActiveView] = useState('student')
+  const account = readSession()!
+  const STUDENT_ID = account.id
+  const PROVIDER_ID = account.id
+
+  const activeView = account.role === 'Student' ? 'student' : 'tpo'
   const [studentTab, setStudentTab] = useState('programs')
   const [tpoTab, setTpoTab] = useState('programs')
 
@@ -194,7 +198,7 @@ function TrainingManagement() {
     try {
       const [publishedData, allProgramsData] = await Promise.all([
         apiRequest<any>('/training-programs/'),
-        apiRequest<any>(
+        activeView === 'student' ? null : apiRequest<any>(
           `/training-programs/?include_unpublished=true&provider_id=${PROVIDER_ID}`
         ),
       ])
@@ -206,7 +210,7 @@ function TrainingManagement() {
       setCourses(providerPrograms)
 
       const enrollmentResults = await Promise.all(
-        providerPrograms.map(async (program) => {
+        (activeView === 'student' ? publishedPrograms : providerPrograms).map(async (program) => {
           try {
             const data = await apiRequest<any>(
               `/training-programs/${program.id}/enrollments?provider_id=${PROVIDER_ID}`
@@ -249,8 +253,8 @@ function TrainingManagement() {
 
       const [studentCertificateData, providerCertificateData] =
         await Promise.all([
-          apiRequest<any>(`/certificates/?student_id=${STUDENT_ID}`),
-          apiRequest<any>(`/certificates/?provider_id=${PROVIDER_ID}`),
+          activeView !== 'student' ? [] : apiRequest<any>(`/certificates/?student_id=${STUDENT_ID}`),
+          activeView === 'student' ? [] : apiRequest<any>(`/certificates/?provider_id=${PROVIDER_ID}`),
         ])
 
       const studentCertificateList =
@@ -618,24 +622,6 @@ This is a text summary of the certificate record, not an official certificate do
         </p>
       </header>
 
-      <nav className="bg-white px-6 py-4 flex flex-wrap gap-3 border-b border-slate-200">
-        {[
-          ['student', '🎓 Student View'],
-          ['tpo', '🏢 TPO View'],
-        ].map(([id, label]) => (
-          <button
-            key={id}
-            onClick={() => setActiveView(id)}
-            className={`px-6 py-3 rounded-lg font-semibold ${
-              activeView === id
-                ? 'bg-blue-950 text-white'
-                : 'bg-slate-100 text-slate-700'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
 
       <main className="max-w-7xl mx-auto p-5 md:p-8">
         {error && (
@@ -657,7 +643,7 @@ This is a text summary of the certificate record, not an official certificate do
               <>
                 <div className="mb-7">
                   <h2 className="text-2xl font-bold text-slate-800">
-                    Welcome, Student #{STUDENT_ID}!
+                    Welcome, {account.fullName}!
                   </h2>
                   <p className="text-slate-500 mt-1">
                     Explore training programs and manage your certifications.
@@ -1400,7 +1386,7 @@ This is a text summary of the certificate record, not an official certificate do
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-slate-500">
-            Connected to Module 18 backend · Demo Student ID: {STUDENT_ID} · Demo Provider ID: {PROVIDER_ID}
+            Signed in as {account.fullName}
           </p>
           <button
             onClick={loadData}

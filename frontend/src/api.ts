@@ -50,7 +50,7 @@ export const api = {
   participants: (search = "") => {
     const query = new URLSearchParams();
     if (search) query.set("search", search);
-    return request<Page<ParticipantSummary>>(`/api/providers/me/participants?${query}`);
+    return request<Page<ParticipantSummary>>(`/api/participations/managed?${query}`);
   },
   reviewParticipation: (id: number, status: Extract<ParticipationStatus, "APPROVED" | "REJECTED">) =>
     request<Participation>(`/api/participations/${id}/status`, {

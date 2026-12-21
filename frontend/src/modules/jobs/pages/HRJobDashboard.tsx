@@ -107,12 +107,13 @@ export default function HRJobDashboard() {
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="desk-metrics grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
           <button
             key={stat.title}
             type="button"
-            onClick={() => setSelectedFilter(stat.filter)}
+            aria-pressed={selectedFilter === stat.filter}
+              onClick={() => setSelectedFilter(stat.filter)}
             className={`rounded-2xl border bg-white p-5 text-left shadow-sm transition ${
               selectedFilter === stat.filter
                 ? 'border-blue-600 ring-2 ring-blue-200'

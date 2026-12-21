@@ -8,6 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
 from app.main import app
+from app.db.session import get_db as get_admin_db
 
 
 @pytest.fixture
@@ -34,6 +35,7 @@ def test_client():
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_admin_db] = override_get_db
 
     try:
         with TestClient(app) as client:

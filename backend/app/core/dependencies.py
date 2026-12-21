@@ -44,7 +44,7 @@ def get_current_user(
 
     user = db.query(User).filter(User.id == user_id).first()
 
-    if user is None:
+    if user is None or payload.get("token_version", 0) != user.token_version:
         raise credentials_exception
 
     if not user.is_active:

@@ -40,15 +40,7 @@ export default function AdminDashboard() {
 
   return (
     <section className="space-y-7">
-      <header className="rounded-3xl bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-800 p-6 text-white shadow-lg shadow-blue-950/10 sm:p-8">
-        <p className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-blue-100">
-          Secure workspace
-        </p>
-        <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">Platform administration</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100 sm:text-base">
-          Review organizations, monitor platform activity, and manage settings from one place.
-        </p>
-      </header>
+      <h2 className="desk-heading">Platform overview</h2>
 
       {error && (
         <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
@@ -67,7 +59,7 @@ export default function AdminDashboard() {
         </div>
       )}
       {stats && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="desk-metrics grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {statisticDetails.map((stat) => {
             const contents = (
               <div className="flex items-start justify-between gap-3">
@@ -98,33 +90,6 @@ export default function AdminDashboard() {
           })}
         </div>
       )}
-      <section aria-labelledby="admin-actions-heading">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-blue-700">Administration</p>
-        <h2 id="admin-actions-heading" className="mt-1 text-lg font-bold text-slate-900">Quick actions</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {[
-            { title: 'Review colleges', detail: 'Verify college registrations', icon: '🏫', to: '/admin/colleges' },
-            { title: 'Review companies', detail: 'Verify company accounts', icon: '🏢', to: '/admin/companies' },
-            { title: 'Review providers', detail: 'Verify opportunity providers & training partners', icon: '🤝', to: '/admin/providers' },
-            { title: 'Platform settings', detail: 'Configure platform preferences', icon: '⚙️', to: '/admin/settings' },
-          ].map((action) => (
-            <Link
-              key={action.to}
-              to={action.to}
-              className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-            >
-              <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-lg text-blue-800 transition group-hover:bg-blue-100">
-                {action.icon}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-slate-900">{action.title}</span>
-                <span className="mt-1 block text-sm text-slate-500">{action.detail}</span>
-              </span>
-              <span aria-hidden="true" className="text-lg text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-700">→</span>
-            </Link>
-          ))}
-        </div>
-      </section>
     </section>
   )
 }

@@ -2,7 +2,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import or_
+from sqlalchemy import String, and_, cast, func, or_
 from sqlalchemy.orm import Session
 
 from app.auth import require_roles
@@ -16,6 +16,7 @@ from app.models import (
     Job,
     Role,
     Student,
+    StudentProfile,
     User,
 )
 from app.schemas.applications import (
@@ -50,13 +51,20 @@ def _to_response(application: Application, db: Session) -> dict:
     )
     college = db.get(College, student.college_id) if student.college_id else None
 
+    profile = None
+    if not student.branch or not student.graduation_year:
+        profile = db.query(StudentProfile).join(User, User.id == StudentProfile.user_id).filter(
+            StudentProfile.college_id == student.college_id,
+            func.lower(User.email) == student.email.lower(),
+        ).first()
+
     return {
         "id": application.id,
         "name": student.full_name,
         "email": student.email,
         "phone": student.phone,
-        "branch": student.branch,
-        "graduation_year": student.graduation_year,
+        "branch": student.branch or (profile.branch if profile else None),
+        "graduation_year": student.graduation_year or (str(profile.graduation_year) if profile else None),
         "college": college.college_name if college else "College not listed",
         "skills": student.skills or [],
         "job_title": job.job_title,
@@ -123,10 +131,14 @@ def list_applications(
         query = query.filter(Application.status == status)
     if job_id:
         query = query.filter(Application.job_id == job_id)
+    if branch or graduation_year:
+        query = query.outerjoin(User, func.lower(User.email) == func.lower(Student.email)).outerjoin(
+            StudentProfile, and_(StudentProfile.user_id == User.id, StudentProfile.college_id == Student.college_id)
+        )
     if branch:
-        query = query.filter(Student.branch == branch)
+        query = query.filter(func.coalesce(Student.branch, StudentProfile.branch) == branch)
     if graduation_year:
-        query = query.filter(Student.graduation_year == graduation_year)
+        query = query.filter(func.coalesce(Student.graduation_year, cast(StudentProfile.graduation_year, String)) == graduation_year)
     if applied_from:
         query = query.filter(Application.applied_at >= datetime.combine(applied_from, time.min))
     if applied_to:

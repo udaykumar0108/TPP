@@ -7,21 +7,26 @@ from urllib.parse import urlparse
 from typing import Optional
 import secrets
 
-import models
+from app.models import learning as models
+from app.models import StudentProfile, User
+from app.core.dependencies import require_roles
+from app.database import get_db
 import schemas
-from database import SessionLocal
+
+student = Depends(require_roles("STUDENT"))
+coordinator = Depends(require_roles("TPO"))
+member = Depends(require_roles("TPO", "STUDENT"))
+
+
+def check_owner(actual: int, expected: int):
+    if actual != expected:
+        raise HTTPException(status_code=403, detail="Access denied for this account")
+
 
 
 # =====================================================
 # ROUTERS FOR MODULES 16, 18, 19, 21
 # =====================================================
-
-# SHARED STUDENT PROFILE - MODULE 18
-
-student_profile_router = APIRouter(
-    prefix="/api/students",
-    tags=["Student Profile"]
-)
 
 # MODULE 18
 
@@ -63,72 +68,6 @@ overseas_router = APIRouter(
 
 
 # =====================================================
-# DATABASE CONNECTION
-# =====================================================
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-# =====================================================
-# SHARED STUDENT PROFILE APIs - MODULE 18
-# =====================================================
-
-@student_profile_router.post(
-    "/profile",
-    response_model=schemas.StudentProfileResponse
-)
-def create_student_profile(
-    profile: schemas.StudentProfileCreate,
-    db: Session = Depends(get_db)
-):
-    existing_profile = db.query(models.StudentProfile).filter(
-        models.StudentProfile.student_id == profile.student_id
-    ).first()
-
-    if existing_profile:
-        raise HTTPException(
-            status_code=409,
-            detail="Student profile already exists"
-        )
-
-    new_profile = models.StudentProfile(**profile.model_dump())
-    db.add(new_profile)
-    db.commit()
-    db.refresh(new_profile)
-
-    return new_profile
-
-
-@student_profile_router.get(
-    "/profile",
-    response_model=schemas.StudentProfileResponse
-)
-def get_student_profile(
-    student_id: int,
-    db: Session = Depends(get_db)
-):
-    profile = db.query(models.StudentProfile).filter(
-        models.StudentProfile.student_id == student_id
-    ).first()
-
-    if not profile:
-        raise HTTPException(
-            status_code=404,
-            detail="Student profile not found"
-        )
-
-    return profile
-
-
-# =====================================================
-# MODULE 18 - HELPER FUNCTIONS
-# =====================================================
-
 def get_training_program_or_404(db, program_id):
     program = db.query(models.TrainingProgram).filter(
         models.TrainingProgram.id == program_id
@@ -186,8 +125,10 @@ def validate_certificate_url(url):
 )
 def create_training_program(
     program: schemas.TrainingProgramCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    check_owner(program.provider_id, user.id)
     validate_training_deadline(program.enrollment_deadline)
 
     new_program = models.TrainingProgram(**program.model_dump())
@@ -207,8 +148,14 @@ def get_training_programs(
     include_unpublished: bool = False,
     provider_id: Optional[int] = None,
     domain: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    if provider_id is not None:
+        check_owner(provider_id, user.id)
+    if include_unpublished:
+        include_unpublished = user.role == "TPO"
+        provider_id = user.id if include_unpublished else None
     query = db.query(models.TrainingProgram)
 
     if not include_unpublished:
@@ -237,8 +184,12 @@ def get_training_programs(
 )
 def get_training_program(
     program_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    record = db.get(models.TrainingProgram, program_id)
+    if record and not record.is_published:
+        check_owner(record.provider_id, user.id)
     return get_training_program_or_404(db, program_id)
 
 
@@ -250,8 +201,11 @@ def update_training_program(
     program_id: int,
     provider_id: int,
     updated_data: schemas.TrainingProgramUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    if provider_id is not None:
+        check_owner(provider_id, user.id)
     program = get_training_program_or_404(db, program_id)
 
     if program.provider_id != provider_id:
@@ -293,8 +247,10 @@ def update_training_program(
 def enroll_in_training(
     program_id: int,
     enrollment_data: schemas.TrainingEnrollmentCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = student,
 ):
+    check_owner(enrollment_data.student_id, user.id)
     program = get_training_program_or_404(db, program_id)
 
     if not program.is_published:
@@ -309,8 +265,8 @@ def enroll_in_training(
             detail="Training enrollment deadline has passed"
         )
 
-    student = db.query(models.StudentProfile).filter(
-        models.StudentProfile.student_id == enrollment_data.student_id
+    student = db.query(StudentProfile).filter(
+        StudentProfile.user_id == enrollment_data.student_id
     ).first()
 
     if not student:
@@ -358,10 +314,17 @@ def enroll_in_training(
 def get_training_enrollments(
     program_id: int,
     provider_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    if provider_id is not None:
+        check_owner(provider_id, user.id)
     program = get_training_program_or_404(db, program_id)
 
+    if user.role == "STUDENT":
+        return db.query(models.TrainingEnrollment).filter_by(
+            training_program_id=program_id, student_id=user.id
+        ).all()
     if program.provider_id != provider_id:
         raise HTTPException(
             status_code=403,
@@ -388,8 +351,11 @@ def mark_training_attendance(
     enrollment_id: int,
     provider_id: int,
     attendance_data: schemas.TrainingAttendanceCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    if provider_id is not None:
+        check_owner(provider_id, user.id)
     enrollment = get_training_enrollment_or_404(db, enrollment_id)
 
     if enrollment.provider_id != provider_id:
@@ -434,8 +400,14 @@ def get_training_attendance(
     enrollment_id: int,
     provider_id: Optional[int] = None,
     student_id: Optional[int] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    if provider_id is not None:
+        check_owner(provider_id, user.id)
+    if student_id is not None:
+        check_owner(student_id, user.id)
+    provider_id, student_id = (user.id, None) if user.role == "TPO" else (None, user.id)
     enrollment = get_training_enrollment_or_404(db, enrollment_id)
 
     if provider_id is not None:
@@ -477,8 +449,11 @@ def update_training_progress(
     enrollment_id: int,
     provider_id: int,
     progress_data: schemas.TrainingProgressUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    if provider_id is not None:
+        check_owner(provider_id, user.id)
     enrollment = get_training_enrollment_or_404(db, enrollment_id)
 
     if enrollment.provider_id != provider_id:
@@ -514,8 +489,11 @@ def complete_training(
     enrollment_id: int,
     provider_id: int,
     completion_data: schemas.TrainingComplete,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    if provider_id is not None:
+        check_owner(provider_id, user.id)
     enrollment = get_training_enrollment_or_404(db, enrollment_id)
 
     if enrollment.provider_id != provider_id:
@@ -591,8 +569,14 @@ def complete_training(
 def get_training_certificates(
     student_id: Optional[int] = None,
     provider_id: Optional[int] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    if student_id is not None:
+        check_owner(student_id, user.id)
+    if provider_id is not None:
+        check_owner(provider_id, user.id)
+    provider_id, student_id = (user.id, None) if user.role == "TPO" else (None, user.id)
     if student_id is None and provider_id is None:
         raise HTTPException(
             status_code=400,
@@ -624,8 +608,14 @@ def get_training_certificate(
     certificate_id: int,
     student_id: Optional[int] = None,
     provider_id: Optional[int] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    if student_id is not None:
+        check_owner(student_id, user.id)
+    if provider_id is not None:
+        check_owner(provider_id, user.id)
+    provider_id, student_id = (user.id, None) if user.role == "TPO" else (None, user.id)
     certificate = db.query(models.TrainingCertificate).filter(
         models.TrainingCertificate.id == certificate_id
     ).first()
@@ -807,9 +797,10 @@ def check_mentorship_conflict(
 )
 def create_mentor(
     mentor_data: schemas.MentorCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
-    new_mentor = models.Mentor(**mentor_data.model_dump())
+    new_mentor = models.Mentor(owner_id=user.id, **mentor_data.model_dump())
 
     db.add(new_mentor)
 
@@ -836,9 +827,12 @@ def create_mentor(
 def get_mentors(
     search: Optional[str] = None,
     include_inactive: bool = False,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
     query = db.query(models.Mentor)
+    if user.role == "TPO":
+        query = query.filter_by(owner_id=user.id)
 
     if not include_inactive:
         query = query.filter(
@@ -865,7 +859,8 @@ def get_mentors(
 )
 def get_mentor(
     mentor_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
     mentor = get_mentor_or_404(db, mentor_id)
 
@@ -887,8 +882,10 @@ def get_mentor(
 def update_mentor(
     mentor_id: int,
     updated_data: schemas.MentorUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    check_owner(get_mentor_or_404(db, mentor_id).owner_id, user.id)
     mentor = get_mentor_or_404(db, mentor_id)
 
     update_values = updated_data.model_dump(exclude_unset=True)
@@ -915,8 +912,10 @@ def update_mentor(
 @mentor_router.delete("/mentors/{mentor_id}")
 def delete_mentor(
     mentor_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    check_owner(get_mentor_or_404(db, mentor_id).owner_id, user.id)
     mentor = get_mentor_or_404(db, mentor_id)
 
     mentor.is_active = False
@@ -937,8 +936,10 @@ def delete_mentor(
 def add_mentor_availability(
     mentor_id: int,
     availability_data: schemas.MentorAvailabilityCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    check_owner(get_mentor_or_404(db, mentor_id).owner_id, user.id)
     mentor = get_mentor_or_404(db, mentor_id)
 
     if not mentor.is_active:
@@ -955,6 +956,7 @@ def add_mentor_availability(
             detail="Availability time cannot be empty"
         )
 
+    parse_mentorship_time(slot_time)
     existing = db.query(models.MentorAvailability).filter(
         models.MentorAvailability.mentor_id == mentor_id,
         models.MentorAvailability.slot_time == slot_time
@@ -996,7 +998,8 @@ def add_mentor_availability(
 )
 def get_mentor_availability(
     mentor_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
     get_mentor_or_404(db, mentor_id)
 
@@ -1016,8 +1019,10 @@ def get_mentor_availability(
 )
 def create_mentorship_request(
     request_data: schemas.MentorshipRequestCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = student,
 ):
+    request_data.student_name = user.full_name
     mentor = get_mentor_or_404(db, request_data.mentor_id)
 
     if not mentor.is_active:
@@ -1051,7 +1056,7 @@ def create_mentorship_request(
     )
 
     new_request = models.MentorshipRequest(
-        **request_data.model_dump(),
+        student_id=user.id, **request_data.model_dump(),
         status="Confirmed"
     )
 
@@ -1081,8 +1086,14 @@ def get_mentorship_requests(
     student_name: Optional[str] = None,
     mentor_id: Optional[int] = None,
     status: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    if user.role == "STUDENT":
+        student_name = user.full_name
+        mentor_id = None
+    elif mentor_id is None:
+        raise HTTPException(403, "Choose your mentor")
     student_name = student_name.strip() if student_name else None
 
     if bool(student_name) == (mentor_id is not None):
@@ -1093,6 +1104,10 @@ def get_mentorship_requests(
 
     query = db.query(models.MentorshipRequest)
 
+    if user.role == "STUDENT":
+        query = query.filter(models.MentorshipRequest.student_id == user.id)
+    else:
+        check_owner(get_mentor_or_404(db, mentor_id).owner_id, user.id)
     if student_name:
         query = query.filter(
             func.lower(
@@ -1126,13 +1141,23 @@ def get_mentorship_request(
     request_id: int,
     student_name: Optional[str] = None,
     mentor_id: Optional[int] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    if user.role == "STUDENT":
+        student_name = user.full_name
+        mentor_id = None
+    elif mentor_id is None:
+        raise HTTPException(403, "Choose your mentor")
     mentorship_request = get_mentorship_request_or_404(
         db,
         request_id
     )
 
+    if user.role == "STUDENT":
+        check_owner(mentorship_request.student_id, user.id)
+    else:
+        check_owner(get_mentor_or_404(db, mentorship_request.mentor_id).owner_id, user.id)
     verify_mentorship_ownership(
         mentorship_request,
         student_name,
@@ -1153,13 +1178,23 @@ def reschedule_mentorship_request(
     updated_data: schemas.MentorshipRequestUpdate,
     student_name: Optional[str] = None,
     mentor_id: Optional[int] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = student,
 ):
+    if user.role == "STUDENT":
+        student_name = user.full_name
+        mentor_id = None
+    elif mentor_id is None:
+        raise HTTPException(403, "Choose your mentor")
     mentorship_request = get_mentorship_request_or_404(
         db,
         request_id
     )
 
+    if user.role == "STUDENT":
+        check_owner(mentorship_request.student_id, user.id)
+    else:
+        check_owner(get_mentor_or_404(db, mentorship_request.mentor_id).owner_id, user.id)
     verify_mentorship_ownership(
         mentorship_request,
         student_name,
@@ -1217,13 +1252,23 @@ def update_mentorship_status(
     updated_data: schemas.MentorshipStatusUpdate,
     student_name: Optional[str] = None,
     mentor_id: Optional[int] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    if user.role == "STUDENT":
+        student_name = user.full_name
+        mentor_id = None
+    elif mentor_id is None:
+        raise HTTPException(403, "Choose your mentor")
     mentorship_request = get_mentorship_request_or_404(
         db,
         request_id
     )
 
+    if user.role == "STUDENT":
+        check_owner(mentorship_request.student_id, user.id)
+    else:
+        check_owner(get_mentor_or_404(db, mentorship_request.mentor_id).owner_id, user.id)
     verify_mentorship_ownership(
         mentorship_request,
         student_name,
@@ -1231,6 +1276,8 @@ def update_mentorship_status(
     )
 
     new_status = updated_data.status
+    if user.role == "STUDENT" and new_status != "Cancelled":
+        raise HTTPException(403, "Only a coordinator can confirm or complete sessions")
     current_status = mentorship_request.status
 
     if current_status in ["Cancelled", "Rejected", "Completed"]:
@@ -1262,13 +1309,20 @@ def update_mentorship_status(
 def create_mentorship_feedback(
     feedback_data: schemas.MentorshipFeedbackCreate,
     student_name: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = student,
 ):
+    if user.role == "STUDENT":
+        student_name = user.full_name
     mentorship_request = get_mentorship_request_or_404(
         db,
         feedback_data.request_id
     )
 
+    if user.role == "STUDENT":
+        check_owner(mentorship_request.student_id, user.id)
+    else:
+        check_owner(get_mentor_or_404(db, mentorship_request.mentor_id).owner_id, user.id)
     verify_mentorship_ownership(
         mentorship_request,
         student_name=student_name
@@ -1320,8 +1374,14 @@ def get_mentorship_feedback(
     request_id: Optional[int] = None,
     student_name: Optional[str] = None,
     mentor_id: Optional[int] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    if user.role == "STUDENT":
+        student_name = user.full_name
+        mentor_id = None
+    elif mentor_id is None:
+        raise HTTPException(403, "Choose your mentor")
     student_name = student_name.strip() if student_name else None
 
     if bool(student_name) == (mentor_id is not None):
@@ -1341,6 +1401,10 @@ def get_mentorship_feedback(
             models.MentorshipFeedback.request_id == request_id
         )
 
+    if user.role == "STUDENT":
+        query = query.filter(models.MentorshipRequest.student_id == user.id)
+    else:
+        check_owner(get_mentor_or_404(db, mentor_id).owner_id, user.id)
     if student_name:
         query = query.filter(
             func.lower(
@@ -1392,8 +1456,10 @@ def verify_project_owner(project, owner_id):
 )
 def create_academic_project(
     project_data: schemas.AcademicProjectCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    check_owner(project_data.owner_id, user.id)
     new_project = models.AcademicProject(
         **project_data.model_dump()
     )
@@ -1416,8 +1482,14 @@ def get_academic_projects(
     domain: Optional[str] = None,
     include_unpublished: bool = False,
     owner_id: Optional[int] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    if owner_id is not None:
+        check_owner(owner_id, user.id)
+    if include_unpublished:
+        include_unpublished = user.role == "TPO"
+        owner_id = user.id if include_unpublished else None
     query = db.query(models.AcademicProject)
 
     if not include_unpublished:
@@ -1457,8 +1529,12 @@ def get_academic_projects(
 )
 def get_academic_project(
     project_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    record = db.get(models.AcademicProject, project_id)
+    if record and not record.is_published:
+        check_owner(record.owner_id, user.id)
     return get_academic_project_or_404(db, project_id)
 
 
@@ -1472,8 +1548,11 @@ def update_academic_project(
     project_id: int,
     owner_id: int,
     updated_data: schemas.AcademicProjectUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    if owner_id is not None:
+        check_owner(owner_id, user.id)
     project = get_academic_project_or_404(db, project_id)
 
     verify_project_owner(project, owner_id)
@@ -1513,8 +1592,10 @@ def update_academic_project(
 def apply_for_academic_project(
     project_id: int,
     application_data: schemas.AcademicProjectApplicationCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = student,
 ):
+    check_owner(application_data.student_id, user.id)
     project = get_academic_project_or_404(db, project_id)
 
     if not project.is_published:
@@ -1542,7 +1623,7 @@ def apply_for_academic_project(
 
     new_application = models.AcademicProjectApplication(
         project_id=project_id,
-        **application_data.model_dump()
+        student_id=user.id
     )
 
     db.add(new_application)
@@ -1571,16 +1652,22 @@ def get_academic_project_participants(
     project_id: int,
     owner_id: int,
     status: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    if owner_id is not None:
+        check_owner(owner_id, user.id)
     project = get_academic_project_or_404(db, project_id)
 
-    verify_project_owner(project, owner_id)
+    if user.role == "TPO":
+        verify_project_owner(project, user.id)
 
     query = db.query(models.AcademicProjectApplication).filter(
         models.AcademicProjectApplication.project_id == project_id
     )
 
+    if user.role == "STUDENT":
+        query = query.filter_by(student_id=user.id)
     if status:
         if status not in ["Applied", "Selected", "Rejected"]:
             raise HTTPException(
@@ -1607,8 +1694,11 @@ def select_academic_project_team(
     project_id: int,
     owner_id: int,
     selection_data: schemas.AcademicProjectTeamSelection,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    if owner_id is not None:
+        check_owner(owner_id, user.id)
     project = get_academic_project_or_404(db, project_id)
 
     verify_project_owner(project, owner_id)
@@ -1683,8 +1773,10 @@ def select_academic_project_team(
 def submit_academic_project_deliverable(
     project_id: int,
     submission_data: schemas.AcademicProjectSubmissionCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = student,
 ):
+    check_owner(submission_data.student_id, user.id)
     project = get_academic_project_or_404(db, project_id)
 
     if project.status in ["Completed", "Cancelled"]:
@@ -1737,8 +1829,11 @@ def review_academic_project_submission(
     submission_id: int,
     owner_id: int,
     review_data: schemas.AcademicProjectSubmissionUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    if owner_id is not None:
+        check_owner(owner_id, user.id)
     project = get_academic_project_or_404(db, project_id)
 
     verify_project_owner(project, owner_id)
@@ -1774,8 +1869,14 @@ def get_academic_project_submissions(
     project_id: int,
     owner_id: Optional[int] = None,
     student_id: Optional[int] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    if owner_id is not None:
+        check_owner(owner_id, user.id)
+    if student_id is not None:
+        check_owner(student_id, user.id)
+    owner_id, student_id = (user.id, None) if user.role == "TPO" else (None, user.id)
     project = get_academic_project_or_404(db, project_id)
 
     if (owner_id is None) == (student_id is None):
@@ -1799,10 +1900,7 @@ def get_academic_project_submissions(
         ).first()
 
         if not application:
-            raise HTTPException(
-                status_code=403,
-                detail="You are not a selected participant in this project"
-            )
+            return []
 
         query = query.filter(
             models.AcademicProjectSubmission.student_id == student_id
@@ -1822,8 +1920,10 @@ def get_academic_project_submissions(
 def create_academic_project_feedback(
     project_id: int,
     feedback_data: schemas.AcademicProjectFeedbackCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = student,
 ):
+    check_owner(feedback_data.student_id, user.id)
     project = get_academic_project_or_404(db, project_id)
 
     if project.status != "Completed":
@@ -1885,8 +1985,11 @@ def create_academic_project_feedback(
 def get_academic_project_feedback(
     project_id: int,
     owner_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    if owner_id is not None:
+        check_owner(owner_id, user.id)
     project = get_academic_project_or_404(db, project_id)
 
     verify_project_owner(project, owner_id)
@@ -1935,8 +2038,10 @@ def validate_overseas_url(url):
 )
 def create_global_opportunity(
     opportunity_data: schemas.GlobalOpportunityCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    check_owner(opportunity_data.provider_id, user.id)
     validate_overseas_url(
         opportunity_data.official_application_url
     )
@@ -1964,8 +2069,14 @@ def get_global_opportunities(
     search: Optional[str] = None,
     country: Optional[str] = None,
     course: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    if provider_id is not None:
+        check_owner(provider_id, user.id)
+    if include_unpublished:
+        include_unpublished = user.role == "TPO"
+        provider_id = user.id if include_unpublished else None
     query = db.query(models.GlobalOpportunity)
 
     if provider_id is not None:
@@ -2010,8 +2121,12 @@ def get_global_opportunities(
 )
 def get_global_opportunity(
     opportunity_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    record = db.get(models.GlobalOpportunity, opportunity_id)
+    if record and not record.is_published:
+        check_owner(record.provider_id, user.id)
     return get_global_opportunity_or_404(
         db,
         opportunity_id
@@ -2026,8 +2141,11 @@ def get_global_opportunity(
 def delete_global_opportunity(
     opportunity_id: int,
     provider_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    if provider_id is not None:
+        check_owner(provider_id, user.id)
     opportunity = get_global_opportunity_or_404(
         db,
         opportunity_id
@@ -2055,8 +2173,10 @@ def delete_global_opportunity(
 )
 def create_student_enquiry(
     enquiry_data: schemas.StudentEnquiryCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = student,
 ):
+    check_owner(enquiry_data.student_id, user.id)
     get_global_opportunity_or_404(
         db,
         enquiry_data.opportunity_id
@@ -2082,8 +2202,14 @@ def create_student_enquiry(
 def get_student_enquiries(
     provider_id: Optional[int] = None,
     student_id: Optional[int] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
+    if provider_id is not None:
+        check_owner(provider_id, user.id)
+    if student_id is not None:
+        check_owner(student_id, user.id)
+    provider_id, student_id = (user.id, None) if user.role == "TPO" else (None, user.id)
     if provider_id is None and student_id is None:
         raise HTTPException(
             status_code=400,
@@ -2119,10 +2245,14 @@ def get_student_enquiries(
 )
 def create_counselling_request(
     request_data: schemas.CounsellingRequestCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = student,
 ):
+    check_owner(request_data.student_id, user.id)
+    if not user.college_id:
+        raise HTTPException(403, "College membership required")
     new_request = models.CounsellingRequest(
-        **request_data.model_dump()
+        college_id=user.college_id, **request_data.model_dump()
     )
 
     db.add(new_request)
@@ -2139,9 +2269,17 @@ def create_counselling_request(
     response_model=list[schemas.CounsellingRequestResponse]
 )
 def get_counselling_requests(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = member,
 ):
-    return db.query(models.CounsellingRequest).order_by(
+    if not user.college_id:
+        raise HTTPException(403, "College membership required")
+    query = db.query(models.CounsellingRequest)
+    if user.role == "STUDENT":
+        query = query.filter_by(student_id=user.id)
+    else:
+        query = query.filter_by(college_id=user.college_id)
+    return query.order_by(
         models.CounsellingRequest.created_at.desc()
     ).all()
 
@@ -2156,8 +2294,11 @@ def reply_to_student_enquiry(
     enquiry_id: int,
     provider_id: int,
     update_data: dict,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    if provider_id is not None:
+        check_owner(provider_id, user.id)
     enquiry = db.query(models.StudentEnquiry).filter(
         models.StudentEnquiry.id == enquiry_id
     ).first()
@@ -2212,9 +2353,13 @@ def reply_to_student_enquiry(
 def update_counselling_request(
     request_id: int,
     update_data: dict,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = coordinator,
 ):
+    if not user.college_id:
+        raise HTTPException(403, "College membership required")
     counselling = db.query(models.CounsellingRequest).filter(
+        models.CounsellingRequest.college_id == user.college_id,
         models.CounsellingRequest.id == request_id
     ).first()
 

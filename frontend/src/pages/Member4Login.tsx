@@ -40,7 +40,9 @@ function Login() {
       otherLegacyStorage.removeItem('tpp.auth.session')
       legacyStorage.setItem('tpp.auth.session', JSON.stringify(legacySession))
 
-      if (session.user.role === 'PlatformAdmin') {
+      if (session.user.role === 'Provider') {
+        window.location.replace('/provider/dashboard')
+      } else if (session.user.role === 'PlatformAdmin') {
         window.location.replace('/admin')
       } else if (
         session.user.role === 'HR' &&
@@ -68,21 +70,7 @@ function Login() {
 
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8">
 
-        {/* Logo and Heading */}
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-blue-950 text-white rounded-2xl flex items-center justify-center mx-auto text-2xl font-bold">
-            T
-          </div>
-
-          <h1 className="text-3xl font-bold text-slate-800 mt-5">
-            Welcome Back!
-          </h1>
-
-          <p className="text-slate-500 mt-2">
-            Sign in to your TPP account
-          </p>
-        </div>
-
+        <h2 className="text-2xl font-bold mb-6">Sign in</h2>
         {/* Login Form */}
         <form onSubmit={handleLogin} className="space-y-5" aria-busy={isSubmitting}>
 
@@ -146,13 +134,7 @@ function Login() {
               Remember me
             </label>
 
-            <button
-              type="button"
-              onClick={() => alert('Password reset will be implemented later.')}
-              className="text-blue-700 font-semibold hover:underline"
-            >
-              Forgot password?
-            </button>
+            <a href="/forgot-password" className="text-blue-700 font-semibold hover:underline">Forgot password?</a>
 
           </div>
 
@@ -162,17 +144,14 @@ function Login() {
             disabled={isSubmitting}
             className="w-full bg-blue-950 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition"
           >
-            {isSubmitting ? 'Signing inΓÇª' : 'Login'}
+            {isSubmitting ? 'Signing in...' : 'Login'}
           </button>
 
         </form>
 
         {/* Footer */}
         <div className="mt-8 text-center text-sm text-slate-500">
-          Training & Placement Platform
-          <p className="mt-2">
-            Connecting Colleges, Companies and Students
-          </p>
+
           <p className="mt-4">
             New to TPP?{' '}
             <a href="/register" className="text-blue-700 font-semibold hover:underline">

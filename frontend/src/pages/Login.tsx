@@ -32,7 +32,9 @@ function Login() {
       })
       saveSession(session)
 
-      if (session.user.role === 'PlatformAdmin') {
+      if (session.user.role === 'Provider') {
+        window.location.replace('/provider/dashboard')
+      } else if (session.user.role === 'PlatformAdmin') {
         window.location.replace('/admin')
       } else if (
         session.user.role === 'HR' &&
@@ -54,20 +56,7 @@ function Login() {
     <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4 py-10">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8">
 
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-blue-950 text-white rounded-2xl flex items-center justify-center mx-auto text-2xl font-bold">
-            T
-          </div>
-
-          <h1 className="text-3xl font-bold text-slate-800 mt-5">
-            Welcome Back!
-          </h1>
-
-          <p className="text-slate-500 mt-2">
-            Sign in to your TPP account
-          </p>
-        </div>
-
+        <h2 className="text-2xl font-bold mb-6">Sign in</h2>
         <form onSubmit={handleLogin} className="space-y-5">
 
           {registrationState?.registered && (
@@ -157,11 +146,7 @@ function Login() {
         </form>
 
         <div className="mt-8 text-center text-sm text-slate-500">
-          Training &amp; Placement Platform
 
-          <p className="mt-2">
-            Connecting Colleges, Companies and Students
-          </p>
 
           <p className="mt-3">
             <Link

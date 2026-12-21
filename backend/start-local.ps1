@@ -12,6 +12,16 @@ if (-not (Test-Path (Join-Path $PSScriptRoot ".env"))) {
 if (-not (Test-Path $python)) {
     throw "Backend virtual environment not found. Create it and install backend\requirements.txt first."
 }
+if (Test-Path -LiteralPath (Join-Path $PSScriptRoot ".env.dashboard.local")) {
+    # Existing PostgreSQL 18 installation. Never initialize or seed the shared database.
+    Set-Location $PSScriptRoot
+    & $python -c "from app.database import engine; from app.models import User; from sqlalchemy import select; c=engine.connect(); assert c.exec_driver_sql('select current_database(),current_schema(),inet_server_port()').one()==('tpp','public',5432) and User.__table__.name=='dashboard_users'; c.execute(select(User.id).limit(1)); c.close()"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not verify the dashboard connection to tpp.public on port 5432."
+    }
+    & $python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+    exit $LASTEXITCODE
+}
 if (-not (Test-Path $postgresData)) {
     throw "Local PostgreSQL data directory not found. Initialize PostgreSQL before starting the API."
 }
@@ -34,11 +44,10 @@ if ($LASTEXITCODE -ne 0) {
     }
 }
 
-# The configured Alembic chain targets the legacy backend.models schema.
-# app.seed_demo initializes the active app.models metadata additively.
-& $python -m app.seed_demo
+# Create missing tables without populating the dashboards with demo records.
+& $python -m app.init_db
 if ($LASTEXITCODE -ne 0) {
-    throw "Demo-data initialization failed."
+    throw "Database initialization failed."
 }
 
 & $python -m uvicorn app.main:app --host 127.0.0.1 --port 8000

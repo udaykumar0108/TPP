@@ -62,7 +62,7 @@ export default function AccountRecovery({ mode }: { mode: RecoveryMode }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
       <section className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">
-        <h1 className="text-2xl font-bold text-slate-800">{title}</h1>
+        <h2 className="text-2xl font-bold text-slate-800">{title}</h2>
         <p className="mt-2 text-sm text-slate-600">
           {mode === 'verify' && (token ? 'Confirm the email address linked to your account.' : 'Enter your email to request a new verification message.')}
           {mode === 'forgot' && 'If an account exists, password reset instructions will be sent when email delivery is configured.'}

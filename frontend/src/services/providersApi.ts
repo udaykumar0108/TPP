@@ -95,6 +95,7 @@ export interface ProviderOpportunity {
   deadline: string | null
   status: ProviderOpportunityStatus
   participantsCount: number
+  participationStatus?: string | null
   createdAt: string
   updatedAt: string
 }
